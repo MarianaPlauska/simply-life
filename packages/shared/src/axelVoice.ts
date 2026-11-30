@@ -1,5 +1,4 @@
-export const AXEL_VOICE_LINE =
-  'Humor, água, tarefas e finanças em um só lugar. O AXEL prioriza o essencial e reduz o ruído do dia.'
+
 
 export type CarePace = 'calm' | 'balanced' | 'direct'
 
@@ -64,8 +63,8 @@ export const NOTIFY_CADENCE_OPTIONS: {
   },
   {
     id: 'batch3',
-    label: 'Até três no dia',
-    hint: '9h, 15h e 21h, com o que você tem no dia. Como no estudo da Duke sobre bem-estar digital.',
+    label: 'Um aviso no dia',
+    hint: '9h, 15h ou 21h, só com o que é seu. Se o dia estiver vazio, o SunFy fica quieto.',
   },
 ]
 

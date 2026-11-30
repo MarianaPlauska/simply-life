@@ -8,9 +8,8 @@
  * horário → data → dinheiro (números de quantidade, sala, linha etc. ficam de fora) → tipo → título.
  */
 import type { FinanceCategory } from './finance'
-import { localTodayIso } from './dates'
+import { localTodayIso, addDaysIso } from './dates'
 import {
-  addDaysIso,
   blankPromptFiller,
   cleanupPromptTitle,
   cutPromptText as cut,

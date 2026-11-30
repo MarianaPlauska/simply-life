@@ -192,7 +192,6 @@ export function TaskPromptComposer({ state, onChange, organizeRef }: Props)
   const hydratePrefs = useOrchestratorPrefsStore((s) => s.hydrate)
   const style = useOrchestratorPrefsStore((s) => s.style)
   const capacityMinutes = useOrchestratorPrefsStore((s) => s.capacityMinutes)
-  const patchPrefs = useOrchestratorPrefsStore((s) => s.patch)
   const ctx = useOrchestratorContext()
   const [editing, setEditing] = useState<string | null>(null)
   // o estado mais recente, para a resposta da IA (assíncrona) não usar um snapshot velho

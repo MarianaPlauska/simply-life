@@ -35,16 +35,6 @@ function isoDate(d: Date): string
   return d.toISOString().slice(0, 10)
 }
 
-/** Domingo da semana de ref (início domingo). */
-export function startOfWeekSundayIso(ref = new Date()): string
-{
-  const d = new Date(ref)
-  const day = d.getDay()
-  d.setDate(d.getDate() - day)
-  d.setHours(12, 0, 0, 0)
-  return isoDate(d)
-}
-
 /** Semana fechada anterior (domingo a sábado) — relatório de domingo. */
 export function previousWeekRange(ref = new Date()): { start: string; end: string }
 {
@@ -224,15 +214,4 @@ export function buildMoodWeekReport(
     terriblePct: Math.round((terribleCount / weekRows.length) * 100),
     alertLevel: alertFromTerrible(weekRows.length, terribleCount),
   }
-}
-
-/** Mostrar relatório aos domingos (semana anterior ainda não dispensada). */
-export function shouldShowMoodWeekReport(
-  ref = new Date(),
-  dismissedWeekStart?: string | null,
-): boolean
-{
-  if (ref.getDay() !== 0) return false
-  const { start } = previousWeekRange(ref)
-  return dismissedWeekStart !== start
 }

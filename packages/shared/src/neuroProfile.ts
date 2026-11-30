@@ -164,10 +164,3 @@ export function timerMilestonesCrossed(
   if (opts.hyperfocusGuardMin != null && crossed(opts.hyperfocusGuardMin * 60)) out.push('hiperfoco')
   return out
 }
-
-/** Fração restante (1 → 0) para o disco que encolhe. */
-export function timerRemainingFraction(plannedSec: number, elapsedSec: number): number
-{
-  if (plannedSec <= 0) return 0
-  return Math.max(0, Math.min(1, 1 - elapsedSec / plannedSec))
-}

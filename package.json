@@ -6,23 +6,21 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "cd frontend && npm run build",
     "dev": "npx vercel dev",
-    "dev:frontend": "cd frontend && npm run dev",
     "dev:mobile": "npm run start --workspace=@simply-life/mobile",
     "mobile": "npm run start --workspace=@simply-life/mobile",
     "mobile:web": "npm run web --workspace=@simply-life/mobile",
     "typecheck:mobile": "npm run typecheck --workspace=@simply-life/mobile",
     "test:groq": "node scripts/test-groq-orchestrate.mjs",
     "test:e2e": "npx playwright test",
-    "test:e2e:ui": "npx playwright test --ui"
+    "test:e2e:ui": "npx playwright test --ui",
+    "test:shared": "npm test --workspace=@simply-life/shared"
   },
   "type": "module",
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
     "imapflow": "^1.4.0",
     "nodemailer": "^9.0.5",
-    "react-router-dom": "^7.14.0",
     "web-push": "^3.6.7"
   },
   "devDependencies": {

@@ -1,9 +1,4 @@
-/**
- * Espera antes de um gasto por impulso. Desligada por padrão.
- * Conta a pagar, parcela e recorrência não entram na espera.
- */
 
-export const DEFAULT_IMPULSE_THRESHOLD = 80
 export const IMPULSE_WAIT_HOURS = 24
 
 export type ImpulseHoldDraft = {

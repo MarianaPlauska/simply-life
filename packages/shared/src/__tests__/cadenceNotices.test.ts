@@ -50,14 +50,13 @@ describe('cadenceNotices', () =>
       .toBe('O AXEL notou uma coisa: Nos dias com treino, você dorme melhor.')
   })
 
-  it('tres no dia: hoje e amanha com conteudo, depois frase generica', () =>
+  it('um aviso por dia, so com conteudo real', () =>
   {
     const plan = cadencePlan('batch3', new Date(2026, 10, 10, 10, 0), input)
-    expect(plan[0].key).toBe('2026-11-10-15')
+    expect(plan.map((n) => n.key)).toEqual(['2026-11-10-15', '2026-11-11-9'])
     expect(plan[0].body).toContain('Ficaram 2')
-    expect(plan.find((n) => n.key === '2026-11-10-21')?.url).toBe('/planejar-amanha')
-    expect(plan.find((n) => n.key === '2026-11-12-9')?.body).toBe('Quando quiser, o dia cabe em um toque.')
-    expect(plan).toHaveLength(14)
+    expect(plan.some((n) => n.body.startsWith('Quando quiser'))).toBe(false)
+    expect(cadencePlan('batch3', new Date(2026, 10, 12, 8, 0), vazio)).toEqual([])
   })
 
   it('resumo semanal na segunda as 11h', () =>

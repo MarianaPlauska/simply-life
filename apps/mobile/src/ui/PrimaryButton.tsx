@@ -45,7 +45,7 @@ export function PrimaryButton({
   const { showRail } = useWorkspace()
   // computador: botão do tamanho do texto, como em qualquer app de mesa; celular: linha toda
   const compact = showRail && !block && variant !== 'link'
-  const minHeight = size === 'sm' ? 44 : Math.max(44, COMPONENT_SPEC.PrimaryButton.minHeight)
+  const minHeight = size === 'sm' ? 36 : COMPONENT_SPEC.PrimaryButton.minHeight
   const radius = COMPONENT_SPEC.PrimaryButton.radius
   const isLink = variant === 'link'
   const isGhost = variant === 'ghost'
@@ -59,7 +59,10 @@ export function PrimaryButton({
   const iceFill = mode === 'dark' ? 'rgba(238, 242, 240, 0.14)' : 'rgba(255, 255, 255, 0.72)'
   const iceLine = mode === 'dark' ? 'rgba(238, 242, 240, 0.45)' : 'rgba(31, 42, 42, 0.18)'
 
-  const bg = isPrimary
+  const off = Boolean(disabled || loading)
+  const bg = off && isPrimary
+    ? colors.fill
+    : isPrimary
     ? colors.axelFill
     : isDanger
       ? colors.danger
@@ -72,7 +75,9 @@ export function PrimaryButton({
             : 'transparent'
 
   // Erro e sucesso no claro são escuros o bastante para texto branco; no escuro, carvão
-  const fg = isPrimary
+  const fg = off && isPrimary
+    ? colors.inkMuted
+    : isPrimary
     ? colors.axelOnFill
     : isDanger || isSuccess
       ? (mode === 'dark' ? colors.axelOnFill : colors.chrome)
@@ -92,10 +97,11 @@ export function PrimaryButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled || loading}
+      hitSlop={isLink ? 4 : 6}
       android_ripple={ripple}
       style={({ pressed }) => [
         {
-          minHeight: isLink ? 44 : minHeight,
+          minHeight: isLink ? 36 : minHeight,
           borderRadius: radius,
           alignItems: 'center',
           justifyContent: 'center',
@@ -105,7 +111,7 @@ export function PrimaryButton({
           backgroundColor: bg,
           borderWidth,
           borderColor,
-          opacity: disabled || loading ? 0.45 : pressed && !IS_ANDROID ? 0.9 : 1,
+          opacity: off && !isPrimary ? 0.55 : pressed && !IS_ANDROID && !off ? 0.9 : 1,
           transform: [{ scale: pressed && !disabled && !loading && !IS_ANDROID ? 0.98 : 1 }],
           // a onda do Android respeita o canto arredondado
           overflow: 'hidden' as const,
@@ -121,12 +127,9 @@ export function PrimaryButton({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {icon ? <Icon name={icon} size={iconSize} color={fg} /> : null}
           <Text
-            variant={isLink || size === 'sm' ? 'label' : 'bodyStrong'}
+            variant="label"
             color={fg}
-            style={{
-              letterSpacing: filled ? 0.15 : 0,
-              fontWeight: filled ? '600' : '500',
-            }}
+            style={{ fontSize: 14, lineHeight: 18, fontWeight: '600' }}
           >
             {label}
           </Text>

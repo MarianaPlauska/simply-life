@@ -58,7 +58,7 @@ export default function ApoioScreen()
             onPress={() => router.push('/foco' as never)}
           />
           <GroupedRow
-            leading={<RowGlyph name="people-outline" color={colors.brand} />}
+            leading={<RowGlyph name="people-outline" color={colors.heroMuted} />}
             title="Foco em silêncio"
             subtitle="Convite de 25 minutos, sem câmera e sem ver a tarefa do outro."
             onPress={() => router.push('/juntos' as never)}

@@ -24,7 +24,8 @@ import {
   validateSharedGoalDraft,
   type SharedGoalDraft,
 } from '../sharedGoals'
-import { addDaysIso, diffDaysIso, weekdayOfIso } from '../taskPrompt'
+import { diffDaysIso, weekdayOfIso } from '../taskPrompt'
+import { addDaysIso } from '../dates'
 
 const DASHES = /[—–−]/
 

@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
+import { DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from '@react-navigation/native'
 import { View, ActivityIndicator, AppState, Platform } from 'react-native'
 import { Stack, usePathname } from 'expo-router'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -26,6 +27,7 @@ import { TaskEvolveSheet } from '../src/components/kanban/TaskEvolveSheet'
 import { ConfirmDialogHost } from '../src/components/ConfirmDialogHost'
 import { SpendGuardHost } from '../src/components/finance/SpendGuardHost'
 import { usePushBootstrap } from '../src/hooks/usePushBootstrap'
+import { useOfflineSync } from '../src/hooks/useOfflineSync'
 import { registerServiceWorker } from '../src/lib/webPush'
 import { useEloSync } from '../src/hooks/useEloSync'
 import { WebTopNav } from '../src/components/layout/WebTopNav'
@@ -55,7 +57,17 @@ function RootNavigator()
   const hydrateCare = useCareExtrasStore((s) => s.hydrate)
   const markOpen = useActivityStore((s) => s.markOpen)
   usePushBootstrap()
+  useOfflineSync()
   const notifyCadence = usePrefsStore((s) => s.prefs.notify_cadence)
+  // fundo da navegação (atrás das telas e na troca entre elas) nas cores do app, não no cinza padrão
+  const navTheme = useMemo(() =>
+  {
+    const base = mode === 'dark' ? DarkTheme : DefaultTheme
+    return {
+      ...base,
+      colors: { ...base.colors, background: colors.canvas, card: colors.canvas, text: colors.ink, border: colors.hairline, primary: colors.axel },
+    }
+  }, [mode, colors])
   const pathname = usePathname()
   const { showRail } = useWorkspace()
   // web no computador: a barra lateral fica em todas as telas da conta, não só nas abas
@@ -148,7 +160,7 @@ function RootNavigator()
   }
 
   return (
-    <>
+    <NavThemeProvider value={navTheme}>
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       {Platform.OS !== 'web' && userId && !isGuest && prefsLoaded && notifyCadence && notifyCadence !== 'off' ? (
         <CadenceNoticesSync cadence={notifyCadence} />
@@ -209,6 +221,7 @@ function RootNavigator()
             <Stack.Screen name="tcc/behavioral-activation" />
             <Stack.Screen name="tcc/gradual-exposure" />
             <Stack.Screen name="planejar-amanha" />
+            <Stack.Screen name="semana" />
             <Stack.Screen name="ritmo" />
             <Stack.Screen name="agenda" />
             <Stack.Screen name="meu-jeito" />
@@ -228,7 +241,7 @@ function RootNavigator()
       <TaskEvolveSheet />
       <ConfirmDialogHost />
       <SpendGuardHost />
-    </>
+    </NavThemeProvider>
   )
 }
 

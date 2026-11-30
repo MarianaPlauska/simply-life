@@ -55,8 +55,7 @@ describe('checkPurchase', () =>
     expect(c.tom).toBe('apertado')
     expect(c.pior?.sobraDepois).toBe(-180)
     const msg = purchaseCheckMessage(c, fmt, REF)
-    expect(msg.mensagem).toContain('faltariam R$ 180,00 para fechar o mês')
-    expect(msg.mensagem).toContain('cabem até R$ 500,00')
+    expect(msg.mensagem).toContain('Faltariam R$ 180,00 para fechar o mês')
   })
 
   it('sobra baixa, mas positiva, fica no limite', () =>

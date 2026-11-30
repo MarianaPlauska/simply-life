@@ -29,26 +29,6 @@ export function rule503020(txs: FinanceTx[]): {
   }
 }
 
-/** Forecast simples: saldo + média diária * dias restantes */
-/**
- * ETAPA 2 (docs/FINANCAS_ETAPA_2.md §2): trocar esta média simples pela projeção do fim do mês
- * (fixas a vencer, faturas, parcelas, salário previsto/confirmado e gasto variável mediano).
- */
-export function cashflowForecast(
-  disponivel: number,
-  txs: FinanceTx[],
-  daysAhead = 14,
-): { projected: number; dailyBurn: number; risk: 'ok' | 'attention' | 'danger' }
-{
-  const spent = monthExpenseTotal(txs)
-  const day = new Date().getDate()
-  const dailyBurn = day > 0 ? spent / day : 0
-  const projected = disponivel - dailyBurn * daysAhead
-  const risk =
-    projected < 0 ? 'danger' : projected < disponivel * 0.25 ? 'attention' : 'ok'
-  return { projected, dailyBurn, risk }
-}
-
 export type FinanceCoachTip = {
   id: string
   title: string

@@ -33,9 +33,9 @@
 
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
-      html,
-      body {
+      html, body {
         height: 100%;
+        overscroll-behavior-y: contain;
       }
       body {
         overflow: hidden;
@@ -44,6 +44,15 @@
         display: flex;
         height: 100%;
         flex: 1;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      input, textarea, [contenteditable="true"] {
+        -webkit-user-select: text;
+        user-select: text;
+        -webkit-touch-callout: default;
       }
     </style>
     <!-- fundo e foco da marca (o +html.tsx só vale na saída estática; aqui é página única) -->
@@ -51,6 +60,39 @@
       html, body { background-color: #F4F2EE; }
       @media (prefers-color-scheme: dark) { html, body { background-color: #1F3A3D; } }
       input, textarea { outline: none; }
+      /* toque não desenha retângulo na barra nem nos botões */
+      button, [role="button"], [role="tab"], a {
+        -webkit-tap-highlight-color: transparent;
+        outline: none;
+      }
+      button, [role="button"], [role="tab"], a {
+        transition: transform 150ms ease, background-color 150ms ease, opacity 150ms ease;
+      }
+      button:focus,
+      button:focus-visible,
+      [role="button"]:focus,
+      [role="button"]:focus-visible,
+      [role="tab"]:focus,
+      [role="tab"]:focus-visible,
+      a:focus,
+      a:focus-visible {
+        outline: none !important;
+        box-shadow: none !important;
+      }
+      @media (max-width: 900px) {
+        * {
+          scrollbar-width: none;
+        }
+        *::-webkit-scrollbar {
+          width: 0;
+          height: 0;
+          display: none;
+        }
+      }
+      button:active, [role="button"]:active, [role="tab"]:active {
+        transform: scale(0.97);
+        transition: transform 120ms cubic-bezier(0.2, 0, 0, 1);
+      }
       /* o campo já marca o foco com a própria borda (petróleo no claro, menta no escuro) */
       input:focus, textarea:focus { outline: none; }
       /* preenchimento automático do navegador: sem o fundo amarelo dele */

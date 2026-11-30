@@ -27,6 +27,8 @@ export type PurchaseCheckInput = {
   fixas: ContaFixa[]
   /** quanto entra por mês (salário líquido previsto ou média das receitas); null = não sabemos */
   rendaMensal: number | null
+  /** hora extra prevista e 13º, só no mês em que entram */
+  extraPorMes?: Record<string, number>
 }
 
 export type PurchaseMonth = {
@@ -97,7 +99,7 @@ export function launchCashYm(l: PurchaseLaunch, thisYm: string, credito?: { diaV
 /** Sobra prevista de um mês futuro, antes da compra nova. */
 export function futureMonthSobra(
   ym: string,
-  input: { txs: FinanceTx[]; fixas: ContaFixa[]; rendaMensal: number; mediaDiaria: number },
+  input: { txs: FinanceTx[]; fixas: ContaFixa[]; rendaMensal: number; mediaDiaria: number; extra?: number },
 ): number
 {
   const fixas = input.fixas.filter((f) => f.ativa).reduce((a, f) => a + f.valor, 0)
@@ -108,7 +110,7 @@ export function futureMonthSobra(
   const extras = input.txs
     .filter((t) => t.tipo === 'receita' && String(t.data).slice(0, 7) === ym)
     .reduce((a, t) => a + (Number(t.valor) || 0), 0)
-  return round2(input.rendaMensal + extras - fixas - comprometido - input.mediaDiaria * daysInYm(ym))
+  return round2(input.rendaMensal + extras + (input.extra ?? 0) - fixas - comprometido - input.mediaDiaria * daysInYm(ym))
 }
 
 export function checkPurchase(input: PurchaseCheckInput): PurchaseCheck
@@ -136,10 +138,12 @@ export function checkPurchase(input: PurchaseCheckInput): PurchaseCheck
   for (const ym of [...porMes.keys()].sort())
   {
     const impacto = round2(porMes.get(ym) ?? 0)
+    const extra = input.extraPorMes?.[ym] ?? 0
     if (ym === thisYm)
     {
       const colchao = Math.max(100, saldo * 0.1)
-      meses.push({ ym, impacto, sobraAntes: p.sobra, sobraDepois: round2(p.sobra - impacto), colchao })
+      const sobraAntes = round2(p.sobra + extra)
+      meses.push({ ym, impacto, sobraAntes, sobraDepois: round2(sobraAntes - impacto), colchao })
       continue
     }
     if (input.rendaMensal == null)
@@ -147,7 +151,7 @@ export function checkPurchase(input: PurchaseCheckInput): PurchaseCheck
       semRenda.push(ym)
       continue
     }
-    const sobraAntes = futureMonthSobra(ym, { txs: input.txs, fixas: input.fixas, rendaMensal: input.rendaMensal, mediaDiaria })
+    const sobraAntes = futureMonthSobra(ym, { txs: input.txs, fixas: input.fixas, rendaMensal: input.rendaMensal, mediaDiaria, extra })
     const colchao = Math.max(100, input.rendaMensal * 0.1)
     meses.push({ ym, impacto, sobraAntes, sobraDepois: round2(sobraAntes - impacto), colchao })
   }
@@ -174,16 +178,10 @@ export function purchaseCheckMessage(
     return { titulo: 'Sem dados para a conta', mensagem: 'Cadastre seu saldo e salário na Carteira para o app avisar quando um gasto apertar o mês.' }
   }
   const quando = pior.ym === thisYm ? 'para fechar o mês' : `em ${monthNamePt(pior.ym)}`
-  const apertados = c.meses.filter((m) => m.sobraDepois < 0)
   if (c.tom === 'apertado')
   {
-    let mensagem = pior.ym === thisYm
-      ? `Com esse gasto, faltariam ${fmt(Math.abs(pior.sobraDepois))} ${quando}.`
-      : `Com as parcelas desse gasto, faltariam ${fmt(Math.abs(pior.sobraDepois))} ${quando}.`
-    if (apertados.length > 1) mensagem += ` Ao todo, ${apertados.length} meses ficam no vermelho.`
-    if (pior.sobraAntes < 0) mensagem += ' Esse mês já estava no limite antes dele.'
-    else mensagem += ` Sem apertar, cabem até ${fmt(pior.sobraAntes)}.`
-    return { titulo: 'Esse gasto aperta o mês', mensagem }
+    const mensagem = `Não cabe. Faltariam ${fmt(Math.abs(pior.sobraDepois))} ${quando}.`
+    return { titulo: 'Fora do que está planejado', mensagem }
   }
   if (c.tom === 'atencao')
   {

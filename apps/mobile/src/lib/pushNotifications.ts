@@ -18,6 +18,7 @@ export function addNativePushResponseListener(
     actionIdentifier: string
     url: string | null
     actionToken: string | null
+    userText: string | null
   }) => void,
 ): () => void
 {
@@ -70,6 +71,10 @@ export async function scheduleTransitionAlerts(_alerts: { at: Date; title: strin
 }
 
 export async function showStickyPlan(_title: string, _body: string): Promise<void>
+{
+}
+
+export async function confirmStickyNote(_text: string): Promise<void>
 {
 }
 

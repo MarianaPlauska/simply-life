@@ -1,18 +1,11 @@
 import { View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { classifyDueBucket, type MobileTask } from '@simply-life/shared'
+import { minutesToLabel, classifyDueBucket, type MobileTask } from '@simply-life/shared'
 import { GroupedList, GroupedRow, RowGlyph, Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useCaptureStore } from '../../store/captureStore'
 
 const EVENING_HOUR = 18
-
-function hourLabel(total: number): string
-{
-  const h = Math.floor(total / 60)
-  const m = total % 60
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
-}
 
 function taskSubtitle(task: MobileTask): string
 {
@@ -22,7 +15,7 @@ function taskSubtitle(task: MobileTask): string
   }
   if (task.horaMinutos != null)
   {
-    return `Hoje às ${hourLabel(task.horaMinutos)}`
+    return `Hoje às ${minutesToLabel(task.horaMinutos)}`
   }
   return 'Para hoje'
 }
@@ -53,14 +46,12 @@ export function HomeNowCard({ task }: { task: MobileTask | null })
           <GroupedRow
             leading={<RowGlyph name="moon" color={colors.tasks} />}
             title="Planejar amanhã"
-            subtitle="Uns 3 minutos com o Axel"
             onPress={() => router.push('/planejar-amanha')}
           />
         ) : (
           <GroupedRow
             leading={<RowGlyph name="add" color={colors.tasks} />}
             title="Planejar o dia"
-            subtitle="Escolha a próxima coisa para fazer"
             onPress={() => openCapture('task')}
           />
         )}

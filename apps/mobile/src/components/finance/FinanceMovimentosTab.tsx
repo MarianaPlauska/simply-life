@@ -2,7 +2,6 @@ import { type ReactNode, useMemo, useState } from 'react'
 import { TextInput, View, type TextStyle } from 'react-native'
 import { formatBRL } from '@simply-life/shared'
 import {
-  Card,
   SectionHeader,
   ListRow,
   PrimaryButton,
@@ -81,14 +80,14 @@ export function FinanceMovimentosTab({ subTab, onSubTabChange, summary }: Props)
         action={
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <PrimaryButton
-              label="Receita"
-              variant="link"
+              label="+ Receita"
+              variant="secondary"
               size="sm"
               onPress={() => openCapture('expense', null, { studio: true, lancamento: 'receita' })}
             />
             <PrimaryButton
-              label="Gasto"
-              variant="link"
+              label="− Gasto"
+              variant="secondary"
               size="sm"
               onPress={() => openCapture('expense', null, { studio: true })}
             />
@@ -98,31 +97,35 @@ export function FinanceMovimentosTab({ subTab, onSubTabChange, summary }: Props)
 
       {rows.length === 0 ? (
         <EmptyState
+          icon="wallet-outline"
           title="Nenhum lançamento"
           body="Ex.: lanche 8,00 na conta, compra no crédito ou reembolso 75."
         />
       ) : (
-        <View>
-          {shown.map((t, i, arr) => (
-            <SwipeRow
-              key={t.id}
-              right={{
-                label: 'Apagar',
-                icon: 'trash-outline',
-                color: colors.danger,
-                onPress: () =>
-                  confirmDestructive('Apagar lançamento?', t.titulo, () => void removeFinanceTx(t.id, isGuest), 'Apagar'),
-              }}
-            >
-              <ListRow
-                title={t.titulo}
-                subtitle={financeTxSubtitle(t)}
-                right={`${formatBRL(t.valor)}`}
-                onPress={() => setEditingTx(t.id)}
-                showSeparator={i < arr.length - 1}
-              />
-            </SwipeRow>
-          ))}
+        <View style={{ gap: 8 }}>
+          <GroupedList dividerLeft={12}>
+            {shown.map((t) => (
+              <SwipeRow
+                key={t.id}
+                bg={colors.elevated}
+                right={{
+                  label: 'Apagar',
+                  icon: 'trash-outline',
+                  color: colors.danger,
+                  onPress: () =>
+                    confirmDestructive('Apagar lançamento?', t.titulo, () => void removeFinanceTx(t.id, isGuest), 'Apagar'),
+                }}
+              >
+                <ListRow
+                  title={t.titulo}
+                  subtitle={financeTxSubtitle(t)}
+                  right={`${formatBRL(t.valor)}`}
+                  onPress={() => setEditingTx(t.id)}
+                  showSeparator={false}
+                />
+              </SwipeRow>
+            ))}
+          </GroupedList>
           {rows.length > limit ? (
             <PrimaryButton
               label={`Mostrar mais (${rows.length - limit})`}

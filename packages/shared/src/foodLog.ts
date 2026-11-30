@@ -6,8 +6,8 @@
  * Ordem da leitura: horário → dia (ontem) → tipo da refeição → verbos → itens → quantidade.
  * O tipo vem do texto ("almoço", "jantei", "lanche da tarde"); sem isso, do horário.
  */
-import { localTodayIso } from './dates'
-import { addDaysIso, foldText } from './taskPrompt'
+import { localTodayIso, addDaysIso } from './dates'
+import { foldText } from './taskPrompt'
 
 export type FoodMealType = 'cafe_da_manha' | 'almoco' | 'lanche' | 'jantar' | 'ceia'
 

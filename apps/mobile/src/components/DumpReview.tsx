@@ -3,7 +3,10 @@ import { Pressable, TextInput, View } from 'react-native'
 import {
   DUMP_KIND_LABELS,
   DUMP_LOW_CONFIDENCE,
+  blocoRepeteTexto,
   localTodayIso,
+  minutesToLabel,
+  parseBlocoFala,
   type DumpItem,
   type DumpKind,
 } from '@simply-life/shared'
@@ -90,13 +93,6 @@ export function friendlyDumpDate(iso: string, ref = new Date()): string
   return `${WEEKDAY_SHORT[d.getDay()]}, ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`
 }
 
-export function formatDumpHour(min: number): string
-{
-  const h = Math.floor(min / 60)
-  const m = min % 60
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
-}
-
 function valorToText(v: number | null): string
 {
   if (v == null || !(v > 0)) return ''
@@ -158,6 +154,8 @@ function DumpReviewRow({ item, onChange, onRemove }: RowProps)
   const money = isMoneyKind(item.kind)
   const doubtful = item.confianca < DUMP_LOW_CONFIDENCE
   const missingValue = money && !(item.valor != null && item.valor > 0)
+  const fala = item.kind === 'tarefa' || item.kind === 'lembrete' ? parseBlocoFala(item.linha) : null
+  const repete = fala ? blocoRepeteTexto(fala) : ''
 
   const setKind = (kind: DumpKind) =>
   {
@@ -267,17 +265,21 @@ function DumpReviewRow({ item, onChange, onRemove }: RowProps)
           <Text variant="micro" color={colors.ink}>{DUMP_KIND_LABELS[item.kind]}</Text>
           <Icon name={picking ? 'chevron-up' : 'chevron-down'} size={12} color={colors.inkMuted} />
         </Pressable>
+        {/* com repetição dita, vira bloco do Meu Mundo (commitDumpItems) */}
+        {repete ? (
+          <MetaChip icon="repeat" label={`Meu Mundo: ${repete}`} accessibilityLabel={`Vira bloco no Meu Mundo, ${repete}`} />
+        ) : null}
         {/* sem data dita, tudo entra em hoje ao salvar */}
-        <MetaChip
+        {repete ? null : <MetaChip
           icon="calendar-outline"
           label={friendlyDumpDate(item.data ?? localTodayIso())}
           accessibilityLabel={`${item.kind === 'conta' ? 'Vence' : 'Data'}: ${friendlyDumpDate(item.data ?? localTodayIso())}`}
-        />
-        {item.horaMinutos != null ? (
+        />}
+        {item.horaMinutos != null && !repete ? (
           <MetaChip
             icon="time-outline"
-            label={formatDumpHour(item.horaMinutos)}
-            accessibilityLabel={`Hora: ${formatDumpHour(item.horaMinutos)}`}
+            label={minutesToLabel(item.horaMinutos)}
+            accessibilityLabel={`Hora: ${minutesToLabel(item.horaMinutos)}`}
           />
         ) : null}
         {item.checklist.length > 0 ? (

@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { addDaysToIso, expandBlocos, minutesToLabel, resumoDia, todayIso } from '@simply-life/shared'
+import { addDaysIso, agendaDoPeriodo, minutesToLabel, resumoDia, todayIso } from '@simply-life/shared'
 import { Card, Icon, PrimaryButton, Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useMeuMundoStore } from '../../store/meuMundoStore'
-import { useMundoEvents } from './useMundoEvents'
+import { useDataStore } from '../../store/dataStore'
+import { useMundoEvents } from '../../hooks/useMundoEvents'
+import { useAjeitarAgenda } from '../../hooks/useAjeitarAgenda'
+import { mundoDiaRoute } from '../../lib/routes'
 
 /** Ritual da noite: "Amanhã: 6 coisas, 2 conflitos, livre das 15h às 17h", com botão para ajeitar. */
 export function MundoTomorrowCard()
@@ -14,11 +17,12 @@ export function MundoTomorrowCard()
   const router = useRouter()
   const blocos = useMeuMundoStore((s) => s.blocos)
   const marcas = useMeuMundoStore((s) => s.marcas)
-  const fitDia = useMeuMundoStore((s) => s.fitDia)
+  const tasks = useDataStore((s) => s.tasks)
   const events = useMundoEvents()
+  const { ajeitar, desfazer, podeDesfazer } = useAjeitarAgenda()
   const [msg, setMsg] = useState('')
-  const amanha = addDaysToIso(todayIso(), 1)
-  const occ = useMemo(() => expandBlocos(blocos, marcas, amanha, amanha), [blocos, marcas, amanha])
+  const amanha = addDaysIso(todayIso(), 1)
+  const occ = useMemo(() => agendaDoPeriodo(blocos, marcas, tasks ?? [], amanha, amanha), [blocos, marcas, tasks, amanha])
   const r = useMemo(() => resumoDia(amanha, occ, events), [amanha, occ, events])
   if (!r.total) return null
 
@@ -45,14 +49,17 @@ export function MundoTomorrowCard()
             label="Ajeitar"
             onPress={async () =>
             {
-              const n = await fitDia(amanha, events)
+              const n = await ajeitar([amanha])
               setMsg(n
-                ? `Encaixei ${n} ${n === 1 ? 'flexível' : 'flexíveis'} nos horários livres.`
+                ? `Encaixei ${n} ${n === 1 ? 'coisa' : 'coisas'} nos horários livres.`
                 : r.conflitos ? 'Os conflitos são entre horários fixos. Abra o Meu Mundo para escolher.' : 'Já está tudo encaixado.')
             }}
           />
         ) : null}
-        <PrimaryButton size="sm" variant="secondary" label="Ver no Meu Mundo" onPress={() => router.push(`/kanban?hub=mundo&dia=${amanha}`)} />
+        {podeDesfazer ? (
+          <PrimaryButton size="sm" variant="secondary" label="Desfazer" onPress={() => { void desfazer(); setMsg('') }} />
+        ) : null}
+        <PrimaryButton size="sm" variant="secondary" label="Ver no Meu Mundo" onPress={() => router.push(mundoDiaRoute(amanha))} />
       </View>
     </Card>
   )

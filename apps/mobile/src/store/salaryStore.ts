@@ -56,6 +56,8 @@ type State = Cache & {
   pending: () => { competencia: string; forecast: SalaryForecast; previsto: number; label: string } | null
   confirm: (valorReal: number) => Promise<{ ok: boolean; error?: string }>
   snooze: () => void
+  /** Guarda hora extra prevista e 13º no aparelho, sem esperar o servidor. */
+  setPlan: (patch: Pick<StoredSalary, 'hePlanejadaMin' | 'decimoValor' | 'decimoMes'>) => void
 }
 
 const remote = () => supabaseConfigured && !useAuthStore.getState().isGuest
@@ -130,12 +132,23 @@ export const useSalaryStore = create<State>((set, get) =>
       {
         const salary = await fetchSalary()
         if (!salary?.id) return
-        const since = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10)
+        const plano = local?.salary
+        const since = localTodayIso(new Date(Date.now() - 120 * 86400000))
         const [entries, confirmations] = await Promise.all([
           fetchOvertime(salary.id, since),
           fetchConfirmations(salary.id),
         ])
-        commit({ salary, entries, confirmations, since: get().since ?? localTodayIso() })
+        commit({
+          salary: {
+            ...salary,
+            hePlanejadaMin: plano?.hePlanejadaMin ?? null,
+            decimoValor: plano?.decimoValor ?? null,
+            decimoMes: plano?.decimoMes ?? null,
+          },
+          entries,
+          confirmations,
+          since: get().since ?? localTodayIso(),
+        })
       }
       catch
       {
@@ -267,6 +280,13 @@ export const useSalaryStore = create<State>((set, get) =>
         if (taxa != null) await saveSalary(salary).catch(() => undefined)
       }
       return { ok: true }
+    },
+
+    setPlan: (patch) =>
+    {
+      const salary = get().salary
+      if (!salary) return
+      commit({ salary: { ...salary, ...patch } })
     },
 
     snooze: () => commit({ snoozedDay: localTodayIso() }),

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
-  addDaysToIso,
+  addDaysIso,
   blocoConflicts,
   expandBlocos,
   formatDayPt,
@@ -19,7 +19,7 @@ import { Modal } from '../../ui/Modal'
 import { Chip, Field, Icon, PressableScale, PrimaryButton, Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useMeuMundoStore, newBlocoId } from '../../store/meuMundoStore'
-import { useMundoEvents } from './useMundoEvents'
+import { useMundoEvents } from '../../hooks/useMundoEvents'
 import { MUNDO_CORES } from './mundoColors'
 
 type Props = {
@@ -151,7 +151,7 @@ export function MundoBlocoSheet({ visible, editing, dia, hora, onClose }: Props)
   const others = useMemo(() =>
   {
     const from = todayIso() < dataInicio ? todayIso() : dataInicio
-    return expandBlocos(blocos.filter((b) => b.id !== editing?.id), marcas, from, addDaysToIso(from, 20))
+    return expandBlocos(blocos.filter((b) => b.id !== editing?.id), marcas, from, addDaysIso(from, 20))
   }, [blocos, marcas, editing, dataInicio])
 
   const firstConflict = conflitos[0]
@@ -224,11 +224,11 @@ export function MundoBlocoSheet({ visible, editing, dia, hora, onClose }: Props)
             </View>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <PressableScale accessibilityLabel="Dia anterior" onPress={() => setDataInicio(addDaysToIso(dataInicio, -1))} hitSlop={8}>
+              <PressableScale accessibilityLabel="Dia anterior" onPress={() => setDataInicio(addDaysIso(dataInicio, -1))} hitSlop={8}>
                 <Icon name="chevron-back" size={20} color={colors.inkMuted} />
               </PressableScale>
               <Text variant="bodyStrong" style={{ flex: 1, textAlign: 'center' }}>{formatDayPt(dataInicio)}</Text>
-              <PressableScale accessibilityLabel="Próximo dia" onPress={() => setDataInicio(addDaysToIso(dataInicio, 1))} hitSlop={8}>
+              <PressableScale accessibilityLabel="Próximo dia" onPress={() => setDataInicio(addDaysIso(dataInicio, 1))} hitSlop={8}>
                 <Icon name="chevron-forward" size={20} color={colors.inkMuted} />
               </PressableScale>
             </View>

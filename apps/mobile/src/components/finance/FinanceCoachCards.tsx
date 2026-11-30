@@ -18,7 +18,7 @@ import { useFinanceDeskGrid } from './desk/deskLayout'
 
 export function FinanceCoachCards()
 {
-  const { space, colors, radius } = useTheme()
+  const { space, colors } = useTheme()
   const desk = useWebDesk()
   const deskGrid = useFinanceDeskGrid()
   const txs = useDataStore((s) => s.finance)

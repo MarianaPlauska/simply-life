@@ -13,7 +13,7 @@ import { useCalmSheetStore } from './calm/CalmQuickFab'
 import { useEffect, useState, Fragment, useRef } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Text, PrimaryButton, PillTabs, Field, CloseButton } from '../ui'
-import { useTheme, ThemeProvider } from '../theme/ThemeProvider'
+import { useTheme } from '../theme/ThemeProvider'
 import { useCaptureStore, type CaptureKind } from '../store/captureStore'
 import { useAuthStore } from '../store/authStore'
 import { useDataStore } from '../store/dataStore'
@@ -100,7 +100,7 @@ function studioCopy(
   {
     return {
       title: 'Nova tarefa',
-      subtitle: 'Escreva solto: o Axel separa, estima, encaixa na semana e liga aos seus gastos.',
+      subtitle: 'Título e hora.',
     }
   }
   if (kind === 'expense')
@@ -109,22 +109,22 @@ function studioCopy(
     {
       return {
         title: 'Nova receita',
-        subtitle: 'O que entrou na conta: salário, extra, transferência.',
+        subtitle: 'O que entrou.',
       }
     }
     return {
       title: 'Novo gasto',
-      subtitle: 'Valor, categoria e quando aconteceu. Crédito só sai do saldo na fatura.',
+      subtitle: 'Valor e quando.',
     }
   }
   if (kind === 'note')
   {
     return {
       title: 'Diário do dia',
-      subtitle: 'Humor e uma entrada rápida. Texto opcional.',
+      subtitle: 'Humor e uma frase.',
     }
   }
-  return { title: 'Captura', subtitle: 'Escreva solto, uma coisa por linha. Antes de salvar, você confere o que o app entendeu.' }
+  return { title: 'Captura', subtitle: 'Uma coisa por linha.' }
 }
 
 function expenseIso(raw: string): string
@@ -322,8 +322,11 @@ export function CaptureSheet()
     setDumpReading(true)
     try
     {
-      const res = await refineDumpWithAi(local, { isGuest })
-      setDumpItems(res.items)
+      const res = await Promise.race([
+        refineDumpWithAi(local, { isGuest }),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+      ])
+      setDumpItems(res?.items ?? local)
     }
     catch
     {
@@ -656,14 +659,10 @@ export function CaptureSheet()
         >
           <Icon name="sparkles-outline" size={16} color={colors.inkMuted} />
           <Text variant="caption" color={colors.inkMuted}>
-            Lendo com calma o que você escreveu...
+            Lendo...
           </Text>
         </View>
-      ) : (
-        <Text variant="micro" color={colors.inkMuted}>
-          Antes de salvar, você confere e ajusta cada linha.
-        </Text>
-      )}
+      ) : null}
     </View>
   )
 
@@ -756,7 +755,7 @@ export function CaptureSheet()
         onRequestClose={resetAndClose}
       >
       {studio ? (
-        <ThemeProvider forceMode="dark">
+        <>
           <CaptureStudioChrome
             open={open}
             title={studioCopy(kind, lancamento).title}
@@ -840,7 +839,7 @@ export function CaptureSheet()
             ) : null}
             {kind === 'dump' ? dumpBody : null}
           </CaptureStudioChrome>
-        </ThemeProvider>
+        </>
       ) : (
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -859,11 +858,20 @@ export function CaptureSheet()
               padding: space.lg,
               paddingBottom: Math.max(insets.bottom, space.lg),
               gap: space.md,
-              // celular: altura fixa (o teclado sobe por cima); computador: só a altura do conteúdo
-              ...(showRail ? { maxHeight: sheetMaxH } : { height: sheetMaxH }),
+              maxHeight: Platform.OS === 'web' ? ('85dvh' as unknown as number) : sheetMaxH,
               flexDirection: 'column',
             }}
           >
+            <View
+              style={{
+                alignSelf: 'center',
+                width: 36,
+                height: 4,
+                borderRadius: 999,
+                backgroundColor: colors.hairlineStrong,
+                marginTop: -8,
+              }}
+            />
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text variant="section">Captura rápida</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -895,11 +903,11 @@ export function CaptureSheet()
               }}
             />
             <ScrollView
-              style={showRail ? { flexGrow: 0, flexShrink: 1, minHeight: 0 } : { flex: 1, minHeight: 0 }}
+              style={{ flexGrow: 0, flexShrink: 1, minHeight: 0, maxHeight: Math.round(windowH * 0.62) }}
               contentContainerStyle={{ gap: space.md, paddingBottom: 4 }}
               nestedScrollEnabled
               keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator
+              showsVerticalScrollIndicator={false}
             >
               <View style={{ gap: space.md }}>
                 {kind === 'note' ? <MoodFaceRow value={mood} onChange={setMood} /> : null}

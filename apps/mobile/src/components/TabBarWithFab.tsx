@@ -1,4 +1,4 @@
-import { View, StyleSheet } from 'react-native'
+import { Platform, View, StyleSheet } from 'react-native'
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs'
 import { Icon } from '../ui/Icon'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -7,6 +7,8 @@ import { PressableScale, Text } from '../ui'
 import { useTheme } from '../theme/ThemeProvider'
 import { useCaptureStore, captureForTab, captureFabLabel } from '../store/captureStore'
 import { hapticLight } from '../lib/haptics'
+import { useSectionNavStore } from '../store/sectionNavStore'
+import { useMeuMundoStore } from '../store/meuMundoStore'
 import { useModules } from '../hooks/useModules'
 import type { AppModuleGroup } from '../lib/appModules'
 
@@ -37,7 +39,7 @@ const RING = 66
 
 export function TabBarWithFab({ state, navigation }: BottomTabBarProps)
 {
-  const { colors, elevation } = useTheme()
+  const { colors, elevation, mode } = useTheme()
   const insets = useSafeAreaInsets()
   const openCapture = useCaptureStore((s) => s.openCapture)
   const modules = useModules()
@@ -49,6 +51,10 @@ export function TabBarWithFab({ state, navigation }: BottomTabBarProps)
     return !g || modules.group(g) || r.name === activeName
   })
   const capture = captureForTab(activeName)
+  // no Meu Mundo o + cria um bloco na agenda
+  const kanbanSection = useSectionNavStore((s) => s.active.kanban)
+  const pedirNovoBloco = useMeuMundoStore((s) => s.pedirNovoBloco)
+  const inMundo = activeName === 'kanban' && kanbanSection === 'mundo'
   // o + fica no meio: com número ímpar de abas, um espaço vazio equilibra os lados
   const half = Math.ceil(routes.length / 2)
   const left = routes.slice(0, half)
@@ -107,45 +113,62 @@ export function TabBarWithFab({ state, navigation }: BottomTabBarProps)
           >
             {label}
           </Text>
-          {focused ? (
-            <View style={{ width: 4, height: 4, borderRadius: 2, marginTop: 2, backgroundColor: colors.navActiveDot }} />
-          ) : null}
         </View>
       </PressableScale>
     )
   }
+
+  const dark = mode === 'dark'
+  const glass = dark ? 'rgba(16, 40, 44, 0.82)' : barBg
 
   // + elevado num anel da cor da barra: sai um pouco acima da borda, como parte da barra
   const fab = (
     <View pointerEvents="box-none" style={styles.fabLayer}>
       <PressableScale
         accessibilityRole="button"
-        accessibilityLabel={captureFabLabel(capture.kind)}
+        accessibilityLabel={inMundo ? 'Novo bloco' : captureFabLabel(capture.kind)}
         onPress={() =>
         {
           hapticLight()
-          openCapture(capture.kind, null, { studio: capture.studio })
+          if (inMundo) pedirNovoBloco()
+          else openCapture(capture.kind, null, { studio: capture.studio })
         }}
-        style={[styles.ring, { backgroundColor: barBg }]}
+        style={[styles.ring, { backgroundColor: glass }]}
       >
-        <View style={[styles.fab, { backgroundColor: colors.axelFill, ...elevation.fab }]}>
+        <View
+          style={[
+            styles.fab,
+            {
+              backgroundColor: colors.axelFill,
+              borderWidth: 1,
+              borderColor: 'rgba(255,255,255,0.22)',
+              ...elevation.fab,
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 8 },
+              shadowOpacity: 0.32,
+              shadowRadius: 12,
+              elevation: 10,
+            },
+          ]}
+        >
           <Icon name="add" size={TOUCH.icon + 2} color={colors.axelOnFill} />
         </View>
       </PressableScale>
     </View>
   )
 
-  // Barra encaixada na base: largura total, fundo até a borda de baixo e linha fina no topo.
-  // Ocupa o próprio espaço; nada do conteúdo aparece em volta dela. O + fica no meio da barra.
   return (
     <View
       style={[
         styles.wrap,
         {
-          backgroundColor: barBg,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          borderTopColor: colors.hairline,
+          backgroundColor: glass,
+          borderTopWidth: 1,
+          borderTopColor: dark ? 'rgba(255,255,255,0.08)' : colors.hairline,
           paddingBottom: Math.max(insets.bottom, 8),
+          ...(Platform.OS === 'web' && dark
+            ? ({ backdropFilter: 'blur(16px)' } as object)
+            : null),
         },
       ]}
     >

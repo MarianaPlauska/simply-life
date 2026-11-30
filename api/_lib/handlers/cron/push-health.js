@@ -3,7 +3,6 @@
 import { getSupabaseAdmin } from '../../supabaseAdmin.js';
 import { enrichPushPayload } from '../../pushActionPayload.js';
 import { isPushSnoozed } from '../../pushSnooze.js';
-import { canPushWellbeing } from '../../notifyCadence.js';
 import { sendPushToSubscriptions } from '../../sendPushFanout.js';
 import {
   buildDosesHoje,
@@ -160,55 +159,8 @@ export default async function handler(req, res)
         }
       }
 
-      const hour = now.getHours();
-      const prefsEarly = (await supabase
-        .from('user_workspace_prefs')
-        .select('prefs')
-        .eq('user_id', userId)
-        .maybeSingle()).data?.prefs ?? {};
-
-      if (canPushWellbeing(prefsEarly, now))
-      {
-        const [{ data: humorHoje }, { data: prefsRow }, { data: wbDelivered }] = await Promise.all([
-          supabase.from('diario_humor').select('id').eq('user_id', userId).gte('criado_em', `${today}T00:00:00`),
-          supabase.from('user_workspace_prefs').select('prefs').eq('user_id', userId).maybeSingle(),
-          supabase.from('push_wellbeing_deliveries').select('nudge_key').eq('user_id', userId),
-        ]);
-
-        const prefs = prefsRow?.prefs ?? {};
-        const hiddenUntil = prefs.wellbeing_dashboard_hidden_until;
-        const snoozed = hiddenUntil && Date.now() < new Date(hiddenUntil).getTime();
-        const nudgeKey = `mood-checkin:${today}`;
-        const wbSet = new Set((wbDelivered || []).map((d) => d.nudge_key));
-
-        if (!humorHoje?.length && !snoozed && !wbSet.has(nudgeKey)
-          && !(await isPushSnoozed(supabase, userId, nudgeKey, now)))
-        {
-          const payload = enrichPushPayload({
-            title: 'AXEL · Bem-estar',
-            body: 'Quando quiser, o humor do dia cabe em um toque.',
-            url: '/saude#diario',
-            tag: nudgeKey,
-          }, {
-            userId,
-            kind: 'mood',
-            snoozeKey: nudgeKey,
-            nudgeKey,
-          });
-          const fanout = await sendPushToSubscriptions(supabase, userSubs, payload);
-          const anyOk = fanout.sent > 0;
-          if (anyOk)
-          {
-            await supabase.from('push_wellbeing_deliveries').upsert({
-              user_id: userId,
-              nudge_key: nudgeKey,
-              sent_at: now.toISOString(),
-            });
-            wellbeingSent += 1;
-          }
-        }
-      }
-
+      // O humor vazio ("quando quiser, um toque") saiu daqui. Ele empilhava em cima do aviso local
+      // e era o tipo de frase que a pessoa aprende a ignorar. Remédio e consulta continuam.
       summary.push({ user_id: userId, medSent, consultaSent, wellbeingSent });
     }
     catch (err)

@@ -5,8 +5,7 @@ import { GroupedList, GroupedRow, Icon, RowGlyph, Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAgendaPromptStore, useShowAgendaPrompt } from '../../store/agendaPromptStore'
 import { useHomeDayCare } from '../care/useHomeDayCare'
-
-const hhmm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
+import { formatHourPt } from '@simply-life/shared'
 
 /**
  * "Seu dia" na Home: no máximo três linhas.
@@ -28,10 +27,10 @@ export function HomeDayList()
   const askAgenda = !source && showAgendaPrompt && !nextEvent
   const agendaTitle = nextEvent ? nextEvent.titulo : askAgenda ? 'Conectar agenda' : 'Agenda livre hoje'
   const agendaSubtitle = nextEvent && nextEvent.inicio != null
-    ? `Às ${hhmm(nextEvent.inicio)}`
+    ? `Às ${formatHourPt(nextEvent.inicio)}`
     : askAgenda
-      ? 'O Axel encaixa as tarefas entre seus compromissos'
-      : 'Nada marcado para o resto do dia'
+      ? 'Toque para conectar'
+      : 'Livre'
 
   return (
     <View style={{ gap: 8 }}>

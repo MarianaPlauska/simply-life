@@ -1,7 +1,7 @@
 import { useEffect, useMemo, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { useRouter } from 'expo-router'
-import {
+import { minutesToLabel,
   billsDueOnIso,
   formatBRL,
   localTodayIso,
@@ -182,12 +182,6 @@ export function WebKpiTiles({ items, onCustomize }: { items: WebStatItem[]; onCu
   )
 }
 
-function timeLabel(mins: number | null): string
-{
-  if (mins == null) return 'Sem horário'
-  return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`
-}
-
 const PRIORITY: Record<1 | 2 | 3, string> = { 1: 'Alta', 2: 'Média', 3: 'Baixa' }
 
 /** Tarefas de hoje: total em destaque e as próximas com hora e prioridade. */
@@ -213,7 +207,7 @@ export function WebAgendaBlock({ tasks, overdueCount }: { tasks: MobileTask[]; o
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: 14 }}>{t.titulo}</Text>
                 <Text variant="caption" muted numberOfLines={1}>
-                  {timeLabel(t.horaMinutos)} · {PRIORITY[t.prioridade]}
+                  {t.horaMinutos == null ? 'Sem horário' : minutesToLabel(t.horaMinutos)} · {PRIORITY[t.prioridade]}
                 </Text>
               </View>
             </Row>

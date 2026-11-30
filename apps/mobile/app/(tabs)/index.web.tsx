@@ -3,12 +3,13 @@ import { View, Pressable, ScrollView } from 'react-native'
 import { Modal } from '../../src/ui/Modal'
 import { useRouter } from 'expo-router'
 import {
+  localTodayIso,
   partitionTodayTimeline,
   findHabit,
   humorDoDia,
   priorityTodayTasks,
 } from '@simply-life/shared'
-import { Screen, Text, Card, ListRow, SectionHeader, GroupedList, GroupedRow, RowGlyph } from '../../src/ui'
+import { Screen, Text, Card, ListRow, GroupedList, GroupedRow, RowGlyph } from '../../src/ui'
 import { MoreMenuExit } from '../../src/components/dashboard/MoreMenuExit'
 import { useTheme } from '../../src/theme/ThemeProvider'
 import { useAuthStore } from '../../src/store/authStore'
@@ -26,16 +27,12 @@ import { SalaryConfirmCard } from '../../src/components/finance/FinanceForecastC
 import { HomeMetricShortcuts } from '../../src/components/dashboard/HomeMetricShortcuts'
 import { HomeNowCard } from '../../src/components/dashboard/HomeNowCard'
 import { HomeDayList } from '../../src/components/dashboard/HomeDayList'
-import { TabShell, DESKTOP_PAD_H } from '../../src/components/dashboard/TabShell'
+import { TabShell } from '../../src/components/dashboard/TabShell'
 import { Panel } from '../../src/ui/Panel'
 import { useActionableTasks } from '../../src/hooks/useActionableTasks'
-import { WebAgendaBlock, WebBillsBlock, WebCategoryBlock } from '../../src/components/dashboard/web/WebHomeBlocks'
+import { WebBillsBlock, WebCategoryBlock } from '../../src/components/dashboard/web/WebHomeBlocks'
 import { DashGreeting, DashHero, DashProgress, DashWellness, DashQuickActions, DashUpcoming, DashForYou, DashFooter } from '../../src/components/dashboard/web/WebHomeDash'
-import { WEB_DISPLAY_FONT } from '../../src/components/dashboard/web/webTypography'
 import { useModules } from '../../src/hooks/useModules'
-import { WebMoodCheckIn } from '../../src/components/dashboard/web/WebMoodCheckIn'
-import { WebBodyMetrics } from '../../src/components/dashboard/web/WebBodyMetrics'
-import { WebHydrationWidget } from '../../src/components/dashboard/web/WebHydrationWidget'
 import { useWorkspace } from '../../src/layout/useWorkspace'
 import { usePrefsStore } from '../../src/store/prefsStore'
 import { normalizeHomeMetrics } from '../../src/lib/homeMetrics'
@@ -48,6 +45,13 @@ function greetingForHour(h: number): string
   if (h < 12) return 'Bom dia'
   if (h < 18) return 'Boa tarde'
   return 'Boa noite'
+}
+
+function compactDate(date: Date): string
+{
+  const days = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+  const months = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+  return `${days[date.getDay()]}, ${date.getDate()} ${months[date.getMonth()]}`
 }
 
 /**
@@ -68,7 +72,6 @@ export default function DashboardScreenWeb()
   const refreshAdminFlag = useAuthStore((s) => s.refreshAdminFlag)
   const signOut = useAuthStore((s) => s.signOut)
   const tasks = useDataStore((s) => s.tasks) ?? []
-  const finance = useDataStore((s) => s.finance) ?? []
   const habits = useDataStore((s) => s.habits) ?? []
   const humor = useDataStore((s) => s.humor) ?? []
   const loading = useDataStore((s) => s.loading)
@@ -79,7 +82,7 @@ export default function DashboardScreenWeb()
   const hydratePrefs = usePrefsStore((s) => s.hydrate)
 
   const today = useMemo(() => partitionTodayTimeline(tasks), [tasks])
-  const todayIso = new Date().toISOString().slice(0, 10)
+  const todayIso = localTodayIso()
   const doneToday = useMemo(
     () => tasks.filter((t) => t.status === 'done' && t.dataVencimento?.slice(0, 10) === todayIso).length,
     [tasks, todayIso],
@@ -111,11 +114,7 @@ export default function DashboardScreenWeb()
     email,
   })
   const greet = greetingForHour(new Date().getHours())
-  const dateLabel = new Date().toLocaleDateString('pt-BR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  })
+  const dateLabel = compactDate(new Date())
 
   useEffect(() =>
   {
@@ -171,7 +170,8 @@ export default function DashboardScreenWeb()
                 { label: 'Personalizar Início', subtitle: 'Atalhos da Home', href: '/personalizar-inicio' },
                 { label: 'Preferências', subtitle: 'O que eu uso, metas e alertas', href: '/preferencias' },
                 { label: 'Relatórios', subtitle: 'Resumos semanais', href: '/relatorios' },
-                { label: 'Calendário', subtitle: 'Agenda visual', href: '/calendario' },
+                { label: 'Meu Mundo', subtitle: 'Sua agenda: semana e dia', href: '/calendario' },
+                { label: 'Sua semana', subtitle: 'Como foi e o que vem', href: '/semana' },
                 { label: 'Anotações', subtitle: 'Notas rápidas', href: '/anotacoes' },
                 { label: 'Elo', subtitle: 'Dias seguidos. O placar de pontos fica no Perfil.', href: '/ofensiva' },
                 { label: 'Relatório', subtitle: 'Tudo de um período, em PDF', href: '/relatorio' },
@@ -263,7 +263,7 @@ export default function DashboardScreenWeb()
                 onPress={() => router.push('/seu-axel')}
               />
               <GroupedRow
-                leading={<RowGlyph name="layers" color={colors.brandDeep} />}
+                leading={<RowGlyph name="layers" color={colors.heroMuted} />}
                 title="Mais do dia"
                 subtitle="Plano, mapas e os resumos"
                 onPress={() => router.push('/mais-do-dia')}

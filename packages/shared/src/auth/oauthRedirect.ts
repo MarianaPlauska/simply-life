@@ -9,11 +9,6 @@ export function buildAuthCallbackUrl(origin: string, path = '/auth/callback'): s
   return `${base}${p}`
 }
 
-export function buildGoogleCallbackUrl(origin: string): string
-{
-  return buildAuthCallbackUrl(origin, '/google-callback')
-}
-
 export function buildResetPasswordUrl(origin: string): string
 {
   return buildAuthCallbackUrl(origin, '/reset-password')

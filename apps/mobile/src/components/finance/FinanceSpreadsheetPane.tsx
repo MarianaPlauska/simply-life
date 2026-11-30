@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import {
   formatBRL,
+  formatDayPt,
+  localTodayIso,
   FINANCE_CATEGORY_LABELS,
   type FinanceCategory,
 } from '@simply-life/shared'
@@ -11,6 +13,7 @@ import { useDataStore } from '../../store/dataStore'
 import { useAuthStore } from '../../store/authStore'
 import { ExpenseCategoryChips } from './ExpenseCategoryChips'
 import { Panel } from '../../ui/Panel'
+import { DateField } from '../../ui/DateField'
 import { useWebDesk } from '../dashboard/web/webBox'
 import { useFinanceDeskGrid } from './desk/deskLayout'
 import { DeskPanelHeader } from './desk/DeskPanelHeader'
@@ -26,7 +29,7 @@ export function FinanceSpreadsheetPane()
   const isGuest = useAuthStore((s) => s.isGuest)
   const [desc, setDesc] = useState('')
   const [valor, setValor] = useState('')
-  const [data, setData] = useState(() => new Date().toISOString().slice(0, 10))
+  const [data, setData] = useState(() => localTodayIso())
   const [tipo, setTipo] = useState<'despesa' | 'receita'>('despesa')
   const [categoria, setCategoria] = useState<FinanceCategory>('outros')
   const [msg, setMsg] = useState('')
@@ -67,7 +70,7 @@ export function FinanceSpreadsheetPane()
           onChangeText={setValor}
           style={fieldStyle}
         />
-        <Field label="Data (YYYY-MM-DD)" value={data} onChangeText={setData} style={fieldStyle} />
+        <DateField label="Data" value={data} onChange={setData} />
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <PrimaryButton
             label="Despesa"
@@ -143,7 +146,7 @@ export function FinanceSpreadsheetPane()
                 {t.titulo}
               </Text>
               <Text variant="caption" muted>
-                {t.data} · {FINANCE_CATEGORY_LABELS[t.categoria] ?? t.categoria}
+                {t.data ? formatDayPt(t.data.slice(0, 10)) : ''} · {FINANCE_CATEGORY_LABELS[t.categoria] ?? t.categoria}
               </Text>
             </View>
             <Text

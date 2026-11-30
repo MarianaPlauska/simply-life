@@ -44,7 +44,7 @@ function dayDiff(a: Date, b: Date): number
 }
 
 /**
- * Gantt simplificado. Lógica portada de frontend/GanttView.tsx
+ * Gantt simplificado das tarefas com prazo.
  * para MobileTask (mesma fonte do Kanban).
  */
 export function KanbanGanttPane({ tasks }: Props)

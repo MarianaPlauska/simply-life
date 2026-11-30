@@ -18,8 +18,6 @@ import { foldText } from './taskPrompt'
 
 export type FoodKcalSource = 'pessoal' | 'openfoodfacts' | 'ia' | 'estimativa_local' | 'manual'
 
-export const FOOD_KCAL_SOURCES: FoodKcalSource[] = ['pessoal', 'openfoodfacts', 'ia', 'estimativa_local', 'manual']
-
 /** Maior vence. Fonte desconhecida num item antigo conta como dado conhecido (igual ao código de barras). */
 const SOURCE_RANK: Record<FoodKcalSource, number> = {
   manual: 5,

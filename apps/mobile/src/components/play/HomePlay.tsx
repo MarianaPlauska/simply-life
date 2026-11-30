@@ -48,6 +48,8 @@ export function HomePlay()
       return
     }
     if (cardClosedOn === today) return
+    // Sem fato novo e sem um passo de hoje, a carta não interrompe.
+    if (play.card.kind === 'welcome' || play.card.kind === 'record') return
     setCardOpen(true)
   }, [playReady, play.loading, openCard, cardClosedOn, today, revealCard, play.card])
 
@@ -226,7 +228,7 @@ export function HomePlay()
                 <AxelFaceSun size={56} />
                 <Text variant="bodyStrong">Uma carta para você</Text>
                 <Text variant="caption" muted style={{ textAlign: 'center' }}>
-                  Se quiser, toque para ler. Uma ideia simples pode ajudar você a dar o próximo passo.
+                  {play.card.kind === 'hook' ? 'Toque para ver o passo de hoje.' : 'Toque para ler.'}
                 </Text>
               </>
             )}

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { View, Pressable } from 'react-native'
 import { useRouter } from 'expo-router'
 import {
+  localTodayIso,
   minutesToLabel,
   priorityTodayTasks,
   partitionTodayTimeline,
@@ -32,7 +33,7 @@ function isoOffset(days: number): string
 {
   const d = new Date()
   d.setDate(d.getDate() + days)
-  return d.toISOString().slice(0, 10)
+  return localTodayIso(d)
 }
 
 function chipColor(
@@ -52,7 +53,7 @@ function chipColor(
  */
 export function HomeAgendaStudio({ tasks }: Props)
 {
-  const { colors, space, radius } = useTheme()
+  const { colors, space } = useTheme()
   const router = useRouter()
   const isGuest = useAuthStore((s) => s.isGuest)
   const toggleTaskDone = useDataStore((s) => s.toggleTaskDone)
@@ -323,7 +324,7 @@ export function HomeAgendaStudio({ tasks }: Props)
           style={{ borderRadius: 999 }}
         />
         <PrimaryButton
-          label="Calendário"
+          label="Meu Mundo"
           size="sm"
           variant="secondary"
           onPress={() => router.push('/calendario')}

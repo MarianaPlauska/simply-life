@@ -13,6 +13,8 @@ export type SpendGuardRequest = {
   mensagem: string
   check: PurchaseCheck
   firme: boolean
+  /** true = não oferece salvar mesmo assim */
+  bloquear?: boolean
   resolve: (salvar: boolean) => void
 }
 

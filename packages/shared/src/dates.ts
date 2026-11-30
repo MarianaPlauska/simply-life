@@ -75,14 +75,6 @@ export function formatDayPt(iso: string): string
   })
 }
 
-export function formatTimePt(iso?: string | null): string
-{
-  if (!iso) return ''
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-}
-
 export function currentMonthLabel(reference = new Date()): string
 {
   return reference.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
@@ -109,4 +101,19 @@ export function currentWeekIsos(ref = new Date()): string[]
     const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)
     return localTodayIso(day)
   })
+}
+
+/** Soma (ou subtrai) dias numa data YYYY-MM-DD, sem depender do fuso. */
+export function addDaysIso(iso: string, days: number): string
+{
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
+}
+
+/** 420 -> "7h", 450 -> "7h30" (frases do AXEL). */
+export function horaCurtaPt(min: number): string
+{
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`
 }

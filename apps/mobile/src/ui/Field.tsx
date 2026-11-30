@@ -74,7 +74,9 @@ export function Field({ label, error, tone = 'default', style, onFocus, onBlur, 
               ? colors.danger
               : focused
                 ? focusInk
-                : 'transparent',
+                : tone === 'widget'
+                  ? 'transparent'
+                  : colors.hairline,
           },
           style,
         ]}

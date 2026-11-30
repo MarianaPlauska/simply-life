@@ -189,25 +189,16 @@ export default function PlanTomorrowScreen()
       const local = readDumpLocally(text).map(stampTomorrow)
       const refined = await Promise.race([
         refineDumpWithAi(local, { isGuest }),
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
       ])
       if (!alive.current) return
       const items = (refined?.items ?? local).map(stampTomorrow)
       if (dumpItemsMissingValue(items) > 0)
       {
-        setError('Falta o valor em algum gasto ou conta.')
+        setError('Falta o valor.')
         return
       }
-      const res = await Promise.race([
-        commitDumpItems(items, isGuest),
-        new Promise<Awaited<ReturnType<typeof commitDumpItems>>>((resolve) =>
-          setTimeout(() => resolve({
-            ok: false,
-            error: 'A gravação demorou. Tente de novo.',
-            count: 0,
-            counts: { tarefa: 0, lembrete: 0, gasto: 0, receita: 0, conta: 0 },
-          }), 8000)),
-      ])
+      const res = await commitDumpItems(items, isGuest)
       if (!alive.current) return
       if (!res.ok)
       {
@@ -460,7 +451,6 @@ export default function PlanTomorrowScreen()
                     </View>
                   )
                 })}
-                <Text variant="micro" muted>“Soltar” não apaga: guarda em Intenções, sem data.</Text>
               </View>
             ) : null}
 
@@ -481,9 +471,6 @@ export default function PlanTomorrowScreen()
               disabled={promptText.trim().length < 2}
               onPress={() => void addFromPrompt()}
             />
-            <Text variant="caption" muted>
-              A mesma leitura do Dump: tarefa vai para Tarefas e para o calendário. Gasto e conta vão para a carteira.
-            </Text>
             {addedNote ? <Text variant="caption" color={colors.health}>{addedNote}</Text> : null}
             {error ? <Text variant="caption" color={colors.danger}>{error}</Text> : null}
             {drafts.map((d) => (
@@ -512,7 +499,6 @@ export default function PlanTomorrowScreen()
           <View style={{ gap: space.md }}>
             <Card tone="elevated" style={{ gap: space.sm }}>
               <ModeBadge mode={plan.mode} />
-              <Text variant="body">{plan.message}</Text>
               <CapacityMeter planned={plan.plannedMinutes} capacity={plan.capacity} />
             </Card>
 
@@ -544,7 +530,6 @@ export default function PlanTomorrowScreen()
                 <View key={i.key} style={{ gap: 4, paddingLeft: 10, borderLeftWidth: 3, borderLeftColor: colors.axel }}>
                   <Text variant="bodyStrong">{i.titulo}</Text>
                   <Text variant="caption" muted>{i.why} · {formatMinutesPt(i.minutos)}</Text>
-                  <Text variant="caption" color={colors.ink}>Primeiro passo: {i.firstStep}</Text>
                 </View>
               ))}
               {plan.essentials.length > 1 ? (
@@ -559,7 +544,7 @@ export default function PlanTomorrowScreen()
 
             {plan.ifEnergy.length ? (
               <Card tone="elevated" style={{ gap: 6 }}>
-                <Text variant="caption" muted>Só se sobrar energia (sem cobrança)</Text>
+                <Text variant="caption" muted>Se sobrar energia</Text>
                 {plan.ifEnergy.filter((i) => !hiddenKeys.includes(i.key)).map((i) => (
                   <Text key={i.key} variant="body" style={{ fontSize: 14 }}>· {i.titulo}</Text>
                 ))}
@@ -568,7 +553,7 @@ export default function PlanTomorrowScreen()
 
             {plan.later.length ? (
               <Card tone="elevated" style={{ gap: 6 }}>
-                <Text variant="caption" muted>Fica para depois, já com dia</Text>
+                <Text variant="caption" muted>Depois</Text>
                 {plan.later.map((l) => (
                   <Text key={l.item.key} variant="body" style={{ fontSize: 14 }}>
                     · {l.item.titulo} → {describeDayPt(l.to)}
@@ -599,7 +584,7 @@ export default function PlanTomorrowScreen()
         {step === 3 && applied ? (
           <Card tone="elevated" style={{ gap: space.md }}>
             <Icon name="moon-outline" size={28} color={colors.axel} />
-            <Text variant="section">Amanhã está organizado. Agora é descanso.</Text>
+            <Text variant="section">Amanhã está organizado.</Text>
             <Text variant="body" muted>
               {firstPlanItem(applied)
                 ? `Quando acordar, é só começar por: ${firstPlanItem(applied)!.firstStep.toLowerCase()}.`
@@ -683,7 +668,6 @@ function ModeBadge({ mode }: { mode: TomorrowPlan['mode'] })
       <Icon name={icon} size={18} color={colors.axel} style={{ marginTop: 2 }} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="bodyStrong">{copy.label}</Text>
-        <Text variant="caption" muted>{copy.hint}</Text>
       </View>
     </View>
   )

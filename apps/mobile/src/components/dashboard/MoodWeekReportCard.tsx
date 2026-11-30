@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { View, Pressable, ActivityIndicator } from 'react-native'
-import { Icon } from '../../ui/Icon'
 import { useRouter } from 'expo-router'
 import {
   buildMoodWeekReport,

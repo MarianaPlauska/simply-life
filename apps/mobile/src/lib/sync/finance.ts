@@ -1,5 +1,6 @@
 import { supabase } from '../supabase'
 import {
+  localTodayIso,
   FINANCE_CATEGORY_LABELS,
   type FinanceCategory,
   type FinanceEscopo,
@@ -119,7 +120,7 @@ export async function addDespesa(input: {
   const uid = auth.user?.id
   if (!uid) throw new Error('Não autenticado')
 
-  const dataGasto = input.data || new Date().toISOString().slice(0, 10)
+  const dataGasto = input.data || localTodayIso()
   const compartilhada = input.escopo === 'casal'
   const tipo = input.tipo === 'receita' ? 'receita' : 'despesa'
   const payload: Record<string, unknown> = {

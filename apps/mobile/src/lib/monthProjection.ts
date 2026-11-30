@@ -3,6 +3,8 @@ import {
   computeSaldoDisponivel,
   localTodayIso,
   monthEndProjection,
+  nextMonthYm,
+  projectNextMonthPay,
   type MonthProjection,
 } from '@simply-life/shared'
 import { useDataStore } from '../store/dataStore'
@@ -52,6 +54,18 @@ export function currentMonthProjection(): MonthProjection
  * Quanto entra por mês, para avaliar parcelas nos meses seguintes.
  * Salário cadastrado (líquido previsto, ou bruto) ou, sem ele, a média das receitas dos últimos 3 meses.
  */
+/** Hora extra do próximo mês, calculada das horas que a pessoa informou. */
+export function plannedIncomeExtra(ym: string): number
+{
+  const { salary } = useSalaryStore.getState()
+  if (!salary || !(salary.base > 0)) return 0
+  const next = nextMonthYm(localTodayIso())
+  if (ym !== next) return 0
+  const hours = (salary.hePlanejadaMin ?? 0) / 60
+  if (hours <= 0) return 0
+  return projectNextMonthPay(salary, hours, ym).horaExtra
+}
+
 export function expectedMonthlyIncome(): number | null
 {
   const { salary, forecast } = useSalaryStore.getState()

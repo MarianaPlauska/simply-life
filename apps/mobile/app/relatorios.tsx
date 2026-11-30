@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { View } from 'react-native'
 import { Redirect, useRouter } from 'expo-router'
-import { weeklyMoodReview, moodLabel } from '@simply-life/shared'
+import { localTodayIso, weeklyMoodReview, moodLabel } from '@simply-life/shared'
 import { Screen, Text, Card, PrimaryButton } from '../src/ui'
 import { StackHeader } from '../src/components/layout/StackHeader'
 import { useTheme } from '../src/theme/ThemeProvider'
@@ -21,7 +21,7 @@ export default function RelatoriosScreen()
     (t) =>
       t.status !== 'done' &&
       t.dataVencimento &&
-      t.dataVencimento < new Date().toISOString().slice(0, 10),
+      t.dataVencimento < localTodayIso(),
   ).length
   const moodAvg = useMemo(() =>
   {

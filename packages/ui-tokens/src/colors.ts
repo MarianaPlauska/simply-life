@@ -143,29 +143,29 @@ export type ColorTokens = {
 
 export const COLOR_DARK: ColorTokens = {
   /**
-   * Fundo mais fundo que o petróleo do logo (#1F3A3D), ainda verde-azulado.
-   * #122226 lia como preto. O modo claro não usa esta cor.
+   * Grafite com um fio de petróleo (o verde forte cansava).
+   * Superfícies só um degrau acima do fundo, como no claro: blocos direto na tela, sem caixa.
    */
-  canvas: '#10282C',
-  chrome: '#244246',
-  surface: '#244246',
-  elevated: '#244246',
-  fill: '#2A4E52',
-  /** 9,6:1 no cartão */
+  canvas: '#141B1C',
+  chrome: '#182122',
+  surface: '#182122',
+  elevated: '#1C2627',
+  fill: '#253032',
+  /** 14:1 no cartão */
   ink: BRAND.creme,
-  /** 5,7:1 no cartão */
-  inkMuted: '#A9C2BC',
-  /** 4,8:1 no cartão */
-  inkFaint: '#8FB3AE',
-  hairline: '#4A6E72',
-  hairlineStrong: 'rgba(185, 207, 202, 0.40)',
-  cardRim: 'rgba(185, 207, 202, 0.32)',
+  /** 7,6:1 no cartão */
+  inkMuted: '#AEB8B6',
+  /** 5,3:1 no cartão */
+  inkFaint: '#8E9A98',
+  hairline: '#2B3537',
+  hairlineStrong: 'rgba(238, 242, 240, 0.22)',
+  cardRim: 'rgba(238, 242, 240, 0.07)',
   brand: BRAND.petroleo,
   brandInk: BRAND.menta,
   onBrand: '#EEF2F0',
-  brandDeep: '#1A3336',
-  brandMuted: '#2F565A',
-  /** Coral clareado: 4,6:1 no cartão petróleo claro */
+  brandDeep: '#162224',
+  brandMuted: '#22302F',
+  /** Coral clareado: 7,8:1 no cartão */
   axel: '#F6A48A',
   axelFill: BRAND.coral,
   axelHover: '#C45A32',
@@ -184,28 +184,28 @@ export const COLOR_DARK: ColorTokens = {
   dangerMuted: 'rgba(244, 138, 155, 0.16)',
   attentionMuted: 'rgba(232, 176, 75, 0.16)',
   done: '#6CC79B',
-  overlay: 'rgba(16, 40, 42, 0.62)',
-  glyphInk: '#102426',
-  /** Barra de abas na cor do logo, separada do fundo por um fio de menta */
-  navBg: BRAND.petroleo,
-  navBorder: '#4A6E72',
-  navInk: BRAND.menta,
+  overlay: 'rgba(6, 10, 10, 0.66)',
+  glyphInk: '#141B1C',
+  /** Barra de abas no tom do fundo, separada por um fio (como no claro) */
+  navBg: '#182122',
+  navBorder: '#2B3537',
+  navInk: '#9AA6A4',
   /** Sem caixa: a aba ativa é ícone cheio em cobre, rótulo em negrito e o pontinho */
   navActiveBg: 'transparent',
   navActiveInk: '#F08A65',
   navActiveDot: BRAND.coral,
   dismiss: '#C889BD',
   dismissMuted: 'rgba(200, 137, 189, 0.16)',
-  featureBg: '#2A4E52',
+  featureBg: '#1C2627',
   featureInk: BRAND.creme,
-  featureMuted: '#A9C2BC',
-  featureTrack: 'rgba(185, 207, 202, 0.24)',
-  /** Faixa de marca no petróleo do logo */
-  heroBg: BRAND.petroleo,
-  heroBgDeep: '#1A3336',
+  featureMuted: '#AEB8B6',
+  featureTrack: 'rgba(238, 242, 240, 0.14)',
+  /** Faixa de marca: petróleo bem apagado, só um toque da cor do logo */
+  heroBg: '#1B2A2C',
+  heroBgDeep: '#162224',
   heroInk: '#EEF2F0',
-  /** 7:1 no petróleo */
-  heroMuted: BRAND.menta,
+  /** 7,3:1 no heroBg */
+  heroMuted: '#AEB8B6',
 }
 
 export const COLOR_LIGHT: ColorTokens = {
@@ -296,12 +296,4 @@ export const MOOD_LABELS: Record<number, string> = {
   3: 'Neutro',
   4: 'Bom',
   5: 'Ótimo',
-}
-
-export const MOOD_EMOJI: Record<number, string> = {
-  1: '😫',
-  2: '😕',
-  3: '😐',
-  4: '🙂',
-  5: '😄',
 }

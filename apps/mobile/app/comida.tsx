@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, TextInput, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import {
+import { minutesToLabel,
   FOOD_MEAL_DEFAULT_MINUTES,
   FOOD_MEAL_LABELS,
   FOOD_MEAL_TYPES,
@@ -44,11 +44,6 @@ import { confirmDestructive } from '../src/lib/confirmDestructive'
 import { safeBack } from '../src/lib/safeBack'
 
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-
-function hhmm(min: number): string
-{
-  return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
-}
 
 function dayLabel(iso: string, today: string): string
 {
@@ -227,7 +222,7 @@ export default function ComidaScreen()
       ? parsed.horaMinutos
       : FOOD_MEAL_DEFAULT_MINUTES[tipo]
     const itens: FoodItem[] = reviewItems
-    await addMeal({ data, hora: hhmm(horaMin), tipo, texto: text.trim() || previewItems.map((i) => i.nome).join(', '), itens })
+    await addMeal({ data, hora: minutesToLabel(horaMin), tipo, texto: text.trim() || previewItems.map((i) => i.nome).join(', '), itens })
     for (const it of itens)
     {
       if (it.fonte === 'manual' && typeof it.kcal === 'number')
@@ -333,7 +328,7 @@ export default function ComidaScreen()
           {parsed || extra.length ? (
             <View style={{ gap: space.sm }}>
               <Text variant="caption" muted>
-                {`Entendi assim · ${dayLabel(data, today)}${parsed?.horaDita ? ` às ${hhmm(parsed.horaMinutos)}` : ''}${parsed?.tipoInferido && !tipoOverride ? ' · refeição pelo horário' : ''}`}
+                {`Entendi assim · ${dayLabel(data, today)}${parsed?.horaDita ? ` às ${minutesToLabel(parsed.horaMinutos)}` : ''}${parsed?.tipoInferido && !tipoOverride ? ' · refeição pelo horário' : ''}`}
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {FOOD_MEAL_TYPES.map((t) => (

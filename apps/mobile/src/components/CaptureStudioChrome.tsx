@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Icon, PressableScale, Text, CloseButton } from '../ui'
+import { Text, CloseButton } from '../ui'
 import { useTheme } from '../theme/ThemeProvider'
 
 type Props = {

@@ -284,8 +284,3 @@ export function timelineIconForTask(task: MobileTask): string
   if (cat === 'importante') return 'star-outline'
   return 'ellipse-outline'
 }
-
-export function timelineColorForTask(task: MobileTask, palette: ChartPalette): string
-{
-  return lifeCategoryAccent(inferLifeCategory(task), palette)
-}

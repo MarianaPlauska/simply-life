@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
-import {
+import { formatHourPt,
   buildVisualDay,
   busyMinutesByDay,
   effectiveCapacity,
@@ -70,8 +70,6 @@ export function useVisualDay(date?: string, now: Date = new Date()): VisualDay
   }, [iso, tasks, events, estimateFactor, plans, capacityMinutes, minuteKey, today, learning, transitionBufferMin])
 }
 
-const hhmm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
-
 /**
  * Montado no layout: atualiza a agenda, agenda os avisos de transição
  * (perfil autismo/TDAH) e mantém o "agora / depois" fixo na barra (Android).
@@ -131,10 +129,10 @@ export function useDayCompanion(): void
     }
     const nn = nowAndNext(day, now, 1)
     const title = nn.now
-      ? `Agora: ${nn.now.titulo} (até ${hhmm(nn.now.fim)})`
-      : nn.next[0] ? `Livre até ${hhmm(nn.next[0].inicio)}` : 'Dia livre daqui pra frente'
+      ? `Agora: ${nn.now.titulo} (até ${formatHourPt(nn.now.fim)})`
+      : nn.next[0] ? `Livre até ${formatHourPt(nn.next[0].inicio)}` : 'Dia livre daqui pra frente'
     const body = nn.next[0]
-      ? `Depois: ${nn.next[0].titulo} às ${hhmm(nn.next[0].inicio)}`
+      ? `Depois: ${nn.next[0].titulo} às ${formatHourPt(nn.next[0].inicio)}`
       : day.unplaced.length ? `${day.unplaced.length} ficou para outro dia` : 'Nada mais marcado hoje'
     const key = `${title}|${body}`
     if (key === lastSticky.current) return

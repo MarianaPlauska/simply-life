@@ -1,3 +1,10 @@
+export function isNetworkError(e: unknown): boolean
+{
+  const raw = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+  // Chrome: "Failed to fetch"; Safari (iPhone): "Load failed"; Firefox: "NetworkError..."; app: "Network request failed"
+  return /network|Failed to fetch|Load failed|Network request failed|timeout|offline/i.test(raw)
+}
+
 /**
  * Erro do banco em português para a pessoa. A mensagem técnica fica no console
  * (para quem mantém o app saber qual migração falta).
@@ -16,7 +23,7 @@ export function friendlyError(e: unknown, fallback = 'Não foi possível salvar.
     console.warn('[banco] sem permissão:', raw)
     return 'Sua sessão expirou. Saia e entre de novo para salvar.'
   }
-  if (/network|fetch|Failed to fetch|timeout/i.test(raw)) return 'Sem conexão. Confira a internet e tente de novo.'
+  if (isNetworkError(e)) return 'Sem conexão. Confira a internet e tente de novo.'
   if (/duplicate key|23505/i.test(raw)) return 'Isso já está salvo.'
   if (/violates check constraint|invalid input/i.test(raw))
   {

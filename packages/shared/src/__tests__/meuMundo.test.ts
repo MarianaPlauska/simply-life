@@ -1,7 +1,10 @@
 import {
+  agendaDoPeriodo,
   blocoConflicts,
+  blocoRepeteTexto,
   blocoOccursOn,
   expandBlocos,
+  habitosComoBlocos,
   fitFlexiveis,
   nextFreeSlot,
   parseBlocoFala,
@@ -9,6 +12,7 @@ import {
   rotinaDaSugestao,
   rotinaSugestaoTexto,
   sugerirRotinas,
+  tarefaIdDe,
   type Bloco,
 } from '../meuMundo'
 
@@ -195,5 +199,44 @@ describe('sugerirRotinas', () =>
     const [s] = sugerirRotinas([], hoje, [], [tarefa('1', '2026-10-21'), tarefa('2', '2026-10-28'), tarefa('3', '2026-11-04')])
     expect(s.diasSemana).toEqual([3])
     expect(rotinaDaSugestao(s, 'n', hoje)).toMatchObject({ titulo: 'Inglês', duracaoMinutos: 45, repete: 'semanal' })
+  })
+})
+
+describe('habitosComoBlocos', () =>
+{
+  it('diário vira todo dia, 3x por semana vira seg qua sex, grupo fica de fora', () =>
+  {
+    let n = 0
+    const out = habitosComoBlocos([
+      { id: 'a', title: 'Ler', parentId: null, isGroup: false, cadence: 'daily', dailyTarget: 1, weeklyTarget: 7 },
+      { id: 'b', title: 'Correr', parentId: null, isGroup: false, cadence: 'weekly', dailyTarget: 1, weeklyTarget: 3 },
+      { id: 'g', title: 'Manhã', parentId: null, isGroup: true, cadence: 'daily', dailyTarget: 1, weeklyTarget: 7 },
+    ], '2026-11-11', () => String(++n))
+    expect(out).toHaveLength(2)
+    expect(out[0].repete).toBe('diario')
+    expect(out[1].diasSemana).toEqual([1, 3, 5])
+    expect(blocoOccursOn(out[1], '2026-11-13')).toBe(true)
+    expect(blocoOccursOn(out[1], '2026-11-12')).toBe(false)
+  })
+})
+
+describe('agenda única', () =>
+{
+  it('junta tarefas com data; sem hora vira flexível e o Ajeitar encaixa', () =>
+  {
+    const tarefa = { id: 't1', titulo: 'Ligar pro banco', status: 'todo', dataVencimento: '2026-11-12', horaMinutos: null, estimativaMinutos: 30 } as never
+    const occ = agendaDoPeriodo([bloco({ dataInicio: '2026-11-12', horaMinutos: 9 * 60 })], [], [tarefa], '2026-11-12', '2026-11-12')
+    expect(occ).toHaveLength(2)
+    const t = occ.find((o) => tarefaIdDe(o) === 't1')!
+    expect(t.bloco.tipo).toBe('flexivel')
+    const moves = fitFlexiveis('2026-11-12', occ, [])
+    expect(moves).toEqual([{ blocoId: 'tarefa:t1', horaMinutos: 8 * 60 }])
+  })
+
+  it('descreve a repetição', () =>
+  {
+    expect(blocoRepeteTexto({ repete: 'semanal', diasSemana: [5, 1, 3], intervaloSemanas: 1, horaMinutos: 7 * 60 })).toBe('toda seg, qua e sex às 7h')
+    expect(blocoRepeteTexto({ repete: 'diario', diasSemana: [], intervaloSemanas: 1, horaMinutos: null })).toBe('todo dia')
+    expect(blocoRepeteTexto({ repete: 'semanal', diasSemana: [2], intervaloSemanas: 2, horaMinutos: 19 * 60 + 30 })).toBe('a cada 2 semanas, na terça às 19h30')
   })
 })

@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { useRouter } from 'expo-router'
-import {
+import { minutesToLabel,
   AGUA_META_COPOS,
   buildAxelDayBrief,
   findHabit,
@@ -377,12 +377,6 @@ export function DashQuickActions()
   )
 }
 
-function hhmm(mins: number | null): string
-{
-  if (mins == null) return '--:--'
-  return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`
-}
-
 /** "Próximos": linha do tempo com bolinhas, o que tem hora hoje. */
 export function DashUpcoming({ tasks }: { tasks: MobileTask[] })
 {
@@ -395,7 +389,7 @@ export function DashUpcoming({ tasks }: { tasks: MobileTask[] })
     <WhiteCard>
       <SectionTitle title="Próximos" action="Agenda" onAction={() =>
       {
-        useSectionNavStore.getState().setActive('kanban', 'calendario')
+        useSectionNavStore.getState().setActive('kanban', 'mundo')
         router.push('/(tabs)/kanban')
       }} />
       {tasks.length === 0 ? (
@@ -416,7 +410,7 @@ export function DashUpcoming({ tasks }: { tasks: MobileTask[] })
                   <View style={{ width: 10, height: 10, borderRadius: 999, marginTop: 5, backgroundColor: tint(t.prioridade) }} />
                   {i < arr.length - 1 ? <View style={{ width: 2, flex: 1, backgroundColor: colors.hairline, marginVertical: 4 }} /> : null}
                 </View>
-                <Text variant="caption" muted style={{ width: 44, paddingTop: 1 }}>{hhmm(t.horaMinutos)}</Text>
+                <Text variant="caption" muted style={{ width: 44, paddingTop: 1 }}>{t.horaMinutos == null ? '--:--' : minutesToLabel(t.horaMinutos)}</Text>
                 <Text variant="bodyStrong" numberOfLines={1} style={{ flex: 1, fontSize: 14, paddingBottom: 18 }}>{t.titulo}</Text>
               </WebHoverable>
             )

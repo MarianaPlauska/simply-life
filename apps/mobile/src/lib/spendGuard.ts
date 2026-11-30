@@ -1,13 +1,14 @@
 import {
   checkPurchase,
   formatBRL,
+  localTodayIso,
   purchaseCheckMessage,
   type PurchaseCheck,
   type PurchaseLaunch,
 } from '@simply-life/shared'
 import { useDataStore } from '../store/dataStore'
 import { useSpendGuardStore, type SpendGuardHostId } from '../store/spendGuardStore'
-import { currentMonthProjection, expectedMonthlyIncome, hydrateProjectionStores } from './monthProjection'
+import { currentMonthProjection, expectedMonthlyIncome, hydrateProjectionStores, plannedIncomeExtra } from './monthProjection'
 
 let hydrated: Promise<void> | null = null
 
@@ -24,6 +25,16 @@ export function evaluateSpend(input: Omit<SpendGuardInput, 'host'>): PurchaseChe
 {
   const { finance: txs, contasFixas: fixas, financeCards } = useDataStore.getState()
   const card = input.cardId ? financeCards.find((c) => c.id === input.cardId) : null
+  const extraPorMes: Record<string, number> = {}
+  const thisYm = localTodayIso().slice(0, 7)
+  const [y, m] = thisYm.split('-').map(Number)
+  const nextDate = new Date(y, m, 1)
+  const nextYm = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}`
+  for (const ym of [thisYm, nextYm])
+  {
+    const extra = plannedIncomeExtra(ym)
+    if (extra > 0) extraPorMes[ym] = extra
+  }
   return checkPurchase({
     projection: currentMonthProjection(),
     launches: input.launches,
@@ -31,13 +42,14 @@ export function evaluateSpend(input: Omit<SpendGuardInput, 'host'>): PurchaseChe
     txs,
     fixas,
     rendaMensal: expectedMonthlyIncome(),
+    extraPorMes,
   })
 }
 
 /**
  * Chamar antes de salvar um gasto, em qualquer tela.
  * Se o gasto aperta o mês, abre o aviso e espera: true = pode salvar, false = a pessoa desistiu.
- * Nunca impede: no nível "Firme" o "Salvar mesmo assim" só demora alguns segundos para liberar.
+ * Se o gasto deixa o mês negativo, não salva. Nos outros casos, avisa.
  */
 export async function guardSpend(input: SpendGuardInput): Promise<boolean>
 {
@@ -49,14 +61,16 @@ export async function guardSpend(input: SpendGuardInput): Promise<boolean>
     hydrated ??= hydrateProjectionStores()
     await hydrated
     const check = evaluateSpend(input)
-    if (check.tom !== 'apertado') return true
+    if (check.tom === 'tranquilo' || check.tom === 'sem-dados') return true
     const msg = purchaseCheckMessage(check, formatBRL)
+    const bloquear = check.tom === 'apertado'
     return await useSpendGuardStore.getState().ask({
       host: input.host ?? 'root',
       titulo: msg.titulo,
       mensagem: msg.mensagem,
       check,
-      firme: useSpendGuardStore.getState().level === 'firme',
+      firme: !bloquear && useSpendGuardStore.getState().level === 'firme',
+      bloquear,
     })
   }
   catch

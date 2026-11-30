@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { Platform } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useAuthStore } from '../store/authStore'
+import { useDataStore } from '../store/dataStore'
+import { readDumpLocally } from '../lib/dumpCaptureApi'
 import { usePrefsStore } from '../store/prefsStore'
 import {
   handlePushActionAsync,
@@ -11,6 +13,7 @@ import {
 import { mapPushUrlToRoute } from '../lib/pushDeepLink'
 import {
   addNativePushResponseListener,
+  confirmStickyNote,
   getLastNativePushResponse,
   scheduleCadenceAlerts,
 } from '../lib/pushNotifications'
@@ -66,6 +69,17 @@ export function usePushBootstrap(): void
 
     return addNativePushResponseListener((payload) =>
     {
+      // "Anotar" da notificação fixa: passa pelo mesmo leitor do Dump, sem abrir o app
+      if (payload.actionIdentifier === 'anotar')
+      {
+        const text = payload.userText?.trim()
+        if (!text) return
+        const items = readDumpLocally(text, new Date())
+        void useDataStore.getState().commitDumpItems(items, useAuthStore.getState().isGuest)
+          .then(() => confirmStickyNote(text))
+          .catch(() => undefined)
+        return
+      }
       if ((payload.actionIdentifier === 'done' || payload.actionIdentifier === 'snooze')
         && payload.actionToken)
       {

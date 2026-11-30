@@ -77,6 +77,20 @@ export async function fetchTarefas(): Promise<MobileTask[]>
   return (data || []).map((r) => mapTask(r as Record<string, unknown>))
 }
 
+/** "2026-11-12" + 450 min = "2026-11-12T07:30:00" (como o banco guarda prazo com hora). */
+export function dueComHora(dia: string | null, horaMinutos: number | null): string | null
+{
+  if (!dia || horaMinutos == null) return dia
+  const h = Math.floor(horaMinutos / 60)
+  const m = horaMinutos % 60
+  return `${dia}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`
+}
+
+function statusDb(status: TaskStatus): string
+{
+  return status === 'done' ? 'concluido' : status === 'doing' ? 'em_andamento' : 'pendente'
+}
+
 export async function createTarefa(
   titulo: string,
   notas?: string,
@@ -96,16 +110,8 @@ export async function createTarefa(
   const dueDate = extra && Object.prototype.hasOwnProperty.call(extra, 'dataVencimento')
     ? extra.dataVencimento ?? null
     : todayIso()
-  let due = dueDate
-  if (due && extra?.horaMinutos != null)
-  {
-    const h = Math.floor(extra.horaMinutos / 60)
-    const m = extra.horaMinutos % 60
-    due = `${due}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`
-  }
-  const status = extra?.status ?? 'todo'
-  const dbStatus =
-    status === 'done' ? 'concluido' : status === 'doing' ? 'em_andamento' : 'pendente'
+  const due = dueComHora(dueDate, extra?.horaMinutos ?? null)
+  const dbStatus = statusDb(extra?.status ?? 'todo')
 
   const row: Record<string, unknown> = {
     user_id: uid,
@@ -138,11 +144,9 @@ export async function updateTarefaStatus(taskId: string, done: boolean): Promise
 
 export async function persistTaskStatus(taskId: string, status: TaskStatus): Promise<void>
 {
-  const db =
-    status === 'done' ? 'concluido' : status === 'doing' ? 'em_andamento' : 'pendente'
   const { error } = await supabase
     .from('tarefas_unificadas')
-    .update({ status: db })
+    .update({ status: statusDb(status) })
     .eq('id', Number(taskId))
 
   if (error) throw new Error(error.message)
@@ -228,4 +232,17 @@ export async function toggleSubtarefa(taskId: string, subId: string, feito: bool
       .eq('id', Number(subId))
     if (alt.error) throw new Error(alt.error.message)
   }
+}
+
+/** Envia o estado inteiro da tarefa (usado pelo patch e pela fila offline). */
+export async function pushTarefaState(t: MobileTask, statusMudou = true): Promise<void>
+{
+  await patchTarefa(t.id, {
+    titulo: t.titulo,
+    notas_locais: t.anotacao || null,
+    prioridade: t.prioridade,
+    estimativa_minutos: t.estimativaMinutos,
+    data_vencimento: dueComHora(t.dataVencimento, t.horaMinutos),
+  })
+  if (statusMudou) await persistTaskStatus(t.id, t.status)
 }

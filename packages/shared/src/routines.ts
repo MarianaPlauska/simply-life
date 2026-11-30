@@ -312,12 +312,6 @@ function metOnDay(
   return habitMetOn(habit, logs, iso)
 }
 
-export const ROUTINE_ADVICE = [
-  'Não precisa recuperar o dia inteiro. Um check agora já corta a sequência de falta.',
-  'Encolhe o hábito: metade do alvo ainda conta. O fogo volta amanhã.',
-  'Emparelha com algo que você já faz: depois do café, depois do banho.',
-]
-
 /** Índice estável na paleta categórica, derivado do id (nada é persistido). */
 export function habitSeriesIndex(id: string): number
 {

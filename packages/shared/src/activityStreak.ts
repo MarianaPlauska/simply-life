@@ -1,50 +1,5 @@
 import { localIsoDaysAgo, localTodayIso, mondayOfLocalWeek } from './dates'
 
-export function uniqueIsoDates(values: Array<string | undefined | null>): string[]
-{
-  const set = new Set<string>()
-  for (const v of values)
-  {
-    if (!v) continue
-    const iso = v.slice(0, 10)
-    if (/^\d{4}-\d{2}-\d{2}$/.test(iso))
-    {
-      set.add(iso)
-    }
-  }
-  return [...set].sort()
-}
-
-/**
- * @deprecated Use `calcularElo` (elo.ts). Mantido para compatibilidade;
- * agora conta no dia local (antes era UTC e virava o dia às 21h no Brasil).
- */
-export function consecutiveActivity(
-  isoDates: string[],
-  ref = new Date(),
-  windowDays = 30,
-): { current: number; record: number; weekLogged: number }
-{
-  return consecutiveLocalActivity(isoDates, ref, windowDays)
-}
-
-export function streakPhrase(current: number, weekLogged: number): string
-{
-  if (current <= 0)
-  {
-    return 'Ainda sem sequência. Um registro hoje já começa o ritmo.'
-  }
-  if (weekLogged >= 7)
-  {
-    return `Você manteve o ritmo por ${current} dias. Semana completa de registros.`
-  }
-  if (current === 1)
-  {
-    return 'Primeiro dia. Um registro por dia essa semana.'
-  }
-  return `Você manteve o ritmo por ${current} dias. Um registro por dia essa semana.`
-}
-
 export const STREAK_MILESTONES = [3, 5, 7, 14, 21, 30, 60, 100] as const
 
 /** rest = descanso automático da semana (não quebra o elo) */
@@ -65,15 +20,6 @@ export type StreakMonthCell = {
 }
 
 const WEEK_LABELS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
-
-export function nextStreakMilestone(current: number): number | null
-{
-  for (const m of STREAK_MILESTONES)
-  {
-    if (current < m) return m
-  }
-  return null
-}
 
 /** @deprecated Use `calcularElo` (elo.ts): tem descanso semanal e recorde sem janela. */
 export function consecutiveLocalActivity(
@@ -165,36 +111,4 @@ export function buildStreakWeek(
       kind: kindForIso(iso, action, open, today, rest),
     }
   })
-}
-
-/** Grade do mês alinhada à segunda-feira. */
-export function buildStreakMonth(
-  year: number,
-  monthIndex: number,
-  actionDates: string[],
-  openDates: string[],
-  ref = new Date(),
-  restDates: string[] = [],
-): StreakMonthCell[]
-{
-  const action = new Set(actionDates)
-  const open = new Set(openDates)
-  const rest = new Set(restDates)
-  const today = localTodayIso(ref)
-  const first = new Date(year, monthIndex, 1)
-  const monday = mondayOfLocalWeek(first)
-  const cells: StreakMonthCell[] = []
-  for (let i = 0; i < 42; i += 1)
-  {
-    const d = new Date(monday)
-    d.setDate(monday.getDate() + i)
-    const iso = localTodayIso(d)
-    cells.push({
-      iso,
-      dayNum: d.getDate(),
-      inMonth: d.getMonth() === monthIndex,
-      kind: kindForIso(iso, action, open, today, rest),
-    })
-  }
-  return cells
 }

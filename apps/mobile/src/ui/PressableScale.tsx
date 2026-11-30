@@ -1,4 +1,4 @@
-import { Pressable, type PressableProps, type ViewStyle } from 'react-native'
+import { Platform, Pressable, type PressableProps, type ViewStyle } from 'react-native'
 import { usePrefsStore } from '../store/prefsStore'
 import { IS_ANDROID, useRipple } from './ripple'
 
@@ -29,6 +29,9 @@ export function PressableScale({
         {
           opacity: disabled ? 0.45 : pressed && !IS_ANDROID ? 0.88 : 1,
           transform: [{ scale: pressed && !disabled ? scale : 1 }],
+          ...(Platform.OS === 'web'
+            ? ({ outlineStyle: 'none', outlineWidth: 0 } as ViewStyle)
+            : null),
         },
         style,
       ]}

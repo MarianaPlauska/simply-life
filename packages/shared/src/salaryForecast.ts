@@ -15,8 +15,8 @@
  * O líquido é estimativa: taxa de desconto informada ou aprendida das confirmações.
  * Convenções coletivas podem ter percentuais diferentes — tudo é configurável.
  */
-import { addDaysIso, weekdayOfIso } from './taskPrompt'
-import { localTodayIso } from './dates'
+import { weekdayOfIso } from './taskPrompt'
+import { localTodayIso, addDaysIso } from './dates'
 
 export type WorkSchedule = {
   /** "08:00" */
@@ -324,4 +324,50 @@ export function parseOvertimeText(text: string, ref = new Date()): OvertimeEntry
   if (/\bnoturn|\bmadrugada|\bnoite\b/.test(t)) tipo = 'noturno'
   else if (/\bdomingo\b|\bferiado\b/.test(t) || weekdayOfIso(data) === 0 || hol.has(data)) tipo = 'folga'
   return { data, minutos, tipo }
+}
+
+/** Mês calendário seguinte a hoje. */
+export function nextMonthYm(today: string): string
+{
+  const [y, m] = today.slice(0, 7).split('-').map(Number)
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`
+}
+
+export type NextMonthPay = {
+  ym: string
+  horas: number
+  valorHora: number
+  /** Hora extra com adicional e DSR do mês, já no líquido se houver taxa. */
+  horaExtra: number
+  salario: number
+  ganhos: number
+}
+
+/**
+ * Próximo mês: a pessoa informa as horas. O valor sai do salário e do adicional de dia útil.
+ * Soma ao salário normal. Sem hora, a extra fica zero.
+ */
+export function projectNextMonthPay(cfg: SalaryConfig, hours: number, ym: string): NextMonthPay
+{
+  const divisor = Math.max(1, divisorFromWeeklyHours(cfg.horasSemanais || 0))
+  const valorHora = cfg.base > 0 ? cfg.base / divisor : 0
+  const heBruto = Math.max(0, hours) * valorHora * (1 + (cfg.heUtilPct || 0) / 100)
+  const last = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate()
+  const { diasUteis, descansos } = countWorkDays(
+    `${ym}-01`,
+    `${ym}-${String(last).padStart(2, '0')}`,
+    cfg.feriadosLocais,
+  )
+  const dsr = cfg.dsrSobreHe && diasUteis > 0 ? (heBruto / diasUteis) * descansos : 0
+  const fator = cfg.taxaDesconto != null ? 1 - cfg.taxaDesconto : 1
+  const salario = round2(cfg.base * fator)
+  const horaExtra = round2((heBruto + dsr) * fator)
+  return {
+    ym,
+    horas: round2(Math.max(0, hours)),
+    valorHora: round2(valorHora),
+    horaExtra,
+    salario,
+    ganhos: round2(salario + horaExtra),
+  }
 }

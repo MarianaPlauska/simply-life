@@ -113,12 +113,12 @@ export function HomeFitnessHero({
     <View style={{ paddingTop: topPad, gap: space.sm, marginBottom: space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 }}>
-          <Text variant="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>
+          <Text variant="caption" muted numberOfLines={1} style={{ flexShrink: 0 }}>
             {dateLabel}
           </Text>
           <HomeWeatherChip compact />
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
         <HomePlay />
         <HomeSearchButton />
         <CircleCornerButton />

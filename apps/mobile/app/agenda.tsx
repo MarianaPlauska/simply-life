@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Icon } from '../src/ui/Icon'
-import { addDaysIso, describeDayPt, localTodayIso } from '@simply-life/shared'
+import { formatHourPt, addDaysIso, describeDayPt, localTodayIso } from '@simply-life/shared'
 import { Screen, Text, Card, Field, PrimaryButton } from '../src/ui'
 import { StackHeader } from '../src/components/layout/StackHeader'
 import { SelectChip } from '../src/components/CaptureTaskForm'
@@ -91,8 +91,6 @@ export default function AgendaScreen()
     () => events.filter((e) => e.date >= today && e.date <= addDaysIso(today, 6)).slice(0, 10),
     [events, today],
   )
-  const hhmm = (m: number | null) => (m == null ? 'dia inteiro' : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`)
-
   const onConnect = async () =>
   {
     const ok = await connectIcs(url, label || guessCalendarLabel(url))
@@ -134,7 +132,7 @@ export default function AgendaScreen()
             </Text>
             {upcoming.map((e) => (
               <Text key={e.id} variant="body" style={{ fontSize: 14 }}>
-                · {describeDayPt(e.date)} {hhmm(e.inicio)} · {e.titulo}
+                · {describeDayPt(e.date)} {e.inicio == null ? 'dia inteiro' : formatHourPt(e.inicio)} · {e.titulo}
                 {sources.length > 1 && e.origem ? ` (${e.origem})` : ''}{e.busy ? '' : ' · livre'}
               </Text>
             ))}

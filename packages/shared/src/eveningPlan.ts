@@ -10,15 +10,8 @@
  * Linguagem: nunca "atrasada", "você precisa", "falhou". Não é ferramenta clínica.
  */
 import type { MobileTask } from './tasks'
-import { localTodayIso } from './dates'
-import {
-  addDaysIso,
-  foldText,
-  isTaskDeadlineRigid,
-  parseTaskEnergy,
-  type TaskEnergy,
-  type TaskPromptDraft,
-} from './taskPrompt'
+import { localTodayIso, addDaysIso } from './dates'
+import { foldText, isTaskDeadlineRigid, parseTaskEnergy, type TaskEnergy, type TaskPromptDraft } from './taskPrompt'
 import { buildDayLoad, describeDayPt, formatMinutesPt, taskEstimateFactor, type OrchestratorContext } from './taskOrchestrator'
 import type { CalendarEvent } from './icsCalendar'
 

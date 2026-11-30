@@ -51,12 +51,13 @@ export function MoodFace({
           borderRadius: 999,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: bg,
-          borderWidth: selected ? 0 : 1,
-          borderColor: colors.hairline,
+          backgroundColor: selected ? `${moodColor(m)}22` : bg,
+          borderWidth: selected ? 2 : 1,
+          borderColor: selected ? moodColor(m) : colors.hairline,
+          transform: [{ scale: selected ? 1.06 : 1 }],
         }}
       >
-        <Icon name={icon} size={size} color={iconColor} />
+        <Icon name={icon} size={size} color={selected ? moodColor(m) : iconColor} />
       </View>
       {showLabel ? (
         <Text

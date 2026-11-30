@@ -10,9 +10,9 @@
  * Determinístico e idempotente: rodar de novo sobre o resultado não gera novos movimentos.
  */
 import type { MobileTask } from './tasks'
-import { localTodayIso } from './dates'
+import { localTodayIso, addDaysIso } from './dates'
 import { taskDependsOnId } from './lifeCategories'
-import { addDaysIso, diffDaysIso, isTaskDeadlineRigid, parseTaskEnergy, type TaskEnergy } from './taskPrompt'
+import { diffDaysIso, isTaskDeadlineRigid, parseTaskEnergy, type TaskEnergy } from './taskPrompt'
 import { taskHabitKeepAdjustment, taskHabitTopic, type TaskTopicStats } from './taskHabits'
 import { buildDayLoad, describeDayPt, effectiveCapacity, formatMinutesPt, taskEstimateFactor, type OrchestratorContext } from './taskOrchestrator'
 
@@ -296,11 +296,4 @@ export function replanHeadline(moves: BoardMove[]): string
   if (moves.length === 0) return 'Quadro em dia: nada para mover.'
   const n = moves.length
   return `Axel ${n === 1 ? 'moveu 1 tarefa' : `moveu ${n} tarefas`}`
-}
-
-/** Aplica movimentos a uma lista (útil para pré-visualização e testes). */
-export function applyBoardMoves(tasks: MobileTask[], moves: BoardMove[]): MobileTask[]
-{
-  const to = new Map(moves.map((m) => [m.taskId, m.to]))
-  return tasks.map((t) => (to.has(t.id) ? { ...t, dataVencimento: to.get(t.id)! } : t))
 }

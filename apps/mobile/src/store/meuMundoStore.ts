@@ -1,8 +1,8 @@
 import { create } from 'zustand'
 import {
-  addDaysToIso,
+  addDaysIso,
   expandBlocos,
-  fitFlexiveis,
+  habitosComoBlocos,
   minutesToLabel,
   rotinaDaSugestao,
   todayIso,
@@ -11,11 +11,13 @@ import {
   type BlocoStatus,
   type CalendarEvent,
   type RotinaSugestao,
+  type RoutineHabit,
 } from '@simply-life/shared'
 import { readPersisted, writePersisted } from '../lib/persistStorage'
 import { archiveBloco, fetchBlocos, upsertBloco, upsertMarca } from '../lib/sync/blocos'
 import { scheduleBlocoReminders, type BlocoReminder } from '../lib/pushNotifications'
 import { friendlyError } from '../lib/friendlyError'
+import { registerSyncExecutor, syncOrQueue, type PendingKind } from '../lib/offlineQueue'
 import { useAuthStore } from './authStore'
 import { usePrefsStore } from './prefsStore'
 import { readPhoneCalendarEvents } from '../lib/phoneCalendar'
@@ -34,12 +36,15 @@ type State = {
   clearError: () => void
   adoptRotina: (s: RotinaSugestao) => Promise<void>
   dismissRotina: (chave: string) => Promise<void>
+  /** hábitos da Rotina antiga viram blocos que repetem; devolve quantos */
+  importarRotina: (habitos: RoutineHabit[]) => Promise<number>
+  /** o + central da barra pede um bloco novo quando o Meu Mundo está aberto */
+  novoBlocoPedido: number
+  pedirNovoBloco: () => void
   /** agenda do celular (só app instalado), próximos 14 dias */
   phoneEvents: CalendarEvent[]
   phoneLinked: boolean
   loadPhoneEvents: (ask?: boolean) => Promise<void>
-  /** encaixa os flexíveis do dia nos espaços livres; devolve quantos mudaram */
-  fitDia: (dia: string, events: CalendarEvent[]) => Promise<number>
 }
 
 export function newBlocoId(): string
@@ -62,7 +67,7 @@ function reminders(blocos: Bloco[], marcas: BlocoMarca[]): BlocoReminder[]
 {
   const from = todayIso()
   const out: BlocoReminder[] = []
-  for (const o of expandBlocos(blocos, marcas, from, addDaysToIso(from, 6)))
+  for (const o of expandBlocos(blocos, marcas, from, addDaysIso(from, 6)))
   {
     if (o.inicio == null || o.status) continue
     const [y, m, d] = o.dia.split('-').map(Number)
@@ -101,12 +106,13 @@ export const useMeuMundoStore = create<State>((set, get) =>
     void scheduleBlocoReminders(reminders(blocos, marcas)).catch(() => undefined)
   }
 
-  const remote = async (fn: () => Promise<void>) =>
+  // sem rede, entra na fila offline; outro erro aparece para a pessoa
+  const remote = async (kind: PendingKind, id: string, fn: () => Promise<void>) =>
   {
     if (isGuest()) return
     try
     {
-      await fn()
+      await syncOrQueue(kind, id, fn)
     }
     catch (e)
     {
@@ -156,14 +162,14 @@ export const useMeuMundoStore = create<State>((set, get) =>
       const exists = get().blocos.some((x) => x.id === b.id)
       set({ blocos: exists ? get().blocos.map((x) => (x.id === b.id ? b : x)) : [...get().blocos, b] })
       await persist()
-      await remote(() => upsertBloco(b))
+      await remote('bloco', b.id, () => upsertBloco(b))
     },
 
     remove: async (id) =>
     {
       set({ blocos: get().blocos.filter((x) => x.id !== id), marcas: get().marcas.filter((m) => m.blocoId !== id) })
       await persist()
-      await remote(() => archiveBloco(id))
+      await remote('bloco-archive', id, () => archiveBloco(id))
     },
 
     mark: async (blocoId, dia, patch) =>
@@ -177,7 +183,7 @@ export const useMeuMundoStore = create<State>((set, get) =>
       }
       set({ marcas: [...get().marcas.filter((m) => m !== prev), next] })
       await persist()
-      await remote(() => upsertMarca(next))
+      await remote('marca', `${blocoId}|${dia}`, () => upsertMarca(next))
     },
 
     clearError: () => set({ error: null }),
@@ -196,6 +202,17 @@ export const useMeuMundoStore = create<State>((set, get) =>
       await prefs.patch({ mundo_rotinas_off: [...off.filter((c) => c !== chave), chave] })
     },
 
+    importarRotina: async (habitos) =>
+    {
+      const novos = habitosComoBlocos(habitos, todayIso(), newBlocoId)
+      for (const b of novos) await get().save(b)
+      await usePrefsStore.getState().patch({ mundo_rotina_importada: true })
+      return novos.length
+    },
+
+    novoBlocoPedido: 0,
+    pedirNovoBloco: () => set({ novoBlocoPedido: get().novoBlocoPedido + 1 }),
+
     phoneEvents: [],
     phoneLinked: false,
 
@@ -203,8 +220,8 @@ export const useMeuMundoStore = create<State>((set, get) =>
     {
       try
       {
-        const from = addDaysToIso(todayIso(), -7)
-        const events = await readPhoneCalendarEvents(from, addDaysToIso(from, 28), ask)
+        const from = addDaysIso(todayIso(), -7)
+        const events = await readPhoneCalendarEvents(from, addDaysIso(from, 28), ask)
         if (events) set({ phoneEvents: events, phoneLinked: true })
       }
       catch
@@ -213,14 +230,18 @@ export const useMeuMundoStore = create<State>((set, get) =>
       }
     },
 
-    fitDia: async (dia, events) =>
-    {
-      const now = new Date()
-      const from = dia === todayIso() ? Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15 : undefined
-      const occ = expandBlocos(get().blocos, get().marcas, dia, dia)
-      const moves = fitFlexiveis(dia, occ, events, { from })
-      for (const m of moves) await get().mark(m.blocoId, dia, { horaMinutos: m.horaMinutos })
-      return moves.length
-    },
   }
+})
+
+registerSyncExecutor('bloco', async (id) =>
+{
+  const b = useMeuMundoStore.getState().blocos.find((x) => x.id === id)
+  if (b) await upsertBloco(b)
+})
+registerSyncExecutor('bloco-archive', archiveBloco)
+registerSyncExecutor('marca', async (key) =>
+{
+  const [blocoId, dia] = key.split('|')
+  const m = useMeuMundoStore.getState().marcas.find((x) => x.blocoId === blocoId && x.dia === dia)
+  if (m) await upsertMarca(m)
 })

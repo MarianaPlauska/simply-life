@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import {
+  localTodayIso,
   aggregateHumorByDay,
   isoDaysAgo,
   moodColor,
@@ -25,7 +26,7 @@ export function HomeMentalStudio()
   const isGuest = useAuthStore((s) => s.isGuest)
 
   const week = useMemo(() => weeklyMoodReview(humor), [humor])
-  const todayIso = new Date().toISOString().slice(0, 10)
+  const todayIso = localTodayIso()
   const todayMood = humor.find((h) => (h.data || '').slice(0, 10) === todayIso)?.humor ?? null
   const byDay = useMemo(() =>
   {

@@ -33,11 +33,62 @@ export function SubNavTabs<T extends string>({
     accent === 'finance' ? colors.finance : accent === 'axel' ? colors.axel : colors.health
   const desk = useWebDesk()
 
-  // celular com ícone: fileira de toque, sem texto correndo para o lado
+  // poucas abas sem ícone: controle segmentado, no celular e no computador
+  if (!tabs.some((tab) => tab.icon) && tabs.length <= 4)
+  {
+    return (
+      <View
+        style={{
+          flexDirection: 'row',
+          padding: 3,
+          borderRadius: 999,
+          backgroundColor: colors.fill,
+          gap: 2,
+        }}
+      >
+        {tabs.map((tab) =>
+        {
+          const active = tab.id === value
+          return (
+            <PressableScale
+              key={tab.id}
+              onPress={() =>
+              {
+                hapticSelect()
+                onChange(tab.id)
+              }}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              style={{
+                flex: 1,
+                minHeight: 40,
+                borderRadius: 999,
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingHorizontal: 6,
+                backgroundColor: active ? colors.elevated : 'transparent',
+              }}
+            >
+              <Text
+                variant="label"
+                numberOfLines={1}
+                color={active ? colors.ink : colors.inkMuted}
+                style={{ fontWeight: active ? '600' : '500', fontSize: 13, textAlign: 'center' }}
+              >
+                {tab.count ? `${tab.label} · ${tab.count}` : tab.label}
+              </Text>
+            </PressableScale>
+          )
+        })}
+      </View>
+    )
+  }
+
+  // celular com ícone: fileira de toque, sem sublinhado de site
   if (!desk && tabs.some((tab) => tab.icon))
   {
     return (
-      <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+      <View style={{ flexDirection: 'row', gap: 4 }}>
         {tabs.map((tab) =>
         {
           const active = tab.id === value
@@ -53,7 +104,15 @@ export function SubNavTabs<T extends string>({
               accessibilityState={{ selected: active }}
               accessibilityLabel={tab.count ? `${tab.label}, ${tab.count}` : tab.label}
               android_ripple={ripple}
-              style={{ flex: 1, minHeight: 72, alignItems: 'center', justifyContent: 'center', gap: 4, paddingTop: 6 }}
+              style={{
+                flex: 1,
+                minHeight: 64,
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 4,
+                borderRadius: 16,
+                backgroundColor: active ? colors.fill : 'transparent',
+              }}
             >
               <View style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center' }}>
                 {tab.icon ? (
@@ -71,7 +130,7 @@ export function SubNavTabs<T extends string>({
                       borderRadius: 999,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      backgroundColor: active ? accentColor : colors.fill,
+                      backgroundColor: active ? accentColor : colors.elevated,
                     }}
                   >
                     <Text variant="micro" color={active ? colors.axelOnFill : colors.ink} style={{ fontSize: 12, lineHeight: 16 }}>
@@ -88,60 +147,6 @@ export function SubNavTabs<T extends string>({
               >
                 {tab.label}
               </Text>
-              <View
-                style={{
-                  height: 3,
-                  width: '50%',
-                  marginTop: 4,
-                  borderTopLeftRadius: 3,
-                  borderTopRightRadius: 3,
-                  backgroundColor: active ? accentColor : 'transparent',
-                }}
-              />
-            </Pressable>
-          )
-        })}
-      </View>
-    )
-  }
-
-  // celular com poucas abas: abas fixas de largura igual (Material 3, "primary tabs")
-  if (!desk && tabs.length <= 4)
-  {
-    return (
-      <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
-        {tabs.map((tab) =>
-        {
-          const active = tab.id === value
-          return (
-            <Pressable
-              key={tab.id}
-              onPress={() =>
-              {
-                hapticSelect()
-                onChange(tab.id)
-              }}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              android_ripple={ripple}
-              style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'flex-end' }}
-            >
-              <Text
-                variant="label"
-                color={active ? colors.ink : colors.inkMuted}
-                style={{ fontWeight: active ? '600' : '500', paddingBottom: 12, textAlign: 'center', paddingHorizontal: 4 }}
-              >
-                {tab.count ? `${tab.label} · ${tab.count}` : tab.label}
-              </Text>
-              <View
-                style={{
-                  height: 3,
-                  width: '60%',
-                  borderTopLeftRadius: 3,
-                  borderTopRightRadius: 3,
-                  backgroundColor: active ? accentColor : 'transparent',
-                }}
-              />
             </Pressable>
           )
         })}

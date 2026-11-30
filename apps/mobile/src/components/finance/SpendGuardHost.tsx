@@ -85,21 +85,20 @@ export function SpendGuardHost({ host = 'root' }: { host?: SpendGuardHostId })
               />
             </View>
           ) : null}
-          <Text variant="micro" muted>
-            A conta usa seu saldo, as contas que ainda vencem, as parcelas e o salário previsto. A decisão é sua.
-          </Text>
           <View style={{ gap: space.sm }}>
-            <PrimaryButton label="Não gastar agora" onPress={() => answer(false)} />
-            <PrimaryButton
-              label={wait > 0 ? `Salvar mesmo assim (${wait})` : 'Salvar mesmo assim'}
-              variant="ghost"
-              disabled={wait > 0}
-              onPress={() =>
-              {
-                hapticLight()
-                answer(true)
-              }}
-            />
+            <PrimaryButton label={mine.bloquear ? 'Entendi' : 'Não gastar agora'} onPress={() => answer(false)} />
+            {mine.bloquear ? null : (
+              <PrimaryButton
+                label={wait > 0 ? `Salvar mesmo assim (${wait})` : 'Salvar mesmo assim'}
+                variant="ghost"
+                disabled={wait > 0}
+                onPress={() =>
+                {
+                  hapticLight()
+                  answer(true)
+                }}
+              />
+            )}
           </View>
         </Pressable>
       </Pressable>

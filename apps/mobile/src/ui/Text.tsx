@@ -26,6 +26,7 @@ export function Text({ variant = 'body', muted, color, style, ...rest }: Props)
     fontFamily: WEIGHT_TO_LEXEND[String(spec.weight)] ?? 'Lexend_400Regular',
     ...(spec.letterSpacing != null ? { letterSpacing: spec.letterSpacing } : null),
     color: color ?? (muted ? colors.inkMuted : colors.ink),
+    fontVariant: ['tabular-nums'],
   }
 
   return <RNText style={[base, style]} {...rest} />

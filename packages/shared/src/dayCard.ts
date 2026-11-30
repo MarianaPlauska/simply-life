@@ -3,7 +3,7 @@
  * O mesmo dia e os mesmos fatos devolvem a mesma carta.
  */
 
-export type DayCardKind = 'pattern' | 'record' | 'delivery' | 'memory' | 'welcome'
+export type DayCardKind = 'pattern' | 'record' | 'delivery' | 'memory' | 'hook' | 'welcome'
 
 export type DayCard = {
   id: string
@@ -20,6 +20,8 @@ export type DayCardFacts = {
   daysWithoutDelivery?: number | null
   deliverySaved?: number | null
   yearAgoNote?: string | null
+  /** Um convite de hoje, só se existir algo real para fazer. Sem isso, a carta não abre sozinha. */
+  invite?: string | null
 }
 
 function hash(text: string): number
@@ -39,6 +41,23 @@ export function buildDayCard(facts: DayCardFacts): DayCard
 {
   const pool: DayCard[] = []
   const day = facts.today
+
+  if (facts.yearAgoNote?.trim())
+  {
+    return {
+      id: `${day}:memory`,
+      kind: 'memory',
+      text: `Se quiser reler, há 1 ano você escreveu: ${facts.yearAgoNote.trim()}`,
+    }
+  }
+  if (facts.invite?.trim())
+  {
+    return {
+      id: `${day}:hook`,
+      kind: 'hook',
+      text: facts.invite.trim(),
+    }
+  }
 
   if (facts.patternText?.trim())
   {
@@ -79,15 +98,6 @@ export function buildDayCard(facts: DayCardFacts): DayCard
       text: `Faz ${facts.daysWithoutDelivery} dias desde o último delivery.${saved}`,
     })
   }
-  if (facts.yearAgoNote?.trim())
-  {
-    pool.push({
-      id: `${day}:memory`,
-      kind: 'memory',
-      text: `Se quiser reler, há 1 ano você escreveu: ${facts.yearAgoNote.trim()}`,
-    })
-  }
-
   if (!pool.length)
   {
     return {

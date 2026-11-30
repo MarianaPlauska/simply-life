@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
-import { addDaysToIso, todayIso, type BlocoOcorrencia, type CalendarEvent } from '@simply-life/shared'
+import { addDaysIso, todayIso, type BlocoOcorrencia, type CalendarEvent } from '@simply-life/shared'
 import { Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { hapticSelect } from '../../lib/haptics'
@@ -132,7 +132,7 @@ export function MundoWeekGrid({ monday, ocorrencias, events, onPressSlot, onPres
   const [colW, setColW] = useState(0)
   const [drag, setDrag] = useState<Drag | null>(null)
   const today = todayIso()
-  const dias = SEMANA.map((_, i) => addDaysToIso(monday, i))
+  const dias = SEMANA.map((_, i) => addDaysIso(monday, i))
   const hours = Array.from({ length: END - START }, (_, i) => START + i)
   const now = new Date()
   const nowMin = now.getHours() * 60 + now.getMinutes()

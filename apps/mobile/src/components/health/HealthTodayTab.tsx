@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { Icon } from '../../ui/Icon'
 import {
+  localTodayIso,
   findHabit,
   habitPct,
   medsTakenCount,
@@ -62,7 +63,7 @@ export function HealthTodayTab({ onGoCuidados, onGoApoio, onGoDiario }: Props)
   const treino = findHabit(habits, 'treino')
   const sono = findHabit(habits, 'sono')
   const medsDone = medsTakenCount(medicamentos)
-  const dia = new Date().toISOString().slice(0, 10)
+  const dia = localTodayIso()
   const humorHoje = useMemo(
     () => humor.find((h) => (h.data || '').slice(0, 10) === dia) ?? null,
     [humor, dia],

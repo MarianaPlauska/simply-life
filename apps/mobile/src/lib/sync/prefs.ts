@@ -80,6 +80,8 @@ export type WorkspacePrefs = {
   mood_report_dismissed_week?: string | null
   /** Meu Mundo: sugestões de rotina dispensadas ("Agora não"), por título + hora */
   mundo_rotinas_off?: string[]
+  /** hábitos da Rotina antiga já viraram blocos do Meu Mundo */
+  mundo_rotina_importada?: boolean
   /** Wizard Montar seu AXEL concluído */
   setup_completed_at?: string | null
   /** O que a pessoa usa no app. Ausente = tudo ligado (contas de antes das boas-vindas). */
@@ -287,6 +289,7 @@ function mergePrefs(raw: Partial<WorkspacePrefs> | null | undefined): WorkspaceP
     life_goals_paused_until: typeof raw?.life_goals_paused_until === 'string' ? raw.life_goals_paused_until : null,
     mood_report_dismissed_week: raw?.mood_report_dismissed_week ?? null,
     mundo_rotinas_off: Array.isArray(raw?.mundo_rotinas_off) ? raw.mundo_rotinas_off : [],
+    mundo_rotina_importada: raw?.mundo_rotina_importada === true,
     color_scheme: scheme,
     enabled_modules: normalizeModules(raw?.enabled_modules),
     habit_goals: raw?.habit_goals && typeof raw.habit_goals === 'object' ? raw.habit_goals : undefined,

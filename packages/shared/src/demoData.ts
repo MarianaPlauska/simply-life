@@ -1,11 +1,7 @@
 import type { HumorRegistro } from './mood'
-import { moodLabel } from './mood'
 import type { MobileTask } from './tasks'
 import type { FinanceTx } from './finance'
-import { formatBRL, monthExpenseTotal, monthIncomeTotal } from './finance'
 import { todayIso, isoDaysAgo } from './dates'
-import type { HabitoDiario } from './habits'
-import { findHabit, habitPct } from './habits'
 
 /** Dados de demo para UI mobile sem backend */
 export function demoHumor(): HumorRegistro[]
@@ -149,103 +145,4 @@ export interface DashboardGlance
   progress: number
   /** Nome Ionicons (ex.: water-outline) */
   icon: string
-}
-
-export function buildDashboardGlances(input: {
-  humor: HumorRegistro[]
-  tasks: MobileTask[]
-  finance: FinanceTx[]
-  habits?: HabitoDiario[]
-}): DashboardGlance[]
-{
-  const humorList = input.humor ?? []
-  const taskList = input.tasks ?? []
-  const financeList = input.finance ?? []
-  const lastHumor = [...humorList].sort((a, b) =>
-  {
-    const ta = a.created_at || a.data
-    const tb = b.created_at || b.data
-    return tb.localeCompare(ta)
-  })[0]
-  const open = taskList.filter((t) => t.status !== 'done').length
-  const gastos = monthExpenseTotal(financeList) ?? 0
-  const receitas = monthIncomeTotal(financeList) ?? 0
-  const agua = findHabit(input.habits ?? [], 'agua')
-  const proteina = findHabit(input.habits ?? [], 'proteina')
-
-  const today = todayIso()
-  const todayTasks = taskList.filter((t) =>
-  {
-    if (t.dataVencimento?.slice(0, 10) === today) return true
-    if (t.horaMinutos != null && !t.dataVencimento) return true
-    return false
-  })
-  const doneToday = todayTasks.filter((t) => t.status === 'done').length
-  const tasksProgress =
-    todayTasks.length > 0
-      ? Math.round((doneToday / todayTasks.length) * 100)
-      : 0
-
-  const humorProgress = lastHumor
-    ? Math.min(100, Math.round((lastHumor.humor / 5) * 100))
-    : 0
-  const financeProgress =
-    receitas > 0
-      ? Math.min(100, Math.round((gastos / receitas) * 100))
-      : 0
-  const goalsProgress =
-    todayTasks.length > 0
-      ? Math.round((doneToday / todayTasks.length) * 100)
-      : 0
-
-  return [
-    {
-      id: 'g-humor',
-      label: 'Humor',
-      value: lastHumor ? moodLabel(lastHumor.humor) : '-',
-      tone: 'axel',
-      progress: humorProgress,
-      icon: 'happy-outline',
-    },
-    {
-      id: 'g-agua',
-      label: 'Água',
-      value: agua ? `${agua.progressoAtual}/${agua.metaDiaria}` : '-',
-      tone: 'health',
-      progress: habitPct(agua) ?? 0,
-      icon: 'water-outline',
-    },
-    {
-      id: 'g-proteina',
-      label: 'Proteína',
-      value: proteina ? `${proteina.progressoAtual}g` : '-',
-      tone: 'health',
-      progress: habitPct(proteina) ?? 0,
-      icon: 'nutrition-outline',
-    },
-    {
-      id: 'g-tasks',
-      label: 'Tarefas',
-      value: open === 1 ? '1 aberta' : `${open} abertas`,
-      tone: 'tasks',
-      progress: tasksProgress,
-      icon: 'checkbox-outline',
-    },
-    {
-      id: 'g-finance',
-      label: 'Gastos',
-      value: formatBRL(gastos ?? 0),
-      tone: 'finance',
-      progress: financeProgress,
-      icon: 'wallet-outline',
-    },
-    {
-      id: 'g-goals',
-      label: 'Metas do dia',
-      value: todayTasks.length > 0 ? `${doneToday}/${todayTasks.length}` : '-',
-      tone: 'tasks',
-      progress: goalsProgress,
-      icon: 'flag-outline',
-    },
-  ]
 }

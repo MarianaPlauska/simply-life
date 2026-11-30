@@ -1,6 +1,6 @@
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import type { BinaryStat } from '@simply-life/shared'
-import { Card, Text } from '../../ui'
+import { Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAccents } from '../../theme/useAccents'
 
@@ -8,7 +8,7 @@ type Props = {
   rows: BinaryStat[]
 }
 
-/** Tabela compacta Realizado / Não realizado. */
+/** Tabela compacta: o que foi feito e o que ficou para outro dia (sem cor de alerta). */
 export function StatsMatrix({ rows }: Props)
 {
   const { colors, space } = useTheme()
@@ -16,17 +16,17 @@ export function StatsMatrix({ rows }: Props)
   const visible = rows.filter((r) => r.done + r.missed > 0 || r.id === 'tasks')
 
   return (
-    <Card tone="elevated" style={{ gap: space.sm, padding: 20 }}>
+    <View style={{ gap: space.sm, paddingVertical: space.md }}>
       <Text variant="section" style={{ fontSize: 16 }}>
         Estatísticas
       </Text>
       <View style={{ flexDirection: 'row', paddingBottom: 6 }}>
         <View style={{ flex: 1.2 }} />
         <Text variant="micro" muted style={{ flex: 1, textAlign: 'right' }}>
-          Realizado
+          Feito
         </Text>
         <Text variant="micro" muted style={{ flex: 1, textAlign: 'right' }}>
-          Não realizado
+          Ficou para depois
         </Text>
       </View>
       {visible.map((row) => (
@@ -36,7 +36,7 @@ export function StatsMatrix({ rows }: Props)
             flexDirection: 'row',
             alignItems: 'center',
             minHeight: 36,
-            borderTopWidth: 1,
+            borderTopWidth: StyleSheet.hairlineWidth,
             borderTopColor: colors.hairline,
             paddingTop: 8,
           }}
@@ -52,14 +52,14 @@ export function StatsMatrix({ rows }: Props)
             {row.done}
           </Text>
           <Text
-            variant="bodyStrong"
-            color={row.missed > 0 ? colors.danger : colors.inkMuted}
+            variant="body"
+            color={colors.inkMuted}
             style={{ flex: 1, textAlign: 'right', fontSize: 16 }}
           >
             {row.missed}
           </Text>
         </View>
       ))}
-    </Card>
+    </View>
   )
 }

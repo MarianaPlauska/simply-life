@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { Icon } from '../../ui/Icon'
 import { useRouter } from 'expo-router'
 import {
+  localTodayIso,
   findHabit,
   habitPct,
   medsTakenCount,
@@ -52,7 +53,7 @@ export function HomeHealthStudio()
   const medsTotal = medicamentos.length
   const humorHoje = useMemo(() =>
   {
-    const today = new Date().toISOString().slice(0, 10)
+    const today = localTodayIso()
     const row = humor.find((h) => (h.data || '').slice(0, 10) === today) ?? humor[0]
     return row?.humor ?? null
   }, [humor])

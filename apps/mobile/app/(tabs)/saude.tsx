@@ -91,14 +91,7 @@ export default function SaudeScreen()
         {desk ? null : (
           <SubNavTabs
             accent="health"
-            tabs={mainTabs.map((t) => ({
-              ...t,
-              icon:
-                t.id === 'diario' ? 'book' as const
-                  : t.id === 'hoje' ? 'sunny' as const
-                    : t.id === 'cuidados' ? 'heart' as const
-                      : 'leaf' as const,
-            }))}
+            tabs={mainTabs}
             value={section}
             onChange={setSection}
           />

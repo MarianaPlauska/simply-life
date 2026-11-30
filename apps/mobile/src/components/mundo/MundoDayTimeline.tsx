@@ -1,9 +1,8 @@
 import { Fragment } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { minutesToLabel, todayIso, type BlocoOcorrencia, type CalendarEvent } from '@simply-life/shared'
+import { minutesToLabel, tarefaIdDe, todayIso, type BlocoOcorrencia, type BlocoStatus, type CalendarEvent } from '@simply-life/shared'
 import { Icon, PressableScale, SwipeRow, Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
-import { useMeuMundoStore } from '../../store/meuMundoStore'
 import { blocoColor } from './mundoColors'
 
 type Props = {
@@ -11,6 +10,7 @@ type Props = {
   ocorrencias: BlocoOcorrencia[]
   events: CalendarEvent[]
   onPressBloco: (o: BlocoOcorrencia) => void
+  onMark: (o: BlocoOcorrencia, status: BlocoStatus | null) => void
 }
 
 function gapLabel(min: number): string
@@ -21,10 +21,9 @@ function gapLabel(min: number): string
 }
 
 /** O dia como linha do tempo: blocos coloridos, tempo livre entre eles e um traço no agora. */
-export function MundoDayTimeline({ dia, ocorrencias, events, onPressBloco }: Props)
+export function MundoDayTimeline({ dia, ocorrencias, events, onPressBloco, onMark }: Props)
 {
   const { colors, chart, space } = useTheme()
-  const mark = useMeuMundoStore((s) => s.mark)
   const isToday = dia === todayIso()
   const now = new Date()
   const nowMin = now.getHours() * 60 + now.getMinutes()
@@ -53,8 +52,8 @@ export function MundoDayTimeline({ dia, ocorrencias, events, onPressBloco }: Pro
     return (
       <SwipeRow
         key={o.bloco.id}
-        left={{ label: done ? 'Reabrir' : 'Feito', icon: 'checkmark', color: colors.health, onPress: () => void mark(o.bloco.id, dia, { status: done ? null : 'feito' }) }}
-        right={{ label: skipped ? 'Voltar' : 'Pular hoje', icon: 'return-down-forward', color: colors.inkMuted, onPress: () => void mark(o.bloco.id, dia, { status: skipped ? null : 'pulado' }) }}
+        left={{ label: done ? 'Reabrir' : 'Feito', icon: 'checkmark', color: colors.health, onPress: () => onMark(o, done ? null : 'feito') }}
+        right={{ label: skipped ? 'Voltar' : 'Pular hoje', icon: 'return-down-forward', color: colors.inkMuted, onPress: () => onMark(o, skipped ? null : 'pulado') }}
       >
         <Pressable
           onPress={() => onPressBloco(o)}
@@ -79,7 +78,7 @@ export function MundoDayTimeline({ dia, ocorrencias, events, onPressBloco }: Pro
               justifyContent: 'center',
             }}
           >
-            <Icon name={o.bloco.repete === 'nao' ? 'ellipse' : 'repeat'} size={18} color={'#FFFFFF'} />
+            <Icon name={tarefaIdDe(o) ? 'checkbox-outline' : o.bloco.repete === 'nao' ? 'ellipse' : 'repeat'} size={18} color={'#FFFFFF'} />
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text
@@ -92,7 +91,7 @@ export function MundoDayTimeline({ dia, ocorrencias, events, onPressBloco }: Pro
             <Text variant="caption" muted numberOfLines={1}>
               {[
                 o.inicio != null && o.fim != null ? `${minutesToLabel(o.inicio)} às ${minutesToLabel(o.fim)}` : 'Sem hora',
-                o.bloco.tipo === 'flexivel' ? 'flexível' : null,
+                tarefaIdDe(o) ? 'tarefa' : o.bloco.tipo === 'flexivel' ? 'flexível' : null,
                 skipped ? 'pulado hoje' : null,
               ].filter(Boolean).join(' · ')}
             </Text>
@@ -101,7 +100,7 @@ export function MundoDayTimeline({ dia, ocorrencias, events, onPressBloco }: Pro
             accessibilityRole="checkbox"
             accessibilityState={{ checked: done }}
             accessibilityLabel={done ? 'Desmarcar' : 'Marcar como feito'}
-            onPress={() => void mark(o.bloco.id, dia, { status: done ? null : 'feito' })}
+            onPress={() => onMark(o, done ? null : 'feito')}
             hitSlop={10}
             style={{
               width: 26,

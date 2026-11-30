@@ -37,8 +37,3 @@ export const GROUNDING_STEPS: GroundingStep[] = [
     hint: 'Língua, dentes, um gole de água se tiver.',
   },
 ]
-
-export function groundingStepAt(index: number): GroundingStep | undefined
-{
-  return GROUNDING_STEPS[index]
-}

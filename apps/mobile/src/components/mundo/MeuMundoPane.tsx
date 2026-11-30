@@ -1,24 +1,29 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Platform, View } from 'react-native'
 import {
-  addDaysToIso,
-  expandBlocos,
+  addDaysIso,
+  agendaDoPeriodo,
   formatDayPt,
   minutesToLabel,
   resumoDia,
   mondayOfIso,
   todayIso,
   type Bloco,
-  type BlocoOcorrencia,
 } from '@simply-life/shared'
+import { useRouter } from 'expo-router'
 import { Icon, PillTabs, PressableScale, PrimaryButton, Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useMeuMundoStore } from '../../store/meuMundoStore'
+import { useDataStore } from '../../store/dataStore'
+import { useWorkspace } from '../../layout/useWorkspace'
 import { MundoWeekGrid } from './MundoWeekGrid'
 import { MundoDayTimeline } from './MundoDayTimeline'
 import { MundoBlocoSheet } from './MundoBlocoSheet'
-import { MundoRotinaCard } from './MundoRotinaCard'
-import { useMundoEvents } from './useMundoEvents'
+import { MundoRotinaCard, MundoRotinaImportCard } from './MundoRotinaCard'
+import { useMundoEvents } from '../../hooks/useMundoEvents'
+import { useAgendaActions } from '../../hooks/useAgendaActions'
+import { useAjeitarAgenda } from '../../hooks/useAjeitarAgenda'
+import { ROUTES } from '../../lib/routes'
 
 type View_ = 'semana' | 'dia'
 
@@ -37,21 +42,31 @@ export function MeuMundoPane({ initialDia }: { initialDia?: string })
   const hydrate = useMeuMundoStore((s) => s.hydrate)
   const error = useMeuMundoStore((s) => s.error)
   const clearError = useMeuMundoStore((s) => s.clearError)
-  const save = useMeuMundoStore((s) => s.save)
-  const mark = useMeuMundoStore((s) => s.mark)
-  const fitDia = useMeuMundoStore((s) => s.fitDia)
   const phoneLinked = useMeuMundoStore((s) => s.phoneLinked)
   const loadPhoneEvents = useMeuMundoStore((s) => s.loadPhoneEvents)
   const events = useMundoEvents()
+  const router = useRouter()
+  const tasks = useDataStore((s) => s.tasks)
+  // no celular o + central da barra cria o bloco; o daqui some para não ter dois
+  const { showRail } = useWorkspace()
+  const novoBlocoPedido = useMeuMundoStore((s) => s.novoBlocoPedido)
   const [notice, setNotice] = useState('')
   const [view, setView] = useState<View_>(initialDia ? 'dia' : 'semana')
   const [dia, setDia] = useState(initialDia ?? todayIso())
   const [sheet, setSheet] = useState<{ editing: Bloco | null; dia: string; hora: number | null } | null>(null)
+  const acoes = useAgendaActions((o) => setSheet({ editing: o.bloco, dia: o.dia, hora: o.inicio }))
+  const { ajeitar: ajeitarDias, desfazer, podeDesfazer } = useAjeitarAgenda()
 
   useEffect(() =>
   {
     if (!loaded) void hydrate()
   }, [loaded, hydrate])
+
+  useEffect(() =>
+  {
+    if (novoBlocoPedido) setSheet({ editing: null, dia, hora: null })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [novoBlocoPedido])
 
   useEffect(() =>
   {
@@ -64,39 +79,26 @@ export function MeuMundoPane({ initialDia }: { initialDia?: string })
 
   const monday = mondayOfIso(dia)
   const from = view === 'semana' ? monday : dia
-  const to = view === 'semana' ? addDaysToIso(monday, 6) : dia
-  const ocorrencias = useMemo(() => expandBlocos(blocos, marcas, from, to), [blocos, marcas, from, to])
+  const to = view === 'semana' ? addDaysIso(monday, 6) : dia
+  // a agenda é uma só: blocos e tarefas com data juntos
+  const ocorrencias = useMemo(() => agendaDoPeriodo(blocos, marcas, tasks ?? [], from, to), [blocos, marcas, tasks, from, to])
 
   const step = view === 'semana' ? 7 : 1
-  const label = view === 'semana' ? `${shortDay(monday)} a ${shortDay(addDaysToIso(monday, 6))}` : formatDayPt(dia)
-  const openBloco = (o: BlocoOcorrencia) => setSheet({ editing: o.bloco, dia: o.dia, hora: o.inicio })
-
-  // repetido: mexer na grade muda só aquele dia; avulso: muda o próprio bloco
-  const onMove = (o: BlocoOcorrencia, novoDia: string, hora: number) =>
-  {
-    if (o.bloco.repete === 'nao')
-    {
-      void save({ ...o.bloco, dataInicio: novoDia, horaMinutos: hora })
-      return
-    }
-    void mark(o.bloco.id, o.dia, { horaMinutos: hora })
-    setNotice(novoDia !== o.dia
-      ? 'Bloco que se repete muda de hora só naquele dia. Para trocar o dia, toque nele e edite.'
-      : `${o.bloco.titulo} foi para ${minutesToLabel(hora)} só neste dia.`)
-  }
-
+  const label = view === 'semana' ? `${shortDay(monday)} a ${shortDay(addDaysIso(monday, 6))}` : formatDayPt(dia)
   const resumoAlvo = view === 'dia' ? dia : todayIso()
-  const resumo = useMemo(
-    () => resumoDia(resumoAlvo, expandBlocos(blocos, marcas, resumoAlvo, resumoAlvo), events),
-    [resumoAlvo, blocos, marcas, events],
+  const doAlvo = useMemo(
+    () => agendaDoPeriodo(blocos, marcas, tasks ?? [], resumoAlvo, resumoAlvo).filter((o) => o.status !== 'feito'),
+    [resumoAlvo, blocos, marcas, tasks],
   )
-  const temFlex = blocos.some((b) => b.tipo === 'flexivel')
+  const resumo = useMemo(() => resumoDia(resumoAlvo, doAlvo, events), [resumoAlvo, doAlvo, events])
+  // tarefas sem hora e blocos flexíveis entram no "Ajeitar"
+  const temFlex = resumoAlvo >= todayIso() && doAlvo.some((o) => o.status == null && o.bloco.tipo === 'flexivel')
   const ajeitar = async () =>
   {
-    const n = await fitDia(resumoAlvo, events)
+    const n = await ajeitarDias([resumoAlvo])
     setNotice(n
-      ? `Encaixei ${n} ${n === 1 ? 'bloco flexível' : 'blocos flexíveis'} nos horários livres.`
-      : 'Os flexíveis já estão em horários livres.')
+      ? `Encaixei ${n} ${n === 1 ? 'coisa' : 'coisas'} nos horários livres.`
+      : 'Não achei horário livre para encaixar mais nada.')
   }
   const resumoTexto = [
     `${resumo.total} ${resumo.total === 1 ? 'coisa' : 'coisas'}`,
@@ -117,22 +119,22 @@ export function MeuMundoPane({ initialDia }: { initialDia?: string })
             onChange={setView}
           />
         </View>
-        <PressableScale
+        {showRail ? <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Novo bloco"
           onPress={() => setSheet({ editing: null, dia, hora: null })}
           style={{ width: 44, height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.axel }}
         >
           <Icon name="add" size={24} color={colors.canvas} />
-        </PressableScale>
+        </PressableScale> : null}
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <PressableScale accessibilityLabel="Anterior" hitSlop={10} onPress={() => setDia(addDaysToIso(dia, -step))}>
+        <PressableScale accessibilityLabel="Anterior" hitSlop={10} onPress={() => setDia(addDaysIso(dia, -step))}>
           <Icon name="chevron-back" size={22} color={colors.inkMuted} />
         </PressableScale>
         <Text variant="bodyStrong" style={{ flex: 1, textAlign: 'center' }}>{label}</Text>
-        <PressableScale accessibilityLabel="Próximo" hitSlop={10} onPress={() => setDia(addDaysToIso(dia, step))}>
+        <PressableScale accessibilityLabel="Próximo" hitSlop={10} onPress={() => setDia(addDaysIso(dia, step))}>
           <Icon name="chevron-forward" size={22} color={colors.inkMuted} />
         </PressableScale>
       </View>
@@ -152,9 +154,21 @@ export function MeuMundoPane({ initialDia }: { initialDia?: string })
           <Text variant="caption" muted style={{ flex: 1 }}>
             {resumoAlvo === todayIso() ? 'Hoje' : formatDayPt(resumoAlvo)}: {resumoTexto}
           </Text>
-          {temFlex ? <PrimaryButton label="Ajeitar" size="sm" variant="secondary" onPress={() => void ajeitar()} /> : null}
+          {podeDesfazer ? (
+            <PrimaryButton label="Desfazer" size="sm" variant="secondary" onPress={() => { void desfazer(); setNotice('') }} />
+          ) : temFlex ? <PrimaryButton label="Ajeitar" size="sm" variant="secondary" onPress={() => void ajeitar()} /> : null}
         </View>
       ) : null}
+      {[0, 6].includes(new Date().getDay()) ? (
+        <PrimaryButton
+          label={new Date().getDay() === 0 ? 'Ver como foi a semana e o que vem' : 'Ver o resumo da semana'}
+          variant="link"
+          size="sm"
+          icon="calendar-outline"
+          onPress={() => router.push(ROUTES.semana)}
+        />
+      ) : null}
+      <MundoRotinaImportCard />
       <MundoRotinaCard />
       {notice ? <PrimaryButton label={notice} variant="link" size="sm" onPress={() => setNotice('')} /> : null}
       {Platform.OS !== 'web' && !phoneLinked ? (
@@ -172,10 +186,10 @@ export function MeuMundoPane({ initialDia }: { initialDia?: string })
           monday={monday}
           ocorrencias={ocorrencias}
           events={events}
-          onMove={onMove}
-          onResize={(o, duracao) => void save({ ...o.bloco, duracaoMinutos: duracao })}
+          onMove={(o, novoDia, hora) => setNotice(acoes.move(o, novoDia, hora) ?? '')}
+          onResize={acoes.resize}
           onPressSlot={(d, h) => setSheet({ editing: null, dia: d, hora: h })}
-          onPressBloco={openBloco}
+          onPressBloco={acoes.open}
           onPressDay={(d) =>
           {
             setDia(d)
@@ -183,7 +197,7 @@ export function MeuMundoPane({ initialDia }: { initialDia?: string })
           }}
         />
       ) : (
-        <MundoDayTimeline dia={dia} ocorrencias={ocorrencias} events={events} onPressBloco={openBloco} />
+        <MundoDayTimeline dia={dia} ocorrencias={ocorrencias} events={events} onPressBloco={acoes.open} onMark={acoes.setStatus} />
       )}
 
       <MundoBlocoSheet

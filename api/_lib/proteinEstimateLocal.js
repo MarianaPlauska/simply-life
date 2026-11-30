@@ -1,4 +1,4 @@
-// Estimativa local de proteína (espelha frontend/src/lib/proteinMealParser.ts)
+// Estimativa local de proteína a partir do texto da refeição
 
 const KEYWORDS = [
   { re: /whey|shake\s*de\s*prote[ií]na/i, gramas: 24, label: 'whey' },

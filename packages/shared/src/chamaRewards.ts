@@ -1,5 +1,4 @@
-import { localTodayIso, mondayOfLocalWeek } from './dates'
-import { addDaysIso } from './taskPrompt'
+import { localTodayIso, mondayOfLocalWeek, addDaysIso } from './dates'
 
 /**
  * Chama: semanas fechadas, coleção e prêmios escolhidos pela pessoa.

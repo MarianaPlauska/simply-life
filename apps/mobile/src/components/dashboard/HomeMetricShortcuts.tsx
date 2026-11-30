@@ -112,7 +112,7 @@ export function HomeMetricShortcuts()
   const finance = useDataStore((s) => s.finance) ?? []
   const addWaterCup = useDataStore((s) => s.addWaterCup)
 
-  const todayIso = new Date().toISOString().slice(0, 10)
+  const todayIso = localTodayIso()
   const agua = findHabit(habits, 'agua')
   const proteina = findHabit(habits, 'proteina')
   const sono = findHabit(habits, 'sono')

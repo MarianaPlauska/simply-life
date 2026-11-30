@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Pressable, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Icon } from '../../../ui/Icon'
-import { DAY_PLAN_MODE_COPY, completionDays, localTodayIso } from '@simply-life/shared'
+import { formatHourPt, DAY_PLAN_MODE_COPY, completionDays, localTodayIso } from '@simply-life/shared'
 import { Text } from '../../../ui'
 import { useTheme } from '../../../theme/ThemeProvider'
 import { useDataStore } from '../../../store/dataStore'
@@ -11,7 +11,6 @@ import { useAgendaPromptStore, useShowAgendaPrompt } from '../../../store/agenda
 import { usePlanLogStore } from '../../../store/planLogStore'
 import { useWebDesk } from '../../dashboard/web/webBox'
 
-const hhmm = (m: number | null) => (m == null ? 'dia inteiro' : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`)
 
 /**
  * Diário → "Seu dia": o que estava na agenda e o que você concluiu hoje.
@@ -54,7 +53,7 @@ export function DiaryDaySummary()
             <View key={e.id} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
               <Icon name="calendar-outline" size={14} color={colors.inkMuted} />
               <Text variant="body" style={{ flex: 1, fontSize: 14 }}>
-                {hhmm(e.inicio)} · {e.titulo}
+                {e.inicio == null ? 'dia inteiro' : formatHourPt(e.inicio)} · {e.titulo}
               </Text>
             </View>
           ))}

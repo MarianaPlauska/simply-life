@@ -3,6 +3,8 @@ import { Platform } from 'react-native'
 import type { CadenceNotice, NotifyCadence } from '@simply-life/shared'
 
 const AXEL_CATEGORY = 'axel-actions'
+/** notificação fixa do Android: "Anotar" com campo de texto, sem abrir o app */
+const STICKY_CATEGORY = 'axel-sticky'
 
 /**
  * Canal próprio. O Android congela importância e Não perturbe no primeiro uso,
@@ -52,6 +54,22 @@ export async function configureNativePush(): Promise<void>
       {
         identifier: 'snooze',
         buttonTitle: 'Soneca',
+        options: { opensAppToForeground: false },
+      },
+    ])
+  }
+  catch
+  {
+    /* categorias opcionais */
+  }
+
+  try
+  {
+    await Notifications.setNotificationCategoryAsync(STICKY_CATEGORY, [
+      {
+        identifier: 'anotar',
+        buttonTitle: 'Anotar',
+        textInput: { submitButtonTitle: 'Salvar', placeholder: 'Ex.: pagar a luz amanhã' },
         options: { opensAppToForeground: false },
       },
     ])
@@ -129,6 +147,7 @@ export function addNativePushResponseListener(
     actionIdentifier: string
     url: string | null
     actionToken: string | null
+    userText: string | null
   }) => void,
 ): () => void
 {
@@ -139,6 +158,7 @@ export function addNativePushResponseListener(
       actionIdentifier: response.actionIdentifier,
       url: extra.url,
       actionToken: extra.actionToken,
+      userText: response.userText ?? null,
     })
   })
   return () => sub.remove()
@@ -263,12 +283,15 @@ export async function scheduleTransitionAlerts(alerts: { at: Date; title: string
   }
 }
 
+let lastStickyTitle = ''
+
 /** Android: notificação fixa "Agora · Depois" (alternativa grátis ao widget no Expo Go). */
 export async function showStickyPlan(title: string, body: string): Promise<void>
 {
   if (Platform.OS !== 'android') return
   const perm = await Notifications.getPermissionsAsync()
   if (!perm.granted) return
+  lastStickyTitle = title
   await Notifications.scheduleNotificationAsync({
     identifier: STICKY_ID,
     content: {
@@ -276,11 +299,19 @@ export async function showStickyPlan(title: string, body: string): Promise<void>
       body,
       sticky: true,
       autoDismiss: false,
+      categoryIdentifier: STICKY_CATEGORY,
       data: { url: '/' },
       ...(Platform.OS === 'android' ? { channelId: ALERT_CHANNEL } : {}),
     },
     trigger: null,
   })
+}
+
+/** Depois do "Anotar": repõe a notificação fixa (tira o "enviando") com a confirmação. */
+export async function confirmStickyNote(text: string): Promise<void>
+{
+  if (!lastStickyTitle) return
+  await showStickyPlan(lastStickyTitle, `Anotado: ${text}`)
 }
 
 export async function clearStickyPlan(): Promise<void>

@@ -2,7 +2,15 @@ import type { OvertimeEntry, SalaryConfig, WorkSchedule } from '@simply-life/sha
 import { supabase } from '../supabase'
 
 /** Salário salvo: config de cálculo + horário (o divisor sai do horário). */
-export type StoredSalary = SalaryConfig & WorkSchedule & { id: number | null }
+export type StoredSalary = SalaryConfig & WorkSchedule & {
+  id: number | null
+  /** Minutos de hora extra que a pessoa pretende fazer no próximo pagamento. */
+  hePlanejadaMin?: number | null
+  /** Valor do 13º que ela espera receber. Não é calculado. */
+  decimoValor?: number | null
+  /** Mês em que o 13º cai (1 a 12). */
+  decimoMes?: number | null
+}
 
 export type SalaryConfirmation = {
   competencia: string

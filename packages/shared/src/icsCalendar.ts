@@ -6,8 +6,7 @@
  * STATUS:CANCELLED e TRANSP:TRANSPARENT (evento "livre" não ocupa tempo).
  * Horários são convertidos para o fuso do aparelho.
  */
-import { localTodayIso } from './dates'
-import { addDaysIso } from './taskPrompt'
+import { localTodayIso, addDaysIso } from './dates'
 
 export type CalendarEvent = {
   id: string

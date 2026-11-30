@@ -15,7 +15,7 @@ import {
 } from '@simply-life/shared'
 import { Screen, Text, Card, PillTabs, PrimaryButton, Field } from '../src/ui'
 import { GamificationPanel } from '../src/components/dashboard/GamificationPanel'
-import { SettingsHero } from '../src/components/settings/SettingsHero'
+import { StackHeader } from '../src/components/layout/StackHeader'
 import { SettingsToggleRow } from '../src/components/settings/SettingsToggleRow'
 import { useTheme } from '../src/theme/ThemeProvider'
 import { useAuthStore } from '../src/store/authStore'
@@ -96,7 +96,7 @@ export default function ConfiguracoesScreen()
 
   return (
     <Screen scroll tabBarInset={false}>
-      <SettingsHero title="Configurações" />
+      <StackHeader title="Configurações" subtitle="Integrações, webhooks e sistema" />
       <View style={{ gap: space.lg }}>
         <PillTabs
           tabs={[

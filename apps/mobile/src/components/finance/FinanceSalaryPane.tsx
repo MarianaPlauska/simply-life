@@ -5,8 +5,11 @@ import {
   describeDayPt,
   formatBRL,
   formatMinutesPt,
+  localTodayIso,
+  nextMonthYm,
   parseBrlNumber,
   parseOvertimeText,
+  projectNextMonthPay,
   type OvertimeKind,
 } from '@simply-life/shared'
 import { Card, Text, Field, PrimaryButton, SectionHeader } from '../../ui'
@@ -14,6 +17,7 @@ import { useTheme } from '../../theme/ThemeProvider'
 import { SelectChip } from '../CaptureTaskForm'
 import { competenciaLabel, emptySalary, scheduleSummary, useSalaryStore } from '../../store/salaryStore'
 import type { StoredSalary } from '../../lib/sync/salary'
+import { useDataStore } from '../../store/dataStore'
 import { useDeskMicro } from './desk/deskLayout'
 
 const KIND_LABEL: Record<OvertimeKind, string> = {
@@ -27,13 +31,82 @@ const isSimpleSalary = (s: StoredSalary) => s.taxaDesconto === 0
 
 const num = (t: string) => parseBrlNumber(t) ?? (Number(t.replace(',', '.')) || 0)
 
+function parsePlanHours(text: string): number | null
+{
+  const t = text.trim().toLowerCase().replace(',', '.')
+  if (!t) return null
+  const hm = t.match(/^(\d+)\s*h\s*(\d{1,2})?$/)
+  if (hm)
+  {
+    const min = Number(hm[2] ?? 0)
+    if (min > 59) return null
+    return Number(hm[1]) * 60 + min
+  }
+  const n = Number(t)
+  if (!Number.isFinite(n) || n < 0) return null
+  return Math.round(n * 60)
+}
+
+function NextMonthPlan()
+{
+  const salary = useSalaryStore((s) => s.salary)
+  const setPlan = useSalaryStore((s) => s.setPlan)
+  const finance = useDataStore((s) => s.finance)
+  const fixas = useDataStore((s) => s.contasFixas)
+  const [he, setHe] = useState('')
+  const [ready, setReady] = useState(false)
+
+  useEffect(() =>
+  {
+    if (!salary || ready) return
+    const mins = salary.hePlanejadaMin ?? 0
+    if (mins > 0)
+    {
+      const h = Math.floor(mins / 60)
+      const m = mins % 60
+      setHe(m ? `${h}h${String(m).padStart(2, '0')}` : String(h))
+    }
+    setReady(true)
+  }, [salary, ready])
+
+  if (!salary || !(salary.base > 0)) return null
+
+  const ym = nextMonthYm(localTodayIso())
+  const mins = parsePlanHours(he) ?? 0
+  const pay = projectNextMonthPay(salary, mins / 60, ym)
+  const contas = fixas.filter((f) => f.ativa).reduce((a, f) => a + (Number(f.valor) || 0), 0)
+  const lancados = finance
+    .filter((t) => t.tipo === 'despesa' && !t.fixaId && String(t.data).slice(0, 7) === ym)
+    .reduce((a, t) => a + (Number(t.valor) || 0), 0)
+  const gastos = Math.round((contas + lancados) * 100) / 100
+  const sobra = Math.round((pay.ganhos - gastos) * 100) / 100
+
+  return (
+    <View style={{ gap: 8 }}>
+      <Text variant="caption" muted>Próximo mês · {competenciaLabel(ym)}</Text>
+      <Field
+        label="Horas extras"
+        placeholder="2h30"
+        value={he}
+        onChangeText={setHe}
+        onBlur={() => setPlan({ hePlanejadaMin: parsePlanHours(he) })}
+      />
+      <Row label="Salário" value={formatBRL(pay.salario)} />
+      <Row label="Hora extra" value={formatBRL(pay.horaExtra)} />
+      <Row label="Ganhos" value={formatBRL(pay.ganhos)} strong />
+      <Row label="Gastos" value={formatBRL(gastos)} />
+      <Row label="Sobra" value={formatBRL(sobra)} strong />
+    </View>
+  )
+}
+
 /**
  * Contas → Salário: salário base + horário (o divisor sai do horário),
  * horas extras do período, previsão aberta e histórico do que caiu de verdade.
  */
 export function FinanceSalaryPane()
 {
-  const { colors, space } = useTheme()
+  const { colors } = useTheme()
   const micro = useDeskMicro()
   // computador: campo no tom da página para aparecer dentro do cartão
   const fieldStyle = micro === 'label' ? { backgroundColor: colors.canvas } : undefined
@@ -90,10 +163,7 @@ export function FinanceSalaryPane()
           subtitle={`${formatBRL(salary.base)} por mês · ${payLabel}`}
           action={<PrimaryButton label="Editar" variant="link" size="sm" onPress={() => setEditing(true)} />}
         />
-        <Text variant="caption" muted>
-          Entra previsto na conta do fim do mês e no aviso antes de gastar. No dia, o app pergunta se caiu.
-        </Text>
-        <Text variant={micro} muted>Faz hora extra? Em Editar, escolha "Com horas extras".</Text>
+        <NextMonthPlan />
       </SalaryBlock>
     )
   }
@@ -106,10 +176,7 @@ export function FinanceSalaryPane()
           subtitle={`${sched.semanais ?? salary.horasSemanais}h por semana · divisor ${sched.divisor ?? '-'} · sua hora vale ${sched.valorHora ? formatBRL(sched.valorHora) : '-'}`}
           action={<PrimaryButton label="Editar" variant="link" size="sm" onPress={() => setEditing(true)} />}
         />
-        <Text variant="caption" muted>
-          Base {formatBRL(salary.base)} · HE {salary.heUtilPct}% em dia útil, {salary.heFolgaPct}% em domingo/feriado
-          {salary.noturnoPct ? ` · noturno ${salary.noturnoPct}%` : ''} · {salary.quintoDiaUtil ? 'paga no 5º dia útil' : `paga dia ${salary.diaRecebimento}`}
-        </Text>
+        <NextMonthPlan />
       </SalaryBlock>
 
       {forecast ? (

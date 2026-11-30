@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { useRouter } from 'expo-router'
 import {
+  localTodayIso,
   aggregateHumorByDay,
   buildMoodDistribution,
   weeklyMoodReview,
@@ -10,7 +11,7 @@ import {
   moodGoalPeriodStats,
   type HumorRegistro,
 } from '@simply-life/shared'
-import { Text, GroupedList, GroupedRow, RowGlyph } from '../../ui'
+import { GroupedList, GroupedRow, RowGlyph } from '../../ui'
 import { confirmDestructive } from '../../lib/confirmDestructive'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useDataStore } from '../../store/dataStore'
@@ -66,7 +67,7 @@ export function HealthDiaryTab()
   const slices = useMemo(() => buildMoodDistribution(humor), [humor])
   const agregados = useMemo(() => aggregateHumorByDay(humor), [humor])
   const total = humor.length
-  const dia = new Date().toISOString().slice(0, 10)
+  const dia = localTodayIso()
   const last = useMemo(
     () => humor.find((h) => humorIso(h) === dia) ?? null,
     [humor, dia],

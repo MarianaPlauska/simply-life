@@ -46,10 +46,16 @@ export function Card({ children, style, tone = 'default', accentTop, bare, ...re
 
   const useRim = !widget && !inset
   const rim = useRim
-    ? {
-        borderWidth: 1,
-        borderColor: colors.cardRim,
-      }
+    ? dark
+      ? {
+          borderWidth: 1,
+          borderColor: 'rgba(255,255,255,0.06)',
+          borderTopColor: 'rgba(255,255,255,0.12)',
+        }
+      : {
+          borderWidth: 1,
+          borderColor: colors.cardRim,
+        }
     : {}
 
   // Escuro: sem sombra; contorno + tom da superfície bastam.

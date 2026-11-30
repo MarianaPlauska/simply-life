@@ -20,7 +20,6 @@ import { useDataStore } from '../../store/dataStore'
 import { useCaptureStore } from '../../store/captureStore'
 import { useKanbanListsStore } from '../../store/kanbanListsStore'
 import { useDuePaidStore } from '../../store/duePaidStore'
-import { useTaskEvolveStore } from '../../store/taskEvolveStore'
 import { Icon } from '../../ui/Icon'
 import { KanbanTaskRow } from './KanbanTaskRow'
 import { KanbanDateStrip, buildDayRange } from './KanbanDateStrip'
@@ -58,7 +57,6 @@ export function KanbanListPane({ tasks, onSeeDone }: Props)
   const { showRail } = useWorkspace()
   const isGuest = useAuthStore((s) => s.isGuest)
   const toggleTaskDone = useDataStore((s) => s.toggleTaskDone)
-  const markContaAPagar = useDataStore((s) => s.markContaAPagar)
   const fixas = useDataStore((s) => s.contasFixas)
   const bills = useDataStore((s) => s.contasAPagar)
   const cards = useDataStore((s) => s.financeCards)
@@ -68,10 +66,8 @@ export function KanbanListPane({ tasks, onSeeDone }: Props)
   const addList = useKanbanListsStore((s) => s.addList)
   const hydratePaid = useDuePaidStore((s) => s.hydrate)
   const isPaid = useDuePaidStore((s) => s.isPaid)
-  const setPaid = useDuePaidStore((s) => s.setPaid)
   const settleBill = useDataStore((s) => s.settleBill)
   const paidKeys = useDuePaidStore((s) => s.keys)
-  const openEvolve = useTaskEvolveStore((s) => s.open)
   const [filter, setFilter] = useState<Filter>({ kind: 'life', id: 'todos' })
   const [draft, setDraft] = useState('')
   const [naming, setNaming] = useState(false)

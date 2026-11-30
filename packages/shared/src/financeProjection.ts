@@ -12,8 +12,7 @@ import type { FinanceTx } from './finance'
 import type { ContaFixa } from './financeAccounts'
 import { hitsCashBalance, isFaturaSettlement, parseParcela } from './financeCash'
 import { monthPaidKey } from './dayFocus'
-import { localTodayIso } from './dates'
-import { addDaysIso } from './taskPrompt'
+import { localTodayIso, addDaysIso } from './dates'
 
 export type ProjectionLine = {
   label: string

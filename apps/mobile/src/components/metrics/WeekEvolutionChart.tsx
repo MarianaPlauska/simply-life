@@ -1,5 +1,5 @@
 import { View } from 'react-native'
-import { weekMetricValue, type WeekMetric, type WeekPoint } from '@simply-life/shared'
+import { localTodayIso, weekMetricValue, type WeekMetric, type WeekPoint } from '@simply-life/shared'
 import { Card, Chip, Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAccents } from '../../theme/useAccents'
@@ -23,7 +23,7 @@ export function WeekEvolutionChart({ series, metric, onMetricChange }: Props)
   const accents = useAccents()
   const values = series.map((p) => weekMetricValue(p, metric))
   const peak = Math.max(1, ...values)
-  const todayIso = new Date().toISOString().slice(0, 10)
+  const todayIso = localTodayIso()
 
   return (
     <Card tone="elevated" style={{ gap: space.sm, padding: 20 }}>

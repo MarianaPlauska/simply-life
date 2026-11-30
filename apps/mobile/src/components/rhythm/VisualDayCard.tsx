@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Icon } from '../../ui/Icon'
-import { formatMinutesPt, nowAndNext, type DayBlock } from '@simply-life/shared'
+import { formatHourPt, formatMinutesPt, nowAndNext, type DayBlock } from '@simply-life/shared'
 import { Card, Text, PrimaryButton, GroupedList, GroupedRow, RowGlyph } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useCalendarStore } from '../../store/calendarStore'
@@ -11,8 +11,6 @@ import { useCareExtrasStore } from '../../store/careExtrasStore'
 import { useAgendaPromptStore, useShowAgendaPrompt } from '../../store/agendaPromptStore'
 import { useWebDesk } from '../dashboard/web/webBox'
 import { useMinuteClock, useVisualDay } from '../../hooks/useTodayVisualDay'
-
-const hhmm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
 
 const KIND_META: Record<DayBlock['kind'], { icon: keyof typeof Icon.glyphMap; label: string }> = {
   agenda: { icon: 'calendar-outline', label: 'Agenda' },
@@ -33,7 +31,6 @@ export function VisualDayCard()
   const { colors, space } = useTheme()
   const router = useRouter()
   const now = useMinuteClock()
-  const webDesk = useWebDesk()
   const day = useVisualDay(undefined, now)
   const maxVisible = useNeuroStore((s) => s.maxVisibleTasks)
   const buffer = useCareExtrasStore((s) => s.transitionBufferMin)
@@ -108,7 +105,7 @@ export function VisualDayCard()
       ) : (
         <View style={{ gap: 6 }}>
           <Text variant="bodyStrong">
-            {nn.next[0] ? `Livre até ${hhmm(nn.next[0].inicio)}` : nothing ? 'Nada marcado para hoje' : 'Nada mais marcado hoje'}
+            {nn.next[0] ? `Livre até ${formatHourPt(nn.next[0].inicio)}` : nothing ? 'Nada marcado para hoje' : 'Nada mais marcado hoje'}
           </Text>
           {nn.next[0] && nn.minutesToNext != null ? (
             <Text variant="caption" muted>
@@ -188,7 +185,7 @@ function NowBlock({ block, nowMin, onStart }: { block: DayBlock; nowMin: number;
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Icon name={meta.icon} size={18} color={colors.ink} />
         <Text variant="caption" muted style={{ flex: 1 }}>Agora · {meta.label}</Text>
-        <Text variant="caption" muted>{hhmm(block.inicio)} às {hhmm(block.fim)}</Text>
+        <Text variant="caption" muted>{formatHourPt(block.inicio)} às {formatHourPt(block.fim)}</Text>
       </View>
       <Text variant="title" style={{ fontSize: 19 }}>{block.titulo}</Text>
       {/* tempo visível (cegueira temporal): barra que enche + minutos restantes em texto */}
@@ -227,7 +224,7 @@ function BlockRow({ block, compact, past }: { block: DayBlock; compact?: boolean
         opacity: past ? 0.45 : block.soft ? 0.7 : 1,
       }}
     >
-      <Text variant="caption" muted style={{ width: 42, paddingTop: compact ? 0 : 6 }}>{hhmm(block.inicio)}</Text>
+      <Text variant="caption" muted style={{ width: 42, paddingTop: compact ? 0 : 6 }}>{formatHourPt(block.inicio)}</Text>
       <View
         style={{
           flex: 1,
@@ -264,8 +261,8 @@ function NowLine({ nowMin }: { nowMin: number })
 {
   const { colors } = useTheme()
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} accessibilityLabel={`Agora, ${hhmm(nowMin)}`}>
-      <Text variant="micro" color={colors.axel} style={{ width: 42, fontWeight: '700' }}>{hhmm(nowMin)}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} accessibilityLabel={`Agora, ${formatHourPt(nowMin)}`}>
+      <Text variant="micro" color={colors.axel} style={{ width: 42, fontWeight: '700' }}>{formatHourPt(nowMin)}</Text>
       <View style={{ flex: 1, height: 2, backgroundColor: colors.axelFill, borderRadius: 1 }} />
     </View>
   )

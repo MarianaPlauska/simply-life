@@ -92,7 +92,7 @@ async function main()
     console.error('\n❌', err.message)
     console.error('\nDica: em outro terminal, na raiz do projeto:')
     console.error('  npm run dev')
-    console.error('(sobe frontend + /api com .env.local)')
+    console.error('(sobe o app + /api com .env.local)')
     process.exit(1)
   }
 }

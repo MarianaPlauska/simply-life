@@ -52,8 +52,9 @@ export const COMPONENT_SPEC = {
     subtitleRole: 'caption',
   },
   PrimaryButton: {
-    minHeight: 48,
-    radius: 999,
+    /** Altura visual. O toque chega a 48 pelo hitSlop, como no app do Itaú. */
+    minHeight: 40,
+    radius: 8,
     background: 'axel',
     foreground: 'axelOnFill',
     labelRole: 'bodyStrong',

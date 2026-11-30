@@ -13,11 +13,6 @@ export type BodyCheckId = (typeof BODY_CHECKS)[number]['id']
 
 export type BodyDay = Partial<Record<BodyCheckId, boolean>>
 
-export function isBodyCheckId(value: unknown): value is BodyCheckId
-{
-  return BODY_CHECKS.some((item) => item.id === value)
-}
-
 /** Inverte um toque no dia. Os outros toques do mesmo dia ficam. */
 export function toggleBodyAnswer(day: BodyDay | undefined, id: BodyCheckId): BodyDay
 {

@@ -4,7 +4,6 @@ import {
   minutesToLabel,
   inferLifeCategory,
   taskMarkColor,
-  taskProgressPct,
   type MobileTask,
 } from '@simply-life/shared'
 import { Text, PressableScale, SwipeRow } from '../../ui'

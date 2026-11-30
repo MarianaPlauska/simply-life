@@ -236,11 +236,6 @@ export default function SetupScreen()
     setReviewing(false)
     setStep(Math.max(0, steps.indexOf('summary')))
   }
-  const goTo = (id: StepId) =>
-  {
-    setReviewing(true)
-    setStep(Math.max(0, steps.indexOf(id)))
-  }
   const next = () =>
   {
     if (reviewing)

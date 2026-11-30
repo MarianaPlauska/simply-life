@@ -12,7 +12,7 @@ import {
   type BehavioralActivationDraft,
 } from '@simply-life/shared'
 import { Screen, Text, Card, Field, PrimaryButton, Chip } from '../../src/ui'
-import { SettingsHero } from '../../src/components/settings/SettingsHero'
+import { StackHeader } from '../../src/components/layout/StackHeader'
 import { useTheme } from '../../src/theme/ThemeProvider'
 import { useAuthStore } from '../../src/store/authStore'
 import { useDataStore } from '../../src/store/dataStore'
@@ -119,7 +119,7 @@ export default function BehavioralActivationScreen()
   {
     return (
       <Screen scroll tabBarInset={false}>
-        <SettingsHero title="Tarefa criada" />
+        <StackHeader title="Tarefa criada" />
         <View style={{ gap: space.lg, maxWidth: 480, alignSelf: 'center', width: '100%' }}>
           <Card tone="elevated" style={{ gap: space.md }}>
             <Text variant="section">No seu dia</Text>
@@ -144,7 +144,7 @@ export default function BehavioralActivationScreen()
 
   return (
     <Screen scroll tabBarInset={false}>
-      <SettingsHero title="Ativação comportamental" />
+      <StackHeader title="Ativação comportamental" subtitle="Uma ação pequena que faz bem" />
       <View style={{ gap: space.lg, maxWidth: 480, alignSelf: 'center', width: '100%' }}>
         <Text variant="caption" muted>
           Passo {step + 1} de {STEP_COUNT}

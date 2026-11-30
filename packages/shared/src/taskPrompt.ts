@@ -6,7 +6,7 @@
 import type { FinanceCategory } from './finance'
 import type { ContaFixa, FinanceCard } from './financeAccounts'
 import type { MobileTask } from './tasks'
-import { localTodayIso } from './dates'
+import { localTodayIso, addDaysIso } from './dates'
 
 export type TaskEnergy = 'baixa' | 'media' | 'alta'
 export type TaskRecurrence = 'diaria' | 'semanal' | 'mensal'
@@ -129,13 +129,6 @@ function dateFromIso(iso: string): Date
 {
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(y, (m || 1) - 1, d || 1, 12, 0, 0)
-}
-
-export function addDaysIso(iso: string, days: number): string
-{
-  const d = dateFromIso(iso)
-  d.setDate(d.getDate() + days)
-  return isoFromDate(d)
 }
 
 export function diffDaysIso(from: string, to: string): number
@@ -908,7 +901,6 @@ export function mergeTaskPromptParse(
 // Tags de metadados na anotação (sem migração de banco)
 // ---------------------------------------------------------------------------
 
-const COST_TAG_RE = /#custo:(\d+(?:\.\d{1,2})?):([^\s:]+)(?::(fx\d+|cd[^\s]+))?/i
 const ENERGY_TAG_RE = /#energia:(baixa|media|alta)/i
 const RIGID_TAG_RE = /#prazo:firme/i
 // com: etapa planejada com outra pessoa (taskWaits.ts)
@@ -930,19 +922,6 @@ export function stripTaskSidecarTags(notas: string): string
 export function extractTaskSidecarTags(notas: string): string[]
 {
   return (notas || '').match(TASK_SIDECAR_TAGS_RE) ?? []
-}
-
-export function parseTaskCost(notas: string): TaskCostMeta | null
-{
-  const m = COST_TAG_RE.exec(notas || '')
-  if (!m) return null
-  const ref = m[3] || ''
-  return {
-    valor: Number(m[1]),
-    categoria: decodeURIComponent(m[2]),
-    fixaId: ref.startsWith('fx') ? Number(ref.slice(2)) : null,
-    cardId: ref.startsWith('cd') ? decodeURIComponent(ref.slice(2)) : null,
-  }
 }
 
 export function parseTaskEnergy(notas: string): TaskEnergy | null

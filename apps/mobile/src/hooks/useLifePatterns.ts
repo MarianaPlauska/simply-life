@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { findLifePatterns, lifePatternDays, type DaySeries, type LifePattern, type LifeSeries } from '@simply-life/shared'
+import { localTodayIso, findLifePatterns, lifePatternDays, type DaySeries, type LifePattern, type LifeSeries } from '@simply-life/shared'
 import { useAuthStore } from '../store/authStore'
 import { useDataStore } from '../store/dataStore'
 import { fetchHabitHistory } from '../lib/sync/habitHistorico'
@@ -10,7 +10,7 @@ function isoDaysAgo(n: number): string
 {
   const d = new Date()
   d.setDate(d.getDate() - n)
-  return d.toISOString().slice(0, 10)
+  return localTodayIso(d)
 }
 
 function toSeries(rows: { data: string; valor: number }[]): DaySeries

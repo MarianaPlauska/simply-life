@@ -18,13 +18,13 @@ export function TimeTriadCard({ triad }: Props)
   const segments = [
     { color: accents.data, value: triad.done, label: 'Concluído' },
     { color: accents.data2, value: triad.onTime, label: 'No prazo' },
-    { color: colors.danger, value: triad.late, label: 'Atrasado' },
+    { color: colors.inkFaint, value: triad.late, label: 'Passou da data' },
   ].filter((s) => s.value > 0)
 
   const legend = [
     { color: accents.data, label: 'Concluído', value: triad.done, pct: pct(triad.done) },
     { color: accents.data2, label: 'No prazo', value: triad.onTime, pct: pct(triad.onTime) },
-    { color: colors.danger, label: 'Atrasado', value: triad.late, pct: pct(triad.late) },
+    { color: colors.inkFaint, label: 'Passou da data', value: triad.late, pct: pct(triad.late) },
   ]
 
   return (

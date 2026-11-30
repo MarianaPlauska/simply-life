@@ -32,18 +32,17 @@ export function useSidebarTree(): Partial<Record<SectionArea, SidebarChild[]>>
   const tasksOn = modules.on('tasks')
   return useMemo(() =>
   {
-    const kanbanDefault = tasksOn ? 'lista' : 'rotina'
+    const kanbanDefault = tasksOn ? 'lista' : 'mundo'
     const kanban: SidebarChild[] = ([
       ['lista', 'Lista'],
+      ['mundo', 'Meu Mundo'],
       ['feitas', 'Feitas'],
-      ['rotina', 'Rotina'],
       ['board', 'Prazos'],
-      ['calendario', 'Calendário'],
       ['gantt', 'Gantt'],
       ['pastas', 'Pastas'],
       ['relatorios', 'Relatórios'],
     ] as const)
-      .filter(([id]) => (id === 'rotina' ? modules.on('routine') : tasksOn))
+      .filter(([id]) => (id === 'mundo' ? tasksOn || modules.on('routine') : tasksOn))
       .map(([id, label]) => ({ key: `kanban-${id}`, label, ...one('kanban', id, kanbanDefault) }))
 
     const healthTabs = visibleHealthTabs(modules.on)

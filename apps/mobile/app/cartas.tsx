@@ -1,7 +1,8 @@
 import { View } from 'react-native'
-import { Stack, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { Screen, Text, PrimaryButton } from '../src/ui'
 import { useTheme } from '../src/theme/ThemeProvider'
+import { StackHeader } from '../src/components/layout/StackHeader'
 import { usePlayStore } from '../src/store/playStore'
 import { useHomePlay } from '../src/hooks/useHomePlay'
 
@@ -14,11 +15,9 @@ export default function CartasScreen()
   const play = useHomePlay()
 
   return (
-    <Screen scroll>
-      <Stack.Screen options={{ title: 'Cartas', headerShown: true }} />
-      <View style={{ padding: space.lg, gap: space.md, paddingBottom: 48 }}>
-        <Text variant="hero">Suas cartas</Text>
-        <Text variant="caption" muted>Cada carta revelada fica aqui. O dia em branco não apaga nenhuma.</Text>
+    <Screen scroll tabBarInset={false}>
+      <StackHeader title="Suas cartas" subtitle="Cada carta revelada fica aqui. O dia em branco não apaga nenhuma." />
+      <View style={{ gap: space.md, paddingBottom: 48 }}>
         {!play.revealed ? (
           <PrimaryButton
             label="Revelar a de hoje"

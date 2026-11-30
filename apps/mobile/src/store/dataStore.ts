@@ -47,7 +47,8 @@ import {
   type DumpKind,
 } from '@simply-life/shared'
 import { fetchHumorMes, limparNotaHumor, registrarHumor } from '../lib/sync/humor'
-import { createTarefa, fetchTarefas, insertSubtarefa, archiveTarefa, patchTarefa, persistTaskStatus, toggleSubtarefa, updateTarefaDue, updateTarefaStatus } from '../lib/sync/tasks'
+import { createTarefa, fetchTarefas, insertSubtarefa, archiveTarefa, patchTarefa, persistTaskStatus, pushTarefaState, toggleSubtarefa, updateTarefaDue } from '../lib/sync/tasks'
+import { dropPending, enqueue, isPending, registerSyncExecutor, renamePending, syncOrQueue } from '../lib/offlineQueue'
 import {
   addDespesa,
   deleteDespesa,
@@ -666,9 +667,15 @@ export const useDataStore = create<DataState>((set, get) => ({
 
       // metas vêm do banco (antes: sempre [] e o que a pessoa criou sumia)
       const goals = await fetchFinanceGoals().catch(() => get().financeGoals)
+      // o que ainda está na fila offline vale mais que a cópia do servidor
+      const pendentes = get().tasks.filter((t) => isPending('task', t.id))
+      const tarefas = [
+        ...pendentes.filter((t) => !tasks.some((r) => r.id === t.id)),
+        ...tasks.map((r) => pendentes.find((t) => t.id === r.id) ?? r),
+      ].filter((t) => !isPending('task-archive', t.id))
       set({
         humor,
-        tasks,
+        tasks: tarefas,
         finance,
         habits,
         waterWeekDays,
@@ -681,7 +688,7 @@ export const useDataStore = create<DataState>((set, get) => ({
         source: 'remote',
         loading: false,
       })
-      await writeOffline({ humor, tasks, habits })
+      await writeOffline({ humor, tasks: tarefas, habits })
       useBodyWeekStore.getState().hydrate()
     }
     catch (e)
@@ -750,13 +757,11 @@ export const useDataStore = create<DataState>((set, get) => ({
     const dataVencimento =
       extra && Object.prototype.hasOwnProperty.call(extra, 'dataVencimento')
         ? extra.dataVencimento ?? null
-        : new Date().toISOString().slice(0, 10)
+        : localTodayIso()
     const status = extra?.status ?? 'todo'
     const checklist = (extra?.checklist ?? []).map((t) => t.trim()).filter(Boolean)
 
-    if (useLocal(isGuest))
-    {
-      const t: MobileTask = {
+    const localTask = (): MobileTask => ({
         id: localId(),
         titulo,
         status,
@@ -772,22 +777,37 @@ export const useDataStore = create<DataState>((set, get) => ({
         anotacao: notas || '',
         prioridade,
         criadoEm: new Date().toISOString(),
-      }
-      set({ tasks: [t, ...get().tasks] })
-      return
-    }
-    const saved = await createTarefa(titulo, notas, {
-      dataVencimento,
-      horaMinutos,
-      estimativaMinutos,
-      prioridade,
-      status,
-    })
-    set({ tasks: [saved, ...get().tasks] })
-    for (const texto of checklist)
+      })
+    const t = localTask()
+    set({ tasks: [t, ...get().tasks] })
+    if (useLocal(isGuest)) return
+    // A tela não espera a rede. Se o servidor demorar, a tarefa já está no aparelho.
+    void (async () =>
     {
-      await get().addChecklistItem(saved.id, texto, isGuest)
-    }
+      try
+      {
+        const saved = await Promise.race([
+          createTarefa(titulo, notas, {
+            dataVencimento,
+            horaMinutos,
+            estimativaMinutos,
+            prioridade,
+            status,
+          }),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000)),
+        ])
+        if (!get().tasks.some((x) => x.id === t.id)) return
+        set({ tasks: get().tasks.map((x) => (x.id === t.id ? { ...saved, checklist: x.checklist } : x)) })
+        for (const texto of checklist)
+        {
+          await get().addChecklistItem(saved.id, texto, isGuest)
+        }
+      }
+      catch
+      {
+        await enqueue('task', t.id)
+      }
+    })()
   },
 
   addExpenseFromText: async (text, isGuest, opts) =>
@@ -808,7 +828,7 @@ export const useDataStore = create<DataState>((set, get) => ({
         titulo: parsed.titulo,
         valor: parsed.valor,
         categoria: opts?.categoria ?? 'outros',
-        data: opts?.data || new Date().toISOString().slice(0, 10),
+        data: opts?.data || localTodayIso(),
         tipo,
         cardId,
         formaPagamento,
@@ -1025,12 +1045,8 @@ export const useDataStore = create<DataState>((set, get) => ({
     }
 
     if (useLocal(isGuest) || taskId.startsWith('local-')) return
-    await updateTarefaStatus(taskId, done)
     const next = get().tasks.find((t) => t.id === taskId)
-    if (next)
-    {
-      await patchTarefa(taskId, { notas_locais: next.anotacao || null })
-    }
+    if (next) await syncOrQueue('task', taskId, () => pushTarefaState(next))
   },
 
   setTaskStatus: async (taskId, status, isGuest) =>
@@ -1056,7 +1072,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       rewardTaskDone(current.titulo)
     }
     if (useLocal(isGuest) || taskId.startsWith('local-')) return
-    await persistTaskStatus(taskId, status)
+    await syncOrQueue('task', taskId, () => persistTaskStatus(taskId, status))
   },
 
   addWaterCup: async (isGuest) =>
@@ -1506,7 +1522,7 @@ export const useDataStore = create<DataState>((set, get) => ({
   {
     const fixa = get().contasFixas.find((f) => f.id === fixaId)
     if (!fixa) return { ok: false, error: 'Conta fixa não encontrada' }
-    const today = new Date().toISOString().slice(0, 10)
+    const today = localTodayIso()
     const key = monthPaidKey('fixa', fixa.id, today)
     if (useDuePaidStore.getState().isPaid(key)) return { ok: true }
     const categoria = (fixa.categoria as FinanceCategory) || 'habitacao'
@@ -1665,7 +1681,7 @@ export const useDataStore = create<DataState>((set, get) => ({
     const card = get().financeCards.find((c) => c.id === cardId)
     const label = titulo.trim() || 'Compra'
     const tagged = card ? `[${card.nome}] ${label}` : label
-    const data = opts?.data || new Date().toISOString().slice(0, 10)
+    const data = opts?.data || localTodayIso()
     const categoria = opts?.categoria ?? 'compras'
     const somarFatura = opts?.somarFatura !== false
     if (somarFatura)
@@ -1780,24 +1796,7 @@ export const useDataStore = create<DataState>((set, get) => ({
     }
     if (useLocal(isGuest) || taskId.startsWith('local-')) return
 
-    let due = next.dataVencimento
-    if (due && next.horaMinutos != null)
-    {
-      const h = Math.floor(next.horaMinutos / 60)
-      const m = next.horaMinutos % 60
-      due = `${due}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`
-    }
-    await patchTarefa(taskId, {
-      titulo: next.titulo,
-      notas_locais: next.anotacao || null,
-      prioridade: next.prioridade,
-      estimativa_minutos: next.estimativaMinutos,
-      data_vencimento: due,
-    })
-    if (next.status !== current.status)
-    {
-      await persistTaskStatus(taskId, next.status)
-    }
+    await syncOrQueue('task', taskId, () => pushTarefaState(next, next.status !== current.status))
   },
 
   removeTask: async (taskId, isGuest) =>
@@ -1808,10 +1807,12 @@ export const useDataStore = create<DataState>((set, get) => ({
     if (current.status === 'done') return
     set({ tasks: get().tasks.filter((t) => t.id !== taskId) })
     void cancelTaskReminder(taskId).catch(() => undefined)
-    if (useLocal(isGuest) || taskId.startsWith('local-')) return
+    if (useLocal(isGuest)) return
+    // criada offline e apagada antes de subir: nada a enviar
+    if (taskId.startsWith('local-')) return void dropPending('task', taskId)
     try
     {
-      await archiveTarefa(taskId)
+      await syncOrQueue('task-archive', taskId, () => archiveTarefa(taskId))
     }
     catch
     {
@@ -1969,3 +1970,25 @@ useDataStore.subscribe((state, prev) =>
     void writeOffline(useDataStore.getState())
   }, 400)
 })
+
+// fila offline: como reenviar tarefas quando a rede volta
+registerSyncExecutor('task', async (id) =>
+{
+  const t = useDataStore.getState().tasks.find((x) => x.id === id)
+  if (!t) return
+  if (!id.startsWith('local-')) return pushTarefaState(t)
+  const saved = await createTarefa(t.titulo, t.anotacao, {
+    dataVencimento: t.dataVencimento,
+    horaMinutos: t.horaMinutos,
+    estimativaMinutos: t.estimativaMinutos,
+    prioridade: t.prioridade,
+    status: t.status,
+  })
+  const checklist: MobileTask['checklist'] = []
+  for (const c of t.checklist) checklist.push(await insertSubtarefa(saved.id, c.texto))
+  renamePending(id, saved.id)
+  useDataStore.setState((s) => ({
+    tasks: s.tasks.map((x) => (x.id === id ? { ...x, id: saved.id, checklist: checklist.length ? checklist : x.checklist } : x)),
+  }))
+})
+registerSyncExecutor('task-archive', archiveTarefa)

@@ -50,20 +50,6 @@ export const FOLDER_SERIES_LABELS: Readonly<Record<ChartSeries, string>> = {
 }
 
 /**
- * Paleta antiga (hex fixo, com coral e vermelho). Só para leitura de dados
- * antigos; não use em cores novas.
- */
-export const LEGACY_FOLDER_PALETTE = [
-  '#E8734A',
-  '#7BC9A0',
-  '#D4B896',
-  '#9AA8B5',
-  '#C4784A',
-  '#C44B4B',
-  '#5B8DEF',
-] as const
-
-/**
  * Hex antigo para chave. Coral (ação) e vermelho (parece erro) saem da
  * identidade de pasta: coral e ferrugem viram `clay`, vermelho vira `plum`.
  */

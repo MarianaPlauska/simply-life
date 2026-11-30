@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { CalendarEvent } from '@simply-life/shared'
-import { useCalendarStore } from '../../store/calendarStore'
-import { useMeuMundoStore } from '../../store/meuMundoStore'
+import { useCalendarStore } from '../store/calendarStore'
+import { useMeuMundoStore } from '../store/meuMundoStore'
 
 /** Compromissos de fora (Google, .ics e agenda do celular), para mostrar e checar conflito. */
 export function useMundoEvents(): CalendarEvent[]

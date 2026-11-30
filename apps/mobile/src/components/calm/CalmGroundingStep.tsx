@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { View } from 'react-native'
 import { GROUNDING_STEPS } from '@simply-life/shared'
 import { Card, Field, Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'

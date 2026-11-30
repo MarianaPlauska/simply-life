@@ -9,8 +9,7 @@ import type { FocusSessionLog } from './timeLearning'
 import type { CompletionEntry, PlanRecord } from './planInsights'
 import type { HumorRegistro } from './mood'
 import { isDemoHumorRow } from './mood'
-import { localTodayIso } from './dates'
-import { addDaysIso } from './taskPrompt'
+import { localTodayIso, addDaysIso } from './dates'
 
 /** Tarefa sem estimativa conta como meia hora: melhor avisar cedo do que tarde. */
 export const DEFAULT_TASK_MINUTES = 30

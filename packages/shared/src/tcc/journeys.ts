@@ -42,8 +42,3 @@ export function tccJourneyById(id: TccJourneyId): TccJourney | undefined
 {
   return TCC_JOURNEYS.find((j) => j.id === id)
 }
-
-export function tccJourneyRoute(id: TccJourneyId): string
-{
-  return tccJourneyById(id)?.route ?? '/(tabs)/saude?section=apoio'
-}

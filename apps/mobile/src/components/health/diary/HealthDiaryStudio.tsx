@@ -173,7 +173,7 @@ export function HealthDiaryStudio(props: Props)
         onChangeText={onNotaChange}
         placeholder="Uma frase já vira histórico"
         multiline
-        tone="widget"
+        tone="default"
       />
       {/* Botão só quando há texto: sem instrução fixa desabilitada na tela */}
       {nota.trim() ? (
@@ -330,7 +330,7 @@ export function HealthDiaryStudio(props: Props)
             onChangeText={onNotaChange}
             placeholder="Uma frase já vira histórico"
             multiline
-            tone="widget"
+            tone="default"
           />
           {nota.trim() ? (
             <PrimaryButton

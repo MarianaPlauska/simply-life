@@ -1,5 +1,7 @@
 import { freeSlots, type CalendarEvent } from './icsCalendar'
 import type { MobileTask } from './tasks'
+import type { RoutineHabit } from './routines'
+import { addDaysIso, horaCurtaPt } from './dates'
 
 export type BlocoTipo = 'fixo' | 'flexivel'
 export type BlocoRepete = 'nao' | 'diario' | 'semanal'
@@ -58,16 +60,6 @@ function isoToUtc(iso: string): number
   return Date.UTC(y, m - 1, d)
 }
 
-function utcToIso(ms: number): string
-{
-  return new Date(ms).toISOString().slice(0, 10)
-}
-
-export function addDaysToIso(iso: string, days: number): string
-{
-  return utcToIso(isoToUtc(iso) + days * DAY_MS)
-}
-
 function dowOfIso(iso: string): number
 {
   return new Date(isoToUtc(iso)).getUTCDay()
@@ -77,7 +69,7 @@ function dowOfIso(iso: string): number
 export function mondayOfIso(iso: string): string
 {
   const dow = dowOfIso(iso)
-  return addDaysToIso(iso, dow === 0 ? -6 : 1 - dow)
+  return addDaysIso(iso, dow === 0 ? -6 : 1 - dow)
 }
 
 export function blocoOccursOn(b: Bloco, dia: string): boolean
@@ -97,7 +89,7 @@ export function expandBlocos(blocos: Bloco[], marcas: BlocoMarca[], from: string
 {
   const byKey = new Map(marcas.map((m) => [`${m.blocoId}|${m.dia}`, m]))
   const out: BlocoOcorrencia[] = []
-  for (let dia = from; dia <= to; dia = addDaysToIso(dia, 1))
+  for (let dia = from; dia <= to; dia = addDaysIso(dia, 1))
   {
     for (const bloco of blocos)
     {
@@ -144,7 +136,7 @@ export function blocoConflicts(
 {
   if (draft.horaMinutos == null) return []
   const out: BlocoConflito[] = []
-  const to = addDaysToIso(from, days - 1)
+  const to = addDaysIso(from, days - 1)
   for (const own of expandBlocos([draft], [], from, to))
   {
     const s = own.inicio!
@@ -372,12 +364,21 @@ function semanasEntre(a: string, b: string): number
 }
 
 /** Tarefa com data e hora entra na conta como se fosse um bloco solto. */
-function tarefaComoBloco(t: MobileTask): Bloco
+export const TAREFA_PREFIX = 'tarefa:'
+
+/** Id da tarefa quando a ocorrência vem de uma tarefa; null para blocos. */
+export function tarefaIdDe(o: { bloco: Pick<Bloco, 'id'> }): string | null
+{
+  return o.bloco.id.startsWith(TAREFA_PREFIX) ? o.bloco.id.slice(TAREFA_PREFIX.length) : null
+}
+
+/** Tarefa com data vista como bloco do Meu Mundo. Sem hora, é flexível: o "Ajeitar" pode encaixar. */
+export function tarefaComoBloco(t: MobileTask): Bloco
 {
   return {
-    id: `tarefa:${t.id}`,
+    id: `${TAREFA_PREFIX}${t.id}`,
     titulo: t.titulo,
-    tipo: 'fixo',
+    tipo: t.horaMinutos == null ? 'flexivel' : 'fixo',
     dataInicio: (t.dataVencimento ?? '').slice(0, 10),
     horaMinutos: t.horaMinutos,
     duracaoMinutos: t.estimativaMinutos > 0 ? t.estimativaMinutos : 30,
@@ -392,6 +393,32 @@ function tarefaComoBloco(t: MobileTask): Bloco
   }
 }
 
+/** Tarefas com data entre `from` e `to` como ocorrências (feita = "feito"), para a agenda única. */
+export function tarefasComoOcorrencias(tarefas: MobileTask[], from: string, to: string): BlocoOcorrencia[]
+{
+  return tarefas
+    .filter((t) => t.dataVencimento && t.dataVencimento.slice(0, 10) >= from && t.dataVencimento.slice(0, 10) <= to)
+    .map((t) =>
+    {
+      const bloco = tarefaComoBloco(t)
+      const inicio = t.horaMinutos
+      return {
+        bloco,
+        dia: bloco.dataInicio,
+        inicio,
+        fim: inicio == null ? null : Math.min(24 * 60, inicio + bloco.duracaoMinutos),
+        status: t.status === 'done' ? 'feito' as const : null,
+      }
+    })
+}
+
+/** Blocos e tarefas com data juntos, em ordem de dia e hora. */
+export function agendaDoPeriodo(blocos: Bloco[], marcas: BlocoMarca[], tarefas: MobileTask[], from: string, to: string): BlocoOcorrencia[]
+{
+  return [...expandBlocos(blocos, marcas, from, to), ...tarefasComoOcorrencias(tarefas, from, to)]
+    .sort((a, b) => (a.dia === b.dia ? (a.inicio ?? -1) - (b.inicio ?? -1) : a.dia < b.dia ? -1 : 1))
+}
+
 /**
  * Blocos soltos (e tarefas com hora) com o mesmo nome, no mesmo dia da semana e perto do
  * mesmo horário viram sugestão de rotina: 3 vezes em 6 semanas (toda semana) ou
@@ -404,8 +431,8 @@ export function sugerirRotinas(
   tarefas: MobileTask[] = [],
 ): RotinaSugestao[]
 {
-  const desde = addDaysToIso(hoje, -ROTINA_JANELA_QUINZENAL)
-  const recente = addDaysToIso(hoje, -ROTINA_JANELA)
+  const desde = addDaysIso(hoje, -ROTINA_JANELA_QUINZENAL)
+  const recente = addDaysIso(hoje, -ROTINA_JANELA)
   const soltos = blocos.filter((b) => b.repete === 'nao' && b.horaMinutos != null)
   const deTarefas = tarefas.filter((t) => t.dataVencimento && t.horaMinutos != null).map(tarefaComoBloco)
   const passados = [...soltos, ...deTarefas].filter((b) => b.dataInicio >= desde && b.dataInicio <= hoje)
@@ -438,7 +465,7 @@ export function sugerirRotinas(
       if (datas.length < ROTINA_MIN) continue
       const gaps = datas.slice(1).map((d, i) => semanasEntre(datas[i], d))
       let intervalo = 0
-      if (gaps.every((g) => g === 2 || g === 4) && datas[datas.length - 1] >= addDaysToIso(hoje, -28)) intervalo = 2
+      if (gaps.every((g) => g === 2 || g === 4) && datas[datas.length - 1] >= addDaysIso(hoje, -28)) intervalo = 2
       else if (datas.filter((d) => d >= recente).length >= ROTINA_MIN) intervalo = 1
       if (!intervalo) continue
       const jaRepete = blocos.some((b) =>
@@ -495,17 +522,28 @@ function listaPt(itens: string[]): string
   return itens.length < 2 ? itens.join('') : `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`
 }
 
-function horaPt(min: number): string
+/** "todo dia às 8h", "toda seg, qua e sex às 7h", "a cada 2 semanas, na terça às 19h". */
+export function blocoRepeteTexto(b: Pick<Bloco, 'repete' | 'diasSemana' | 'intervaloSemanas' | 'horaMinutos'>): string
 {
-  const h = Math.floor(min / 60)
-  const m = min % 60
-  return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`
+  const hora = b.horaMinutos == null ? '' : ` às ${horaCurtaPt(b.horaMinutos)}`
+  if (b.repete === 'nao') return ''
+  if (b.repete === 'diario') return `todo dia${hora}`
+  const dias = [...b.diasSemana].sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7))
+  if (b.intervaloSemanas > 1)
+  {
+    const quando = dias.length === 1
+      ? `${dias[0] === 0 || dias[0] === 6 ? 'no' : 'na'} ${DIA_LONGO[dias[0]]}`
+      : listaPt(dias.map((d) => DIA_CURTO[d]))
+    return `a cada ${b.intervaloSemanas} semanas, ${quando}${hora}`
+  }
+  if (dias.length === 1) return `${dias[0] === 0 || dias[0] === 6 ? 'todo' : 'toda'} ${DIA_LONGO[dias[0]]}${hora}`
+  return `toda ${listaPt(dias.map((d) => DIA_CURTO[d]))}${hora}`
 }
 
 /** "Você colocou Academia às 7h nas últimas 3 segundas. Quer que isso se repita?" + texto do botão. */
 export function rotinaSugestaoTexto(s: RotinaSugestao): { frase: string; botao: string }
 {
-  const hora = horaPt(s.horaMinutos)
+  const hora = horaCurtaPt(s.horaMinutos)
   const masc = (d: number) => d === 0 || d === 6
   if (s.intervaloSemanas === 2)
   {
@@ -535,9 +573,9 @@ export function rotinaSugestaoTexto(s: RotinaSugestao): { frase: string; botao: 
 /** Bloco que repete, criado a partir da sugestão; começa amanhã para não duplicar o de hoje. */
 export function rotinaDaSugestao(s: RotinaSugestao, id: string, hoje: string): Bloco
 {
-  let inicio = addDaysToIso(hoje, 1)
+  let inicio = addDaysIso(hoje, 1)
   // a cada 15 dias: começa numa semana com o mesmo passo da última vez
-  if (s.intervaloSemanas === 2 && semanasEntre(s.ultimo, inicio) % 2 !== 0) inicio = addDaysToIso(mondayOfIso(inicio), 7)
+  if (s.intervaloSemanas === 2 && semanasEntre(s.ultimo, inicio) % 2 !== 0) inicio = addDaysIso(mondayOfIso(inicio), 7)
   return {
     ...s.modelo,
     id,
@@ -548,4 +586,41 @@ export function rotinaDaSugestao(s: RotinaSugestao, id: string, hoje: string): B
     intervaloSemanas: s.intervaloSemanas,
     repeteAte: null,
   }
+}
+
+/** Dias da semana espalhados para um hábito "N vezes por semana". */
+const DIAS_POR_META: Record<number, number[]> = {
+  1: [1],
+  2: [2, 4],
+  3: [1, 3, 5],
+  4: [1, 2, 4, 5],
+  5: [1, 2, 3, 4, 5],
+  6: [1, 2, 3, 4, 5, 6],
+}
+
+/** Hábitos da Rotina antiga viram blocos flexíveis que se repetem (sem hora; dá para pôr depois). */
+export function habitosComoBlocos(habitos: RoutineHabit[], hoje: string, newId: () => string): Bloco[]
+{
+  return habitos
+    .filter((h) => !h.isGroup && h.title.trim())
+    .map((h) =>
+    {
+      const diario = h.cadence === 'daily' || h.weeklyTarget >= 7
+      return {
+        id: newId(),
+        titulo: h.title.trim(),
+        tipo: 'flexivel',
+        dataInicio: hoje,
+        horaMinutos: null,
+        duracaoMinutos: 30,
+        repete: diario ? 'diario' : 'semanal',
+        diasSemana: diario ? [] : DIAS_POR_META[Math.max(1, h.weeklyTarget)] ?? [1],
+        intervaloSemanas: 1,
+        repeteAte: null,
+        avisoMinutos: null,
+        avisoFim: false,
+        cor: null,
+        categoria: 'rotina',
+      } satisfies Bloco
+    })
 }

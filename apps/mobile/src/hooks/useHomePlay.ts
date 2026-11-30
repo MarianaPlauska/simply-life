@@ -99,8 +99,14 @@ export function useHomePlay()
       daysWithoutDelivery: pause.days,
       deliverySaved: pause.saved,
       yearAgoNote: memory?.nota ?? null,
+      invite: todayInvite({
+        moodLogged: humor.some((h) => (h.data || '').slice(0, 10) === today),
+        cups: cupsToday,
+        hasWater: Boolean(agua),
+        nextTask: tasks.find((t) => t.status !== 'done' && (t.dataVencimento || '').slice(0, 10) === today)?.titulo ?? null,
+      }),
     })
-  }, [today, patterns, elo.recorde, bestTasks, water.best, finance, humor])
+  }, [today, patterns, elo.recorde, bestTasks, water.best, finance, humor, cupsToday, agua, tasks])
 
   const morning = tasks.some((t) =>
   {
@@ -170,6 +176,20 @@ export function useHomePlay()
     loggedToday: progress.moodLogged || cupsToday > 0 || tasksToday > 0,
     loading,
   }
+}
+
+function todayInvite(input: {
+  moodLogged: boolean
+  cups: number
+  hasWater: boolean
+  nextTask: string | null
+}): string | null
+{
+  if (!input.moodLogged) return 'O humor de hoje ainda está em branco. Um toque já abre o dia.'
+  if (input.hasWater && input.cups <= 0) return 'A água de hoje ainda não começou. Um copo já conta.'
+  const task = input.nextTask?.trim()
+  if (task) return `Se couber um passo: ${task}.`
+  return null
 }
 
 function bestMoodLine(humor: { data?: string; humor: number }[]): string | null

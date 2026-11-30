@@ -1,4 +1,4 @@
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 import { COMPONENT_SPEC } from '@simply-life/ui-tokens'
 import { Text } from './Text'
 import { PressableScale } from './PressableScale'
@@ -11,7 +11,7 @@ export type PillTab<T extends string> = {
   count?: number
 }
 
-/** Abas em cápsula — uma linha, rolagem horizontal. */
+/** Trilha única: Dump, Tarefa, Gasto e Nota no mesmo controle. */
 export function PillTabs<T extends string>({
   tabs,
   value,
@@ -26,22 +26,14 @@ export function PillTabs<T extends string>({
   const spec = COMPONENT_SPEC.PillTabs
 
   return (
-    <ScrollView
-      horizontal
-      nestedScrollEnabled
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{
+    <View
+      style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: spec.gap,
-        paddingVertical: 4,
-        minHeight: spec.height + 8,
-      }}
-      style={{
-        alignSelf: 'stretch',
+        gap: 2,
+        padding: 3,
         borderRadius: radius.pill,
-        backgroundColor: 'transparent',
-        maxHeight: spec.height + 8,
+        backgroundColor: colors.fill,
       }}
     >
       {tabs.map((tab) =>
@@ -60,13 +52,13 @@ export function PillTabs<T extends string>({
               onChange(tab.id)
             }}
             style={{
+              flex: 1,
               minHeight: spec.height,
-              paddingHorizontal: 16,
+              paddingHorizontal: 8,
               borderRadius: radius.pill,
               alignItems: 'center',
               justifyContent: 'center',
-              flexShrink: 0,
-              backgroundColor: active ? colors.fill : 'transparent',
+              backgroundColor: active ? colors.elevated : 'transparent',
             }}
           >
             <Text
@@ -78,6 +70,6 @@ export function PillTabs<T extends string>({
           </PressableScale>
         )
       })}
-    </ScrollView>
+    </View>
   )
 }

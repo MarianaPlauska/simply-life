@@ -37,7 +37,7 @@ export function StackHeader({
           <Icon name="chevron-back" size={22} color={colors.ink} />
         </Pressable>
         <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
-          <Text variant="title" numberOfLines={1}>
+          <Text variant="hero" numberOfLines={2}>
             {title}
           </Text>
           {subtitle ? (

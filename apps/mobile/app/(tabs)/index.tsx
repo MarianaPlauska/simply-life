@@ -3,6 +3,7 @@ import { View, Pressable, ScrollView } from 'react-native'
 import { Modal } from '../../src/ui/Modal'
 import { useRouter } from 'expo-router'
 import {
+  localTodayIso,
   partitionTodayTimeline,
   formatBRL,
   monthExpenseTotal,
@@ -18,12 +19,10 @@ import {
   Card,
   PrimaryButton,
   ListRow,
-  SectionHeader,
   GroupedList,
   GroupedRow,
   RowGlyph,
 } from '../../src/ui'
-import { Panel } from '../../src/ui/Panel'
 import { useTheme } from '../../src/theme/ThemeProvider'
 import { useAuthStore } from '../../src/store/authStore'
 import { useDataStore } from '../../src/store/dataStore'
@@ -33,7 +32,6 @@ import { MoreMenuExit } from '../../src/components/dashboard/MoreMenuExit'
 import { HomeMetricShortcuts } from '../../src/components/dashboard/HomeMetricShortcuts'
 import { HomeNowCard } from '../../src/components/dashboard/HomeNowCard'
 import { HomeDayList } from '../../src/components/dashboard/HomeDayList'
-import { HomeLifeGoals } from '../../src/components/dashboard/HomeLifeGoals'
 import { LifePatternCard } from '../../src/components/dashboard/LifePatternCard'
 import { useLifePatterns } from '../../src/hooks/useLifePatterns'
 import { HomeKpiSquares } from '../../src/components/dashboard/HomeKpiSquares'
@@ -77,6 +75,13 @@ function greetingForHour(h: number): string
   return 'Boa noite'
 }
 
+function compactDate(date: Date): string
+{
+  const days = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+  const months = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+  return `${days[date.getDay()]}, ${date.getDate()} ${months[date.getMonth()]}`
+}
+
 export default function DashboardScreen()
 {
   const { colors, space, mode, setMode } = useTheme()
@@ -98,7 +103,7 @@ export default function DashboardScreen()
   const hydratePrefs = usePrefsStore((s) => s.hydrate)
 
   const today = useMemo(() => partitionTodayTimeline(tasks), [tasks])
-  const todayIso = new Date().toISOString().slice(0, 10)
+  const todayIso = localTodayIso()
   const openTasks = useMemo(() => tasks.filter((t) => t.status !== 'done'), [tasks])
   const doneToday = useMemo(
     () =>
@@ -214,11 +219,7 @@ export default function DashboardScreen()
     email,
   })
   const greet = greetingForHour(new Date().getHours())
-  const dateLabel = new Date().toLocaleDateString('pt-BR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  })
+  const dateLabel = compactDate(new Date())
   const needsPersonalize =
     prefsLoaded && !prefs.home_metrics_configured_at && !inviteDismissed
 
@@ -310,38 +311,21 @@ export default function DashboardScreen()
             ) : null}
 
             {/* O mapa e os resumos saíram da frente. Continuam a um toque. */}
-            <View style={{ gap: 8 }}>
-              <Text variant="caption" muted style={{ marginLeft: 4 }}>
-                Quando quiser entender
-              </Text>
-              <GroupedList>
-                <GroupedRow
-                  leading={<RowGlyph color="transparent"><AxelSun size={30} mood="calm" /></RowGlyph>}
-                  title="Seu AXEL"
-                  subtitle="Como o app funciona, o jogo e os ícones"
-                  onPress={() => router.push('/seu-axel')}
-                />
-                <GroupedRow
-                  leading={<RowGlyph name="layers" color={colors.brandDeep} />}
-                  title="Mais do dia"
-                  subtitle="Plano, mapas e os resumos"
-                  onPress={() => router.push('/mais-do-dia')}
-                />
-              </GroupedList>
-            </View>
+            <GroupedList>
+              <GroupedRow
+                leading={<RowGlyph color="transparent"><AxelSun size={30} mood="calm" /></RowGlyph>}
+                title="Seu AXEL"
+                onPress={() => router.push('/seu-axel')}
+              />
+              <GroupedRow
+                leading={<RowGlyph name="layers" color={colors.heroMuted} />}
+                title="Mais do dia"
+                onPress={() => router.push('/mais-do-dia')}
+              />
+            </GroupedList>
           </>
         )}
 
-        {prefsLoaded && !prefs.home_metrics_configured_at ? (
-          <Pressable
-            onPress={() => router.push('/personalizar-inicio')}
-            style={{ paddingVertical: 4 }}
-          >
-            <Text variant="caption" muted>
-              Quando quiser, personalize seu Início.
-            </Text>
-          </Pressable>
-        ) : null}
 
         {isDesktop ? (
         <View
@@ -523,7 +507,8 @@ export default function DashboardScreen()
                   { label: 'Personalizar Início', subtitle: 'Atalhos da Home', href: '/personalizar-inicio' },
                   { label: 'Preferências', subtitle: 'O que eu uso, metas e alertas', href: '/preferencias' },
                   { label: 'Relatórios', subtitle: 'Resumos semanais', href: '/relatorios' },
-                  { label: 'Calendário', subtitle: 'Agenda visual', href: '/calendario' },
+                  { label: 'Meu Mundo', subtitle: 'Sua agenda: semana e dia', href: '/calendario' },
+                  { label: 'Sua semana', subtitle: 'Como foi e o que vem', href: '/semana' },
                   { label: 'Anotações', subtitle: 'Notas rápidas', href: '/anotacoes' },
                   { label: 'Elo', subtitle: 'Dias seguidos. O placar de pontos fica no Perfil.', href: '/ofensiva' },
                   { label: 'Relatório', subtitle: 'Tudo de um período, em PDF', href: '/relatorio' },

@@ -6,7 +6,7 @@ import type { FinanceTx } from './finance'
 import { FINANCE_CATEGORY_LABELS, formatBRL } from './finance'
 import { moodLabel, type HumorRegistro } from './mood'
 import { foodKcalOfDay, FOOD_MEAL_LABELS, type FoodMealType } from './foodLog'
-import { addDaysIso } from './taskPrompt'
+import { addDaysIso } from './dates'
 
 export type PeriodReportInput = {
   from: string

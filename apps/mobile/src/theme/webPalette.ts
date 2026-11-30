@@ -20,5 +20,5 @@ export function withWebPalette(base: ColorTokens, mode: ThemeMode): ColorTokens
  */
 export function webBandColor(mode: ThemeMode): string
 {
-  return mode === 'dark' ? '#2F565A' : '#33585B'
+  return mode === 'dark' ? '#1B2A2C' : '#33585B'
 }

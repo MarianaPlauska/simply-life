@@ -5,10 +5,22 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "paths": {
-      "@/*": ["./src/*"],
-      "@simply-life/ui-tokens": ["../../packages/ui-tokens/src/index.ts"],
-      "@simply-life/shared": ["../../packages/shared/src/index.ts"]
-    }
+      "@/*": [
+        "./src/*"
+      ],
+      "@simply-life/ui-tokens": [
+        "../../packages/ui-tokens/src/index.ts"
+      ],
+      "@simply-life/shared": [
+        "../../packages/shared/src/index.ts"
+      ]
+    },
+    "noUnusedLocals": true
   },
-  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts"
+  ]
 }

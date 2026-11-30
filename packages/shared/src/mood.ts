@@ -1,4 +1,4 @@
-import { MOOD_COLORS, MOOD_LABELS, MOOD_EMOJI } from '@simply-life/ui-tokens'
+import { MOOD_COLORS, MOOD_LABELS } from '@simply-life/ui-tokens'
 import { localTodayIso } from './dates'
 
 export interface HumorRegistro
@@ -69,11 +69,6 @@ export function moodLabel(value: number): string
 export function moodColor(value: number): string
 {
   return MOOD_COLORS[Math.round(value)] ?? MOOD_COLORS[3]
-}
-
-export function moodEmoji(value: number): string
-{
-  return MOOD_EMOJI[Math.round(value)] ?? '😐'
 }
 
 /** Seed local de demonstração - não conta como check-in real. */

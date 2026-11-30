@@ -65,8 +65,8 @@ export async function refineDumpWithAi(
   const ctx: DumpContext = { ref }
   try
   {
-    const { data: session } = await supabase.auth.getSession()
-    const token = session.session?.access_token
+    const session = await withTimeout(supabase.auth.getSession(), 3000).catch(() => null)
+    const token = session?.data.session?.access_token
     if (!token) return { items: local, via: 'guest' }
 
     const res = await withTimeout(

@@ -1,5 +1,6 @@
-import { addDaysIso, diffDaysIso, weekdayOfIso } from './taskPrompt'
+import { diffDaysIso, weekdayOfIso } from './taskPrompt'
 import { foodKcalOfDay } from './foodLog'
+import { addDaysIso } from './dates'
 
 /**
  * Metas juntos: tipos, textos e regras puras (docs/METAS_JUNTOS.md).
@@ -82,7 +83,6 @@ export type SharedGoalCheer = {
 }
 
 export const SHARED_GOAL_MAX_MEMBERS = 5
-export const SHARED_GOAL_CHEERS_PER_DAY = 3
 /** Tolerância do ritmo: 15 pontos percentuais para cada lado do esperado */
 export const SHARED_GOAL_PACE_TOLERANCE = 0.15
 
@@ -130,13 +130,6 @@ export function sharedGoalValueFromHabit(metrica: SharedGoalMetrica, raw: number
   if (metrica === 'humor') return raw > 0 ? 1 : 0
   return Math.round(raw * 100) / 100
 }
-
-// ── Cuidar do corpo juntos ─────────────────────────────────────────
-// Valores do dia calculados no aparelho de cada pessoa. O banco só recebe
-// o número final (e limita por dia); o grupo continua vendo só faixa ou ritmo.
-
-/** Métricas que vêm das refeições anotadas em Comida */
-export const SHARED_GOAL_FOOD_METRICAS: readonly SharedGoalMetrica[] = ['refeicoes', 'acucar_ok', 'corpo'] as const
 
 type SharedGoalMealLike = {
   data: string
@@ -214,11 +207,6 @@ export const SHARED_GOAL_CHEERS: readonly { key: SharedGoalCheerKey; label: stri
 export function sharedGoalCheerLabel(key: string): string
 {
   return SHARED_GOAL_CHEERS.find((c) => c.key === key)?.label ?? 'Tô contigo'
-}
-
-export function isSharedGoalCheerKey(key: string): key is SharedGoalCheerKey
-{
-  return SHARED_GOAL_CHEERS.some((c) => c.key === key)
 }
 
 export const SHARED_GOAL_FAIXA_LABELS: Record<SharedGoalFaixa, string> = {

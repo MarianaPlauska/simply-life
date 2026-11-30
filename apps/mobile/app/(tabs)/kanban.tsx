@@ -15,7 +15,6 @@ import { useGamificationStore } from '../../src/store/gamificationStore'
 import { ScreenIntro } from '../../src/components/dashboard/ScreenIntro'
 import { TabShell } from '../../src/components/dashboard/TabShell'
 import { DueBucketColumns } from '../../src/components/kanban/DueBucketColumns'
-import { KanbanCalendarPane } from '../../src/components/kanban/KanbanCalendarPane'
 import { KanbanGanttPane } from '../../src/components/kanban/KanbanGanttPane'
 import { KanbanListPane } from '../../src/components/kanban/KanbanListPane'
 import { KanbanDonePane } from '../../src/components/kanban/KanbanDonePane'
@@ -28,7 +27,6 @@ import { KanbanBackdrop } from '../../src/components/kanban/KanbanBackdrop'
 import { KanbanReportsPane } from '../../src/components/kanban/KanbanReportsPane'
 import { KanbanOverviewPane } from '../../src/components/kanban/KanbanOverviewPane'
 import { MeuMundoPane } from '../../src/components/mundo/MeuMundoPane'
-import { KanbanRoutinePane } from '../../src/components/kanban/KanbanRoutinePane'
 import { WeeklyReviewPane } from '../../src/components/kanban/reports/WeeklyReviewPane'
 import { RitmoInsights } from '../../src/components/kanban/reports/RitmoInsights'
 import { WaitingReportPane } from '../../src/components/kanban/reports/WaitingReportPane'
@@ -42,7 +40,7 @@ import { WebBoardActions } from '../../src/components/kanban/web/WebBoardActions
 import { useSectionState, usePublishSectionTabs } from '../../src/store/sectionNavStore'
 import { friendlyError } from '../../src/lib/friendlyError'
 
-type Hub = 'mundo' | 'board' | 'lista' | 'feitas' | 'pastas' | 'rotina' | 'calendario' | 'gantt' | 'relatorios'
+type Hub = 'mundo' | 'board' | 'lista' | 'feitas' | 'pastas' | 'gantt' | 'relatorios'
 type ReportMode = 'semana' | 'esperas' | 'desempenho' | 'overview' | 'timeline' | 'ritmo'
 
 const REPORT_TABS: { id: ReportMode; label: string }[] = [
@@ -62,7 +60,7 @@ export default function KanbanScreen()
   const desk = useWebDesk()
   const modules = useModules()
   const [hub, setHub] = useSectionState<Hub>('kanban', () =>
-    relatorio === 'esperas' ? 'relatorios' : modules.on('tasks') ? 'lista' : 'rotina')
+    relatorio === 'esperas' ? 'relatorios' : modules.on('tasks') ? 'lista' : 'mundo')
   const [report, setReport] = useState<ReportMode>(relatorio === 'esperas' ? 'esperas' : 'semana')
   const [logOpen, setLogOpen] = useState(false)
   const [syncMsg, setSyncMsg] = useState('')
@@ -126,27 +124,25 @@ export default function KanbanScreen()
     ? [...remoteEvents, ...localEvents]
     : [...localBatchEvents, ...localEvents]
 
-  // Rotina só com o módulo Rotina; o resto é do módulo Tarefas
+  // Prazos (kanban) e Gantt são o centro das tarefas; Meu Mundo é a agenda (blocos, rotinas, tarefas com data e agenda do celular)
   const hubTabs = ([
     { id: 'lista', label: 'Lista' },
     { id: 'mundo', label: 'Meu Mundo' },
     { id: 'feitas', label: 'Feitas', count: doneCount },
-    { id: 'rotina', label: 'Rotina' },
     { id: 'board', label: 'Prazos', count: openCount },
-    // calendário é um jeito de ver as tarefas, não um relatório
-    { id: 'calendario', label: 'Calendário' },
     { id: 'gantt', label: 'Gantt' },
     { id: 'pastas', label: 'Pastas' },
     { id: 'relatorios', label: 'Relatórios' },
   ] as { id: Hub; label: string; count?: number }[]).filter((t) =>
-    t.id === 'rotina' ? modules.on('routine') : t.id === 'mundo' ? modules.on('routine') || modules.on('tasks') : modules.on('tasks'))
+    t.id === 'mundo' ? modules.on('routine') || modules.on('tasks') : modules.on('tasks'))
   // computador: as abas principais ficam na barra lateral, como subitens de Tarefas
   usePublishSectionTabs('kanban', hubTabs)
   const hubShown = hubTabs.some((t) => t.id === hub) ? hub : (hubTabs[0]?.id ?? hub)
   useEffect(() =>
   {
-    if (hubShown !== hub) setHub(hubShown)
-  }, [hubShown, hub])
+    // sempre publica: o + central sabe quando o Meu Mundo está aberto
+    setHub(hubShown)
+  }, [hubShown, setHub])
   // aviso do Meu Mundo abre direto na aba
   useEffect(() =>
   {
@@ -262,13 +258,11 @@ export default function KanbanScreen()
           ) : null}
           {hub === 'feitas' ? <KanbanDonePane tasks={tasks} /> : null}
           {hub === 'mundo' ? <MeuMundoPane initialDia={typeof diaParam === 'string' ? diaParam : undefined} /> : null}
-          {hub === 'rotina' ? <KanbanRoutinePane /> : null}
           {hub === 'pastas' ? <KanbanFoldersPane tasks={tasks} /> : null}
           {hub === 'board' ? <DueBucketColumns tasks={tasks} /> : null}
           {hub === 'gantt' ? <KanbanGanttPane tasks={tasks} /> : null}
           {hub === 'relatorios' && report === 'desempenho' ? <KanbanReportsPane tasks={tasks} /> : null}
           {hub === 'relatorios' && report === 'overview' ? <KanbanOverviewPane tasks={tasks} /> : null}
-          {hub === 'calendario' ? <KanbanCalendarPane tasks={tasks} /> : null}
           {hub === 'relatorios' && report === 'timeline' ? <KanbanTimelinePane tasks={tasks} /> : null}
           {hub === 'relatorios' && report === 'semana' ? <WeeklyReviewPane tasks={tasks} /> : null}
           {hub === 'relatorios' && report === 'esperas' ? <WaitingReportPane tasks={tasks} /> : null}

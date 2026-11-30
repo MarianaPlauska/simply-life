@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react'
-import { Platform, useWindowDimensions } from 'react-native'
+import { Appearance, Platform, useWindowDimensions } from 'react-native'
 import {
   colorsFor,
   chartFor,
@@ -62,6 +62,13 @@ export function ThemeProvider({
     if (forceMode) return
     void hydrate()
   }, [hydrate, forceMode])
+
+  // Android/iOS: alertas, seletores de data e teclado seguem o tema do app, não o do celular
+  useEffect(() =>
+  {
+    if (forceMode || Platform.OS === 'web') return
+    Appearance.setColorScheme?.(mode)
+  }, [mode, forceMode])
 
   const value = useMemo<ThemeContextValue>(() =>
   {

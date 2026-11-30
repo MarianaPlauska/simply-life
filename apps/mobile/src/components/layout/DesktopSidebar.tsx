@@ -18,7 +18,6 @@ const NAV = [
   { href: '/(tabs)/kanban', match: 'kanban', label: 'Tarefas', icon: 'list-outline' as const },
   { href: '/(tabs)/saude', match: 'saude', label: 'Saúde', icon: 'heart-outline' as const },
   { href: '/(tabs)/financeiro', match: 'financeiro', label: 'Finanças', icon: 'wallet-outline' as const },
-  { href: '/calendario', match: 'calendario', label: 'Calendário', icon: 'calendar-outline' as const },
 ]
 
 export const DESKTOP_SIDEBAR_WIDTH = 256

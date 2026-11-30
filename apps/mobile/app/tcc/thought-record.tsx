@@ -9,7 +9,7 @@ import {
   type ThoughtRecordDraft,
 } from '@simply-life/shared'
 import { Screen, Text, Card, Field, PrimaryButton } from '../../src/ui'
-import { SettingsHero } from '../../src/components/settings/SettingsHero'
+import { StackHeader } from '../../src/components/layout/StackHeader'
 import { useTheme } from '../../src/theme/ThemeProvider'
 import { useAuthStore } from '../../src/store/authStore'
 import { useNotesStore } from '../../src/store/notesStore'
@@ -103,7 +103,7 @@ export default function ThoughtRecordScreen()
 
   return (
     <Screen scroll tabBarInset={false}>
-      <SettingsHero title="Registro de pensamento" />
+      <StackHeader title="Registro de pensamento" subtitle="Separar o fato do que a cabeça conta" />
       <View style={{ gap: space.lg, maxWidth: 480, alignSelf: 'center', width: '100%' }}>
         <Text variant="caption" muted>
           Passo {step + 1} de {STEP_COUNT}

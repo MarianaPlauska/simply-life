@@ -5,7 +5,7 @@ export default defineConfig({
   timeout: 45_000,
   retries: 0,
   use: {
-    baseURL: process.env.E2E_BASE_URL || 'http://localhost:5173',
+    baseURL: process.env.E2E_BASE_URL || 'http://localhost:8081',
     headless: true,
     screenshot: 'only-on-failure',
     trace: 'on-first-retry',
@@ -19,8 +19,8 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-      command: 'cd frontend && npm run dev',
-      port: 5173,
+      command: 'cd apps/mobile && npx expo start --web --port 8081',
+      port: 8081,
       reuseExistingServer: true,
       timeout: 30_000,
     },

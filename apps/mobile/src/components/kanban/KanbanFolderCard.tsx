@@ -21,7 +21,7 @@ function formatDue(iso: string | null): string
 /** Card de pasta no estilo metas: checkbox, prazo, barra e percentual. */
 export function KanbanFolderCard({ scope, onPress, onToggle }: Props)
 {
-  const { colors, mode } = useTheme()
+  const { colors } = useTheme()
   const complete = scope.total > 0 && scope.open === 0
   const days = daysUntilDue(scope.latestDue)
   const cardBg = colors.elevated

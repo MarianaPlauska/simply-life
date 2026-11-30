@@ -15,16 +15,6 @@ export const NOTIFY_ONCE_HOUR = 11
 export const NOTIFY_QUIET_START = 22
 export const NOTIFY_QUIET_END = 8
 
-/** Frases frias — sem urgência, sem culpa, sem streak. */
-export const NOTIFY_COPY = {
-  moodTitle: 'AXEL · Bem-estar',
-  moodBody: 'Quando quiser, o humor do dia cabe em um toque.',
-  digestTitle: 'AXEL · Resumo do dia',
-  digestBody: 'O essencial está organizado. Abra quando fizer sentido.',
-  billBody: (label: string) => `Quando puder: ${label}.`,
-  medBody: (label: string) => `Lembrete de cuidado: ${label}.`,
-} as const
-
 export function isQuietNotifyHour(hour: number): boolean
 {
   return hour >= NOTIFY_QUIET_START || hour < NOTIFY_QUIET_END
@@ -47,9 +37,4 @@ export function canSendWellbeingPush(cadence: NotifyCadence | undefined, hour: n
   if (cadence === 'batch3') return isBatchWindowHour(hour)
   if (cadence === 'once') return isOnceWindowHour(hour)
   return false
-}
-
-export function canSendFinancePush(cadence: NotifyCadence | undefined, hour: number): boolean
-{
-  return canSendWellbeingPush(cadence, hour)
 }
