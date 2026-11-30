@@ -1,7 +1,6 @@
-import { View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { minutesToLabel, classifyDueBucket, type MobileTask } from '@simply-life/shared'
-import { GroupedList, GroupedRow, RowGlyph, Text } from '../../ui'
+import { GroupedList, GroupedRow, RowGlyph } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useCaptureStore } from '../../store/captureStore'
 
@@ -32,9 +31,7 @@ export function HomeNowCard({ task }: { task: MobileTask | null })
   const evening = new Date().getHours() >= EVENING_HOUR
 
   return (
-    <View style={{ gap: 8 }}>
-      <Text variant="section">Agora</Text>
-      <GroupedList>
+    <GroupedList>
         {task ? (
           <GroupedRow
             leading={<RowGlyph name="today" color={colors.tasks} />}
@@ -56,6 +53,5 @@ export function HomeNowCard({ task }: { task: MobileTask | null })
           />
         )}
       </GroupedList>
-    </View>
   )
 }

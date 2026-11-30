@@ -185,7 +185,7 @@ function NowBlock({ block, nowMin, onStart }: { block: DayBlock; nowMin: number;
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Icon name={meta.icon} size={18} color={colors.ink} />
         <Text variant="caption" muted style={{ flex: 1 }}>Agora · {meta.label}</Text>
-        <Text variant="caption" muted>{formatHourPt(block.inicio)} às {formatHourPt(block.fim)}</Text>
+        <Text variant="caption" muted>{formatHourPt(block.inicio)}</Text>
       </View>
       <Text variant="title" style={{ fontSize: 19 }}>{block.titulo}</Text>
       {/* tempo visível (cegueira temporal): barra que enche + minutos restantes em texto */}

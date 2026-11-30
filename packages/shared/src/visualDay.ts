@@ -160,7 +160,7 @@ export function buildVisualDay(input: VisualDayInput): VisualDay
       kind: 'compromisso',
       titulo: t.titulo,
       inicio: t.horaMinutos!,
-      fim: t.horaMinutos! + Math.max(15, t.estimativaMinutos || 30),
+      fim: t.horaMinutos! + 30,
       fixed: true,
       taskId: t.id,
       essential: essentials.includes(t.id),

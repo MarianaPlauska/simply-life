@@ -107,62 +107,24 @@ export function HomeFitnessHero({
     )
   }
 
-  // Celular: leitura de cima para baixo, alinhada à esquerda. Data pequena e saudação
-  // formam um grupo só; a conta fica no canto, fora do grupo.
+  // Celular: data, saudação e os atalhos numa linha só. O perfil fica na barra, depois de Finanças.
   return (
-    <View style={{ paddingTop: topPad, gap: space.sm, marginBottom: space.sm }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 }}>
-          <Text variant="caption" muted numberOfLines={1} style={{ flexShrink: 0 }}>
+    <View style={{ paddingTop: topPad, marginBottom: space.sm, gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="caption" muted numberOfLines={1}>
             {dateLabel}
           </Text>
+          <Text variant="section" numberOfLines={1} style={{ fontSize: 22, lineHeight: 28 }}>
+            {title}
+          </Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <HomeWeatherChip compact />
+          <HomePlay />
+          <HomeSearchButton />
+          <CircleCornerButton size={40} />
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-        <HomePlay />
-        <HomeSearchButton />
-        <CircleCornerButton />
-        <PressableScale
-          onPress={onAccount}
-          accessibilityLabel={isAdmin ? 'Conta, administradora' : 'Conta'}
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 999,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: colors.elevated,
-            ...elevation.card,
-          }}
-        >
-          <ProfileAvatarBadge size={44} />
-          {isAdmin ? (
-            <View
-              style={{
-                position: 'absolute',
-                right: -2,
-                bottom: -2,
-                width: 18,
-                height: 18,
-                borderRadius: 999,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: colors.axelFill,
-                borderWidth: 2,
-                borderColor: colors.canvas,
-              }}
-            >
-              <Icon name="shield-checkmark" size={10} color={colors.axelOnFill} />
-            </View>
-          ) : null}
-        </PressableScale>
-        </View>
-      </View>
-      <Text variant="section" numberOfLines={2} style={{ fontSize: 24, lineHeight: 30 }}>
-        {title}
-      </Text>
-      <View style={{ maxWidth: 220 }}>
-        <HomeXpBar />
       </View>
       <SyncHint />
     </View>

@@ -11,6 +11,9 @@ import { useSectionNavStore } from '../store/sectionNavStore'
 import { useMeuMundoStore } from '../store/meuMundoStore'
 import { useModules } from '../hooks/useModules'
 import type { AppModuleGroup } from '../lib/appModules'
+import { useRouter } from 'expo-router'
+import { ProfileAvatarBadge } from './social/ProfileAvatarBadge'
+import { useGamificationStore, gamificationLevel } from '../store/gamificationStore'
 
 const ICONS: Record<string, keyof typeof Icon.glyphMap> = {
   index: 'home-outline',
@@ -177,9 +180,31 @@ export function TabBarWithFab({ state, navigation }: BottomTabBarProps)
         <View style={styles.fabGap} />
         {right.map((route, i) => renderTab(route, i + left.length))}
         {Array.from({ length: pad }).map((_, i) => <View key={`pad-${i}`} style={styles.slot} />)}
+        <ProfileTab />
       </View>
       {fab}
     </View>
+  )
+}
+
+function ProfileTab()
+{
+  const router = useRouter()
+  const { colors } = useTheme()
+  const totalXp = useGamificationStore((s) => s.totalXp)
+  const { level } = gamificationLevel(totalXp)
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={`Perfil, nível ${level}`}
+      onPress={() => router.push('/perfil' as never)}
+      style={{ width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 1 }}
+    >
+      <ProfileAvatarBadge size={26} />
+      <Text variant="micro" style={{ fontSize: 11, lineHeight: 13, color: colors.inkMuted }}>
+        Nv {level}
+      </Text>
+    </PressableScale>
   )
 }
 

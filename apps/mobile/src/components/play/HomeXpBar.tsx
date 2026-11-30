@@ -10,7 +10,7 @@ export function HomeXpBar()
   const { colors } = useTheme()
   const totalXp = useGamificationStore((s) => s.totalXp)
   const lastGrant = useGamificationStore((s) => s.lastGrant)
-  const { level, xpInLevel, pct } = gamificationLevel(totalXp)
+  const { level, pct } = gamificationLevel(totalXp)
   const [float, setFloat] = useState<number | null>(null)
 
   useEffect(() =>
@@ -36,8 +36,8 @@ export function HomeXpBar()
       <View style={{ height: 6, borderRadius: 99, backgroundColor: colors.fill, overflow: 'hidden' }}>
         <View style={{ width: `${pct}%`, height: '100%', backgroundColor: colors.axelFill }} />
       </View>
-      <Text variant="caption" muted>
-        {xpInLevel}/500
+      <Text variant="micro" muted style={{ fontSize: 11, lineHeight: 14 }}>
+        Nv {level}
       </Text>
     </View>
   )

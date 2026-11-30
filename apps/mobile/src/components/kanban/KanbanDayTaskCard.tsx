@@ -26,8 +26,7 @@ function timeRange(task: MobileTask): string
 {
   if (task.horaMinutos == null) return 'Sem hora'
   const start = minutesToLabel(task.horaMinutos)
-  const endMins = task.horaMinutos + Math.max(30, task.estimativaMinutos || 30)
-  return `${start} às ${minutesToLabel(endMins % (24 * 60))}`
+  return `${start}`
 }
 
 /** Linha de tarefa, como num app nativo: caixinha | título e hora | marcar para depois. Desliza para concluir. */

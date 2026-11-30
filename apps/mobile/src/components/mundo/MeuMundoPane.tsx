@@ -4,7 +4,6 @@ import {
   addDaysIso,
   agendaDoPeriodo,
   formatDayPt,
-  minutesToLabel,
   resumoDia,
   mondayOfIso,
   todayIso,
@@ -100,11 +99,7 @@ export function MeuMundoPane({ initialDia }: { initialDia?: string })
       ? `Encaixei ${n} ${n === 1 ? 'coisa' : 'coisas'} nos horários livres.`
       : 'Não achei horário livre para encaixar mais nada.')
   }
-  const resumoTexto = [
-    `${resumo.total} ${resumo.total === 1 ? 'coisa' : 'coisas'}`,
-    resumo.conflitos ? `${resumo.conflitos} ${resumo.conflitos === 1 ? 'conflito' : 'conflitos'}` : null,
-    resumo.livre ? `livre das ${minutesToLabel(resumo.livre.inicio)} às ${minutesToLabel(resumo.livre.fim)}` : 'sem horário livre',
-  ].filter(Boolean).join(', ')
+  const resumoTexto = `${resumo.total} ${resumo.total === 1 ? 'coisa' : 'coisas'}`
 
   return (
     <View style={{ gap: space.md }}>

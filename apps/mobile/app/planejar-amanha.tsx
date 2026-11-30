@@ -5,7 +5,6 @@ import { Icon } from '../src/ui/Icon'
 import {
   ANXIETY_LABELS,
   CARRY_LABELS,
-  DAY_PLAN_MODE_COPY,
   addDaysIso,
   applyTaskMeta,
   buildTomorrowPlan,
@@ -364,17 +363,17 @@ export default function PlanTomorrowScreen()
 
   return (
     <Screen scroll tabBarInset={false}>
-      <StackHeader title="Planejar amanhã" subtitle="Um amanhã do tamanho certo, com pausas" />
+      <StackHeader title="Planejar amanhã" />
       <View style={{ gap: space.md }}>
         <StepDots step={step} />
         {step === 0 ? <MundoTomorrowCard /> : null}
 
         {step === 0 ? (
           <Card tone="elevated" style={{ gap: space.md }}>
-            <Text variant="section">Como você está chegando ao fim do dia?</Text>
+            <Text variant="section">Agora</Text>
             <MoodFaceRow value={checkin.mood} onChange={(mood) => setCheckin({ ...checkin, mood })} />
             <View style={{ gap: 6 }}>
-              <Text variant="caption" muted>Energia que você espera ter amanhã</Text>
+              <Text variant="caption" muted>Energia</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {ENERGY.map((e) => (
                   <SelectChip
@@ -387,7 +386,7 @@ export default function PlanTomorrowScreen()
               </View>
             </View>
             <View style={{ gap: 6 }}>
-              <Text variant="caption" muted>Sua cabeça está acelerada?</Text>
+              <Text variant="caption" muted>Cabeça</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {([0, 1, 2, 3] as AnxietyLevel[]).map((a) => (
                   <SelectChip
@@ -401,14 +400,13 @@ export default function PlanTomorrowScreen()
             </View>
             <Field
               tone="sand"
-              label="Algo te preocupando? Estacione aqui (opcional)"
-              placeholder="Uma preocupação por linha. Fica guardada só neste aparelho; amanhã você decide o que fazer com ela."
+              label="Preocupação"
+              placeholder="Opcional"
               multiline
               value={worriesText}
               onChangeText={setWorriesText}
               style={{ minHeight: 90, textAlignVertical: 'top', paddingTop: 14 }}
             />
-            <ModeBadge mode={mode} />
             <PrimaryButton label="Continuar" onPress={() => setStep(1)} />
           </Card>
         ) : null}
@@ -429,9 +427,7 @@ export default function PlanTomorrowScreen()
 
             {carryList.length ? (
               <View style={{ gap: 10 }}>
-                <Text variant="caption" muted>
-                  Ficou de hoje. Tudo bem: escolha o que fazer com cada uma.
-                </Text>
+                <Text variant="caption" muted>Ficou de hoje</Text>
                 {carryList.map((t) =>
                 {
                   const decision = carry[t.id] ?? defaultCarryDecision(t, mode)
@@ -498,49 +494,19 @@ export default function PlanTomorrowScreen()
         {step === 2 ? (
           <View style={{ gap: space.md }}>
             <Card tone="elevated" style={{ gap: space.sm }}>
-              <ModeBadge mode={plan.mode} />
               <CapacityMeter planned={plan.plannedMinutes} capacity={plan.capacity} />
             </Card>
 
             {plan.showSupport ? <CrisisSupportCard compact /> : null}
 
-            {plan.compromissos.length ? (
-              <Card tone="elevated" style={{ gap: 8 }}>
-                <Text variant="caption" muted>Compromissos</Text>
-                {plan.compromissos.filter((i) => !hiddenKeys.includes(i.key)).map((i) => (
-                  <Text key={i.key} variant="bodyStrong" style={{ fontSize: 14 }}>
-                    {formatHourPt(i.hora ?? 0)} · {i.titulo}
-                  </Text>
-                ))}
-              </Card>
+            {plan.essentials.length > 1 ? (
+              <PrimaryButton
+                label="Deixar mais leve"
+                variant="ghost"
+                size="sm"
+                onPress={() => setLighter(lighter + 1)}
+              />
             ) : null}
-
-            <Card tone="elevated" style={{ gap: 12 }}>
-              <Text variant="caption" muted>
-                {plan.essentials.length === 0 ? 'Essenciais' : plan.essentials.length === 1 ? 'O essencial' : `Os ${plan.essentials.length} essenciais`}
-              </Text>
-              {plan.essentials.filter((i) => !hiddenKeys.includes(i.key)).length === 0 ? (
-                <Text variant="body">
-                  {plan.compromissos.length
-                    ? 'Nenhuma tarefa obrigatória além dos compromissos. Descansar também é plano.'
-                    : 'Nada obrigatório amanhã. Descansar também é plano.'}
-                </Text>
-              ) : null}
-              {plan.essentials.filter((i) => !hiddenKeys.includes(i.key)).map((i) => (
-                <View key={i.key} style={{ gap: 4, paddingLeft: 10, borderLeftWidth: 3, borderLeftColor: colors.axel }}>
-                  <Text variant="bodyStrong">{i.titulo}</Text>
-                  <Text variant="caption" muted>{i.why} · {formatMinutesPt(i.minutos)}</Text>
-                </View>
-              ))}
-              {plan.essentials.length > 1 ? (
-                <PrimaryButton
-                  label="Deixar mais leve"
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => setLighter(lighter + 1)}
-                />
-              ) : null}
-            </Card>
 
             {plan.ifEnergy.length ? (
               <Card tone="elevated" style={{ gap: 6 }}>
@@ -585,11 +551,6 @@ export default function PlanTomorrowScreen()
           <Card tone="elevated" style={{ gap: space.md }}>
             <Icon name="moon-outline" size={28} color={colors.axel} />
             <Text variant="section">Amanhã está organizado.</Text>
-            <Text variant="body" muted>
-              {firstPlanItem(applied)
-                ? `Quando acordar, é só começar por: ${firstPlanItem(applied)!.firstStep.toLowerCase()}.`
-                : 'Nada obrigatório amanhã. Cuide de você.'}
-            </Text>
             {Platform.OS !== 'web' ? (
               <View style={{ gap: 6 }}>
                 <Text variant="caption" muted>
@@ -658,21 +619,6 @@ function StepDots({ step }: { step: number })
   )
 }
 
-function ModeBadge({ mode }: { mode: TomorrowPlan['mode'] })
-{
-  const { colors } = useTheme()
-  const copy = DAY_PLAN_MODE_COPY[mode]
-  const icon = mode === 'cuidado' ? 'heart' : mode === 'gentil' ? 'leaf-outline' : 'sunny-outline'
-  return (
-    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-      <Icon name={icon} size={18} color={colors.axel} style={{ marginTop: 2 }} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="bodyStrong">{copy.label}</Text>
-      </View>
-    </View>
-  )
-}
-
 /** Medidor: quanto do seu tempo livre de amanhã já está ocupado. */
 function CapacityMeter({ planned, capacity }: { planned: number; capacity: number })
 {
@@ -684,10 +630,6 @@ function CapacityMeter({ planned, capacity }: { planned: number; capacity: numbe
       <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.hairline, overflow: 'hidden' }}>
         <View style={{ width: `${Math.round(pct * 100)}%`, height: 8, borderRadius: 4, backgroundColor: over ? colors.attention : colors.axelFill }} />
       </View>
-      <Text variant="caption" muted>
-        {formatMinutesPt(planned)} de {formatMinutesPt(capacity)} do seu tempo livre
-        {over ? ' · passou um pouco por causa de prazo ou compromisso' : ''}
-      </Text>
     </View>
   )
 }

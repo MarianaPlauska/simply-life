@@ -33,12 +33,10 @@ export function HomeDayList()
       : 'Livre'
 
   return (
-    <View style={{ gap: 8 }}>
-      <Text variant="section">Seu dia</Text>
-      <GroupedList>
+    <GroupedList>
         <GroupedRow
           leading={<RowGlyph name="flash-outline" color={budget.over ? colors.danger : colors.attention} />}
-          title={budget.over ? 'Dia mais cheio que sua energia' : budget.used === 0 ? 'Dia leve até agora' : 'Energia de hoje'}
+          title="Energia"
           subtitle={`${budget.used} de ${budget.stock}`}
           onPress={() => router.push('/apoio')}
         >
@@ -57,8 +55,7 @@ export function HomeDayList()
         {lines.length > 0 ? (
           <GroupedRow
             leading={<RowGlyph name="checkmark-circle" color={colors.axel} />}
-            title="O que você já fez hoje"
-            subtitle={doneOpen ? undefined : 'Toque para ver a lista'}
+            title="Feito hoje"
             value={String(lines.length)}
             onPress={() => setDoneOpen((open) => !open)}
             chevron={false}
@@ -93,6 +90,5 @@ export function HomeDayList()
           ) : undefined}
         />
       </GroupedList>
-    </View>
   )
 }

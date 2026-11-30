@@ -90,7 +90,9 @@ export function MundoDayTimeline({ dia, ocorrencias, events, onPressBloco, onMar
             </Text>
             <Text variant="caption" muted numberOfLines={1}>
               {[
-                o.inicio != null && o.fim != null ? `${minutesToLabel(o.inicio)} às ${minutesToLabel(o.fim)}` : 'Sem hora',
+                tarefaIdDe(o)
+                  ? (o.inicio != null ? minutesToLabel(o.inicio) : 'Sem hora')
+                  : (o.inicio != null && o.fim != null ? `${minutesToLabel(o.inicio)} às ${minutesToLabel(o.fim)}` : 'Sem hora'),
                 tarefaIdDe(o) ? 'tarefa' : o.bloco.tipo === 'flexivel' ? 'flexível' : null,
                 skipped ? 'pulado hoje' : null,
               ].filter(Boolean).join(' · ')}

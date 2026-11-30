@@ -193,7 +193,8 @@ export function firstTinyStep(titulo: string, checklist: { texto: string; feito:
 
 function fromTask(t: MobileTask, source: PlanItemSource): PlanItem
 {
-  const minutos = Math.max(5, Math.round((t.estimativaMinutos || 30) * (1 - (t.progresso || 0))))
+  const minutosCheios = Math.max(5, Math.round((t.estimativaMinutos || 30) * (1 - (t.progresso || 0))))
+  const minutos = t.horaMinutos != null ? 30 : minutosCheios
   return {
     key: `t:${t.id}`,
     taskId: t.id,
@@ -217,7 +218,7 @@ function fromDraft(d: TaskPromptDraft): PlanItem
     taskId: null,
     draftKey: d.key,
     titulo: d.titulo,
-    minutos: d.estimativaMinutos,
+    minutos: d.horaMinutos != null ? 30 : d.estimativaMinutos,
     prioridade: d.prioridade,
     rigid: d.prazoRigido,
     hora: d.horaMinutos,
@@ -318,7 +319,7 @@ export function buildTomorrowPlan(input: TomorrowPlanInput): TomorrowPlan
   const compromissos = items
     .filter((i) => i.hora != null)
     .sort((a, b) => (a.hora ?? 0) - (b.hora ?? 0))
-    .map((i) => ({ ...i, why: `Compromisso às ${hhmm(i.hora!)}` }))
+    .map((i) => ({ ...i, why: '' }))
   const flexible = items.filter((i) => i.hora == null)
   let used = compromissos.reduce((s, i) => s + i.minutos, 0)
 
@@ -344,20 +345,13 @@ export function buildTomorrowPlan(input: TomorrowPlanInput): TomorrowPlan
     const mustToday = i.rigid
     if (mustToday)
     {
-      essentials.push({ ...i, why: i.source === 'ficou' ? 'Tinha prazo firme: vale resolver primeiro' : 'Tem prazo firme amanhã' })
+      essentials.push({ ...i, why: '' })
       used += i.minutos
       continue
     }
     if (essentials.length < maxEssentials && used + i.minutos <= capacity)
     {
-      const why = i.prioridade === 1
-        ? 'É prioridade para você'
-        : i.source === 'ficou'
-          ? 'Ficou de hoje e cabe amanhã'
-          : i.minutos <= 30
-            ? 'Rápida: boa para começar o dia'
-            : 'Cabe no seu dia'
-      essentials.push({ ...i, why })
+      essentials.push({ ...i, why: '' })
       used += i.minutos
       continue
     }
@@ -373,7 +367,7 @@ export function buildTomorrowPlan(input: TomorrowPlanInput): TomorrowPlan
     const small = mode === 'cuidado' ? i.minutos <= 15 : true
     if (ifEnergy.length < ifEnergyCap && small && used + i.minutos <= capacity * 1.15)
     {
-      ifEnergy.push({ ...i, why: 'Só se sobrar energia' })
+      ifEnergy.push({ ...i, why: '' })
       used += i.minutos
     }
     else
@@ -402,7 +396,7 @@ export function buildTomorrowPlan(input: TomorrowPlanInput): TomorrowPlan
     later.push({
       item,
       to,
-      reason: `Fica para ${describeDayPt(to, ref).toLowerCase()}. Não precisa caber tudo amanhã.`,
+      reason: describeDayPt(to, ref),
     })
   }
   laterPool.forEach(place)
@@ -438,31 +432,16 @@ export function buildTomorrowPlan(input: TomorrowPlanInput): TomorrowPlan
       pushTask(c, 'compromisso')
     }
   }
-  order.forEach((i, idx) =>
+  order.forEach((i) =>
   {
     flushCompromissos()
     pushTask(i, 'tarefa')
-    if (idx < order.length - 1 || mode !== 'normal')
-    {
-      const isCare = idx === 0 && mode !== 'normal'
-      sequence.push({
-        kind: isCare ? 'cuidado' : 'pausa',
-        label: isCare ? selfCare : 'Pausa',
-        minutos: copy.pauseMin,
-        inicio: clock,
-      })
-      clock += copy.pauseMin
-    }
   })
   while (pending.length)
   {
     const c = pending.shift()!
     clock = Math.max(clock, c.hora!)
     pushTask(c, 'compromisso')
-  }
-  if (mode === 'normal' && !sequence.some((s) => s.kind === 'cuidado'))
-  {
-    sequence.push({ kind: 'cuidado', label: selfCare, minutos: copy.pauseMin, inicio: clock })
   }
 
   const plannedMinutes = [...compromissos, ...essentials].reduce((s, i) => s + i.minutos, 0)

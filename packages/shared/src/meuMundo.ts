@@ -381,7 +381,7 @@ export function tarefaComoBloco(t: MobileTask): Bloco
     tipo: t.horaMinutos == null ? 'flexivel' : 'fixo',
     dataInicio: (t.dataVencimento ?? '').slice(0, 10),
     horaMinutos: t.horaMinutos,
-    duracaoMinutos: t.estimativaMinutos > 0 ? t.estimativaMinutos : 30,
+    duracaoMinutos: t.horaMinutos != null ? 30 : (t.estimativaMinutos > 0 ? t.estimativaMinutos : 30),
     repete: 'nao',
     diasSemana: [],
     intervaloSemanas: 1,

@@ -34,13 +34,10 @@ export function MundoTomorrowCard()
         <Text variant="bodyStrong" style={{ flex: 1 }}>Seu mundo amanhã</Text>
       </View>
       <Text variant="body">
-        {r.total} {r.total === 1 ? 'coisa marcada' : 'coisas marcadas'}
-        {r.conflitos ? `, ${r.conflitos} ${r.conflitos === 1 ? 'conflito' : 'conflitos'}` : ''}
-        {r.livre ? `, livre das ${minutesToLabel(r.livre.inicio)} às ${minutesToLabel(r.livre.fim)}` : ''}.
+        {primeiro
+          ? `${primeiro.bloco.titulo}${primeiro.inicio != null ? ` · ${minutesToLabel(primeiro.inicio)}` : ''}`
+          : `${r.total} ${r.total === 1 ? 'coisa' : 'coisas'}`}
       </Text>
-      {primeiro ? (
-        <Text variant="caption" muted>Começa com {primeiro.bloco.titulo} às {minutesToLabel(primeiro.inicio!)}.</Text>
-      ) : null}
       {msg ? <Text variant="caption" muted>{msg}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {r.conflitos || occ.some((o) => o.bloco.tipo === 'flexivel') ? (

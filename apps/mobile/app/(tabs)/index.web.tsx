@@ -96,12 +96,13 @@ export default function DashboardScreenWeb()
   const homeMetrics = filterMetrics(prefs.enabled_modules, normalizeHomeMetrics(prefs.home_metric_cards))
   const humorOnHome = homeMetrics.includes('humor')
   const sleepOnHome = homeMetrics.includes('sleep')
-  const isMorning = new Date().getHours() < 14
+  const hour = new Date().getHours()
+  const morningWindow = hour < 12
   const sleepDone = (sono?.progressoAtual ?? 0) > 0
-  const showSleepForm = sleepOnHome && isMorning && !sleepDone
+  const showSleepForm = sleepOnHome && morningWindow && !sleepDone
   const humorHoje = humorDoDia(humor)?.humor
   const moodDone = humorHoje != null
-  const showMoodForm = humorOnHome && !moodDone
+  const showMoodForm = humorOnHome && morningWindow && !moodDone
   const showMorningRitual = showSleepForm || showMoodForm
   const showMoodWeek = isMoodWeekReportVisible(humor, prefs.mood_report_dismissed_week)
   const showCareSection = showMorningRitual || showMoodWeek

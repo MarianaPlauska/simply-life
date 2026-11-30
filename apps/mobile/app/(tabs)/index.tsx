@@ -67,6 +67,7 @@ import { normalizeHomeMetrics } from '../../src/lib/homeMetrics'
 import { resolveAxelName } from '../../src/lib/axelName'
 import type { DashboardPriority } from '../../src/lib/dashboardWidgets'
 import { filterMetrics, filterPriorities } from '../../src/lib/appModules'
+import { syncMorningCheckInReminder } from '../../src/lib/pushNotifications'
 
 function greetingForHour(h: number): string
 {
@@ -129,16 +130,15 @@ export default function DashboardScreen()
   const humorOnHome = homeMetrics.includes('humor')
   const sleepOnHome = homeMetrics.includes('sleep')
   const statsOnHome = homeMetrics.includes('stats')
-  const isMorning = new Date().getHours() < 14
+  const hour = new Date().getHours()
+  const morningWindow = hour < 12
   const sleepDone = (sono?.progressoAtual ?? 0) > 0
-  const showSleepForm = sleepOnHome && isMorning && !sleepDone
+  const showSleepForm = sleepOnHome && morningWindow && !sleepDone
   const humorHoje = humorDoDia(humor)?.humor
   const moodDone = humorHoje != null
-  const showMoodForm = humorOnHome && !moodDone
+  const showMoodForm = humorOnHome && morningWindow && !moodDone
   const showMorningRitual = showSleepForm || showMoodForm
   const showMoodWeek = isMoodWeekReportVisible(humor, prefs.mood_report_dismissed_week)
-  // Água e humor já têm atalho com o número. Aqui fica o formulário da manhã e o relatório da semana.
-  const showCareSection = showMorningRitual || showMoodWeek
   const rpgMode = prefs.gamification_mode === 'rpg'
   const moduleOrder = filterPriorities(prefs.enabled_modules, prefs.home_module_order ?? ['tasks', 'health', 'finance'])
 
@@ -229,6 +229,14 @@ export default function DashboardScreen()
     void refreshAdminFlag()
   }, [hydratePrefs, refreshAdminFlag])
 
+  useEffect(() =>
+  {
+    void syncMorningCheckInReminder({
+      sleep: sleepOnHome && !sleepDone,
+      mood: humorOnHome && !moodDone,
+    })
+  }, [sleepOnHome, sleepDone, humorOnHome, moodDone])
+
   return (
     <Screen
       wide
@@ -297,18 +305,7 @@ export default function DashboardScreen()
             <SalaryConfirmCard />
             <HomeDayList />
 
-            {showCareSection ? (
-              <View style={{ gap: 12 }}>
-                <Text variant="section">Cuidar de você</Text>
-                {showMorningRitual ? (
-                  <HomeMorningRitual
-                    needSleep={showSleepForm}
-                    needMood={showMoodForm}
-                  />
-                ) : null}
-                {showMoodWeek ? <MoodWeekReportGate humor={humor} /> : null}
-              </View>
-            ) : null}
+            {showMoodWeek ? <MoodWeekReportGate humor={humor} /> : null}
 
             {/* O mapa e os resumos saíram da frente. Continuam a um toque. */}
             <GroupedList>

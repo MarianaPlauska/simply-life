@@ -193,6 +193,8 @@ export function HomeMorningRitual({ needSleep, needMood, onMoodRegistered }: Pro
     saving
     || (showSleepStep ? hours == null : moodSelected == null || moodUnchanged)
 
+  if (!showSleepStep && !showMoodStep) return null
+
   return (
     <Card tone="elevated" style={{ gap: 20, padding: 16, borderRadius: 16, overflow: 'hidden' }}>
       <View style={{ gap: 14 }}>

@@ -79,7 +79,7 @@ function reminders(blocos: Bloco[], marcas: BlocoMarca[]): BlocoReminder[]
         key: `${o.bloco.id}-${o.dia}-a`,
         at: new Date(start.getTime() - o.bloco.avisoMinutos * 60000),
         title: o.bloco.avisoMinutos === 0 ? `Agora: ${o.bloco.titulo}` : `Daqui a ${o.bloco.avisoMinutos} min: ${o.bloco.titulo}`,
-        body: `${minutesToLabel(o.inicio)} às ${minutesToLabel(o.fim ?? o.inicio)}`,
+        body: o.inicio != null ? minutesToLabel(o.inicio) : '',
         url,
       })
     }

@@ -10,6 +10,7 @@ import {
   parseBrlNumber,
   parseOvertimeText,
   projectNextMonthPay,
+  weeklyHoursFromSchedule,
   type OvertimeKind,
 } from '@simply-life/shared'
 import { Card, Text, Field, PrimaryButton, SectionHeader } from '../../ui'
@@ -45,6 +46,21 @@ function parsePlanHours(text: string): number | null
   const n = Number(t)
   if (!Number.isFinite(n) || n < 0) return null
   return Math.round(n * 60)
+}
+
+type Escala = '5x2' | '6x1' | 'outra'
+
+function escalaDe(s: { diasSemana: number; entrada: string; saida: string; intervaloMin: number; horasSemanais: number }): Escala
+{
+  const h = weeklyHoursFromSchedule(s) ?? s.horasSemanais
+  if (s.diasSemana === 5 && h != null && Math.abs(h - 40) < 0.25) return '5x2'
+  if (s.diasSemana === 6 && h != null && Math.abs(h - 44) < 0.35) return '6x1'
+  return 'outra'
+}
+
+const ESCALA_HORARIO: Record<Exclude<Escala, 'outra'>, { entrada: string; saida: string; intervalo: string; dias: string }> = {
+  '5x2': { entrada: '08:00', saida: '17:00', intervalo: '60', dias: '5' },
+  '6x1': { entrada: '08:00', saida: '16:20', intervalo: '60', dias: '6' },
 }
 
 function NextMonthPlan()
@@ -141,7 +157,7 @@ export function FinanceSalaryPane()
   const addFromText = async () =>
   {
     const e = parseOvertimeText(heText)
-    if (!e) return setHeMsg('Não entendi as horas. Ex.: "fiz 2h30 ontem" ou "3h domingo".')
+    if (!e) return setHeMsg('Use 2h30 ontem, 3h domingo ou 1h noturna.')
     const ok = await addOvertime(e)
     if (ok)
     {
@@ -151,56 +167,36 @@ export function FinanceSalaryPane()
   }
 
   const sched = scheduleSummary(salary)
-  const simple = isSimpleSalary(salary) && entries.length === 0
-  const payLabel = salary.quintoDiaUtil ? 'cai no 5º dia útil' : `cai dia ${salary.diaRecebimento}`
-
-  if (simple)
-  {
-    return (
-      <SalaryBlock first>
-        <SectionHeader
-          title={salary.titulo}
-          subtitle={`${formatBRL(salary.base)} por mês · ${payLabel}`}
-          action={<PrimaryButton label="Editar" variant="link" size="sm" onPress={() => setEditing(true)} />}
-        />
-        <NextMonthPlan />
-      </SalaryBlock>
-    )
-  }
+  const escala = escalaDe(salary)
+  const regime = escala === '5x2' ? 'CLT · 5x2 · 40h' : escala === '6x1' ? 'CLT · 6x1 · 44h' : `CLT · ${sched.semanais ?? salary.horasSemanais}h`
+  const horaExtra = sched.valorHora != null ? Math.round(sched.valorHora * (1 + salary.heUtilPct / 100) * 100) / 100 : null
 
   return (
     <View>
       <SalaryBlock first>
         <SectionHeader
           title={salary.titulo}
-          subtitle={`${sched.semanais ?? salary.horasSemanais}h por semana · divisor ${sched.divisor ?? '-'} · sua hora vale ${sched.valorHora ? formatBRL(sched.valorHora) : '-'}`}
+          subtitle={`${regime} · ${formatBRL(salary.base)} bruto`}
           action={<PrimaryButton label="Editar" variant="link" size="sm" onPress={() => setEditing(true)} />}
         />
+        {sched.valorHora != null ? (
+          <Row label="Sua hora" value={horaExtra != null ? `${formatBRL(sched.valorHora)} · extra ${formatBRL(horaExtra)}` : formatBRL(sched.valorHora)} />
+        ) : null}
         <NextMonthPlan />
       </SalaryBlock>
 
       {forecast ? (
         <SalaryBlock>
-          <Text variant="section">Previsão de {competenciaLabel(forecast.competencia)}</Text>
-          <Text variant="caption" muted>
-            Horas de {describeDayPt(forecast.periodo.inicio)} a {describeDayPt(forecast.periodo.fim)} · pagamento {describeDayPt(forecast.pagamento).toLowerCase()}
-          </Text>
-          <Row label="Salário base" value={formatBRL(salary.base)} />
+          <Text variant="section">{competenciaLabel(forecast.competencia)}</Text>
+          <Row label="Salário" value={formatBRL(salary.base)} />
           {forecast.horas.util ? <Row label={`HE dia útil · ${forecast.horas.util}h`} value={formatBRL(forecast.valores.heUtil)} /> : null}
           {forecast.horas.folga ? <Row label={`HE domingo/feriado · ${forecast.horas.folga}h`} value={formatBRL(forecast.valores.heFolga)} /> : null}
           {forecast.horas.noturno ? <Row label={`Adicional noturno · ${forecast.horas.noturno}h`} value={formatBRL(forecast.valores.noturno)} /> : null}
           {forecast.valores.dsr ? (
-            <Row label={`DSR sobre HE (${forecast.descansos} descansos / ${forecast.diasUteis} dias úteis)`} value={formatBRL(forecast.valores.dsr)} />
+            <Row label="DSR" value={formatBRL(forecast.valores.dsr)} />
           ) : null}
           <Row label="Bruto previsto" value={formatBRL(forecast.bruto)} strong />
-          <Row
-            label={forecast.liquido != null ? 'Líquido estimado' : 'Líquido: informe em Editar para estimar'}
-            value={forecast.liquido != null ? formatBRL(forecast.liquido) : '--'}
-            strong={forecast.liquido != null}
-          />
-          <Text variant={micro} muted>
-            Estimativa. Convenção coletiva, faltas e descontos podem mudar o valor; no dia você confirma o que caiu de verdade.
-          </Text>
+          {forecast.liquido != null ? <Row label="Líquido" value={formatBRL(forecast.liquido)} strong /> : null}
         </SalaryBlock>
       ) : null}
 
@@ -210,7 +206,7 @@ export function FinanceSalaryPane()
           style={fieldStyle}
           tone="sand"
           label="Anotar horas"
-          placeholder='Ex.: "fiz 2h30 ontem", "3h domingo", "1h noturna"'
+          placeholder="2h30 ontem"
           value={heText}
           onChangeText={setHeText}
           onSubmitEditing={() => void addFromText()}
@@ -244,11 +240,6 @@ export function FinanceSalaryPane()
               value={c.valorReal != null ? formatBRL(c.valorReal) : '--'}
             />
           ))}
-          {salary.taxaDesconto != null ? (
-            <Text variant={micro} muted>
-              Desconto médio aprendido: {(salary.taxaDesconto * 100).toFixed(1).replace('.', ',')}% do bruto.
-            </Text>
-          ) : null}
         </SalaryBlock>
       ) : null}
     </View>
@@ -298,14 +289,17 @@ function SalaryForm({ initial, onDone, canCancel }: { initial: StoredSalary; onD
   const save = useSalaryStore((s) => s.save)
   const saving = useSalaryStore((s) => s.saving)
   const error = useSalaryStore((s) => s.error)
-  const [simples, setSimples] = useState(() => !initial.base || isSimpleSalary(initial))
+  const [simples, setSimples] = useState(false)
+  const [mais, setMais] = useState(false)
+  const [escala, setEscala] = useState<Escala>(() => (initial.base ? escalaDe(initial) : '5x2'))
+  const inicio = !initial.base ? ESCALA_HORARIO['5x2'] : null
   const [f, setF] = useState(() => ({
     titulo: initial.titulo,
     base: initial.base ? String(initial.base).replace('.', ',') : '',
-    entrada: initial.entrada,
-    saida: initial.saida,
-    intervalo: String(initial.intervaloMin),
-    dias: String(initial.diasSemana),
+    entrada: inicio?.entrada ?? initial.entrada,
+    saida: inicio?.saida ?? initial.saida,
+    intervalo: inicio?.intervalo ?? String(initial.intervaloMin),
+    dias: inicio?.dias ?? String(initial.diasSemana),
     heUtil: initial.heUtilPct,
     heFolga: initial.heFolgaPct,
     noturno: initial.noturnoPct,
@@ -316,6 +310,13 @@ function SalaryForm({ initial, onDone, canCancel }: { initial: StoredSalary; onD
     liquido: '',
   }))
   const patch = (p: Partial<typeof f>) => setF({ ...f, ...p })
+  const escolherEscala = (id: Escala) =>
+  {
+    setEscala(id)
+    setSimples(false)
+    if (id === 'outra') return
+    patch(ESCALA_HORARIO[id])
+  }
 
   const draft: StoredSalary = {
     ...initial,
@@ -341,95 +342,72 @@ function SalaryForm({ initial, onDone, canCancel }: { initial: StoredSalary; onD
   // simples: o valor digitado já é o que cai na conta
   const simpleDraft: StoredSalary = { ...draft, taxaDesconto: 0, heUtilPct: initial.heUtilPct, noturnoPct: initial.noturnoPct, diaFechamento: null }
 
-  const payWhen = (
-    <>
-      <Text variant="caption" muted>Quando o salário cai</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+  const horaCheia = sched.valorHora != null
+    ? Math.round(sched.valorHora * (1 + f.heUtil / 100) * 100) / 100
+    : null
+
+  return (
+    <Card tone="elevated" style={{ gap: space.sm }}>
+      <Text variant="section">Seu trabalho</Text>
+      <Field
+        style={fieldStyle}
+        label="Bruto"
+        placeholder="2500"
+        keyboardType="decimal-pad"
+        value={f.base}
+        onChangeText={(v) => patch({ base: v })}
+      />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <SelectChip label="CLT 5x2 · 40h" active={!simples && escala === '5x2'} onPress={() => escolherEscala('5x2')} />
+        <SelectChip label="CLT 6x1 · 44h" active={!simples && escala === '6x1'} onPress={() => escolherEscala('6x1')} />
+        <SelectChip label="Outro horário" active={!simples && escala === 'outra'} onPress={() => escolherEscala('outra')} />
+      </View>
+      {!simples && escala === 'outra' ? (
+        <>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flex: 1 }}><Field style={fieldStyle} label="Entrada" placeholder="08:00" value={f.entrada} onChangeText={(v) => patch({ entrada: v })} /></View>
+            <View style={{ flex: 1 }}><Field style={fieldStyle} label="Saída" placeholder="17:00" value={f.saida} onChangeText={(v) => patch({ saida: v })} /></View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flex: 1 }}><Field style={fieldStyle} label="Almoço (min)" keyboardType="number-pad" value={f.intervalo} onChangeText={(v) => patch({ intervalo: v })} /></View>
+            <View style={{ flex: 1 }}><Field style={fieldStyle} label="Dias" keyboardType="number-pad" value={f.dias} onChangeText={(v) => patch({ dias: v })} /></View>
+          </View>
+        </>
+      ) : null}
+      {sched.valorHora != null ? (
+        <Row
+          label="Sua hora"
+          value={horaCheia != null ? `${formatBRL(sched.valorHora)} · extra ${formatBRL(horaCheia)}` : formatBRL(sched.valorHora)}
+        />
+      ) : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <SelectChip label="5º dia útil" active={f.quinto} onPress={() => patch({ quinto: true })} />
         <SelectChip label="Dia fixo" active={!f.quinto} onPress={() => patch({ quinto: false })} />
       </View>
       {!f.quinto ? <Field style={fieldStyle} label="Dia do mês" keyboardType="number-pad" value={f.diaPag} onChangeText={(v) => patch({ diaPag: v })} /> : null}
-    </>
-  )
-
-  return (
-    <Card tone="elevated" style={{ gap: space.sm }}>
-      <Text variant="section">{canCancel ? 'Editar salário' : 'Cadastrar salário'}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <SelectChip label="Só o valor e o dia" active={simples} onPress={() => setSimples(true)} />
-        <SelectChip label="Com horas extras" active={!simples} onPress={() => setSimples(false)} />
-      </View>
-      <Text variant="caption" muted>
-        {simples
-          ? 'O salário entra previsto todo mês. No dia do pagamento, você confirma o valor que caiu.'
-          : 'O salário entra previsto todo mês. Você anota as horas extras e, no dia do pagamento, confirma o valor que caiu.'}
-      </Text>
-      <Field style={fieldStyle} label="Nome" value={f.titulo} onChangeText={(v) => patch({ titulo: v })} />
-      {simples ? (
+      <Pressable onPress={() => setMais(!mais)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+        <Text variant="label" color={colors.inkMuted}>{mais ? 'Menos' : 'Adicionais e desconto'}</Text>
+      </Pressable>
+      {mais ? (
         <>
-          <Field style={fieldStyle} label="Quanto cai na conta por mês" placeholder="Ex.: 2980" keyboardType="decimal-pad" value={f.base} onChangeText={(v) => patch({ base: v })} />
-          {payWhen}
-          {error ? <Text variant="caption" color={colors.danger}>{error}</Text> : null}
-          <PrimaryButton label="Salvar salário" loading={saving} onPress={() => void save(simpleDraft).then((ok) => ok && onDone())} />
-          {canCancel ? <PrimaryButton label="Cancelar" variant="ghost" onPress={onDone} /> : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <SelectChip label="Só o valor que cai" active={simples} onPress={() => setSimples(true)} />
+            {[50, 60, 70, 100].map((p) => <SelectChip key={p} label={`Útil ${p}%`} active={!simples && f.heUtil === p} onPress={() => { setSimples(false); patch({ heUtil: p }) }} />)}
+            {[100, 150].map((p) => <SelectChip key={`f${p}`} label={`Folga ${p}%`} active={!simples && f.heFolga === p} onPress={() => { setSimples(false); patch({ heFolga: p }) }} />)}
+            <SelectChip label={f.noturno ? 'Noturno 20%' : 'Sem noturno'} active={Boolean(f.noturno)} onPress={() => patch({ noturno: f.noturno ? null : 20 })} />
+            <SelectChip label={f.dsr ? 'Com DSR' : 'Sem DSR'} active={f.dsr} onPress={() => patch({ dsr: !f.dsr })} />
+          </View>
+          <Field style={fieldStyle} label="Fechamento do ponto" placeholder="Dia, ou vazio" keyboardType="number-pad" value={f.fechamento} onChangeText={(v) => patch({ fechamento: v })} />
+          <Field style={fieldStyle} label="Líquido sem hora extra" placeholder="Opcional" keyboardType="decimal-pad" value={f.liquido} onChangeText={(v) => patch({ liquido: v })} />
         </>
-      ) : (
-      <>
-      <Field style={fieldStyle} label="Salário base, sem horas extras (bruto)" placeholder="Ex.: 3500" keyboardType="decimal-pad" value={f.base} onChangeText={(v) => patch({ base: v })} />
-
-      <Text variant="caption" muted>Seu horário</Text>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ flex: 1 }}><Field style={fieldStyle} label="Entrada" placeholder="08:00" value={f.entrada} onChangeText={(v) => patch({ entrada: v })} /></View>
-        <View style={{ flex: 1 }}><Field style={fieldStyle} label="Saída" placeholder="17:00" value={f.saida} onChangeText={(v) => patch({ saida: v })} /></View>
-      </View>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ flex: 1 }}><Field style={fieldStyle} label="Almoço (min)" keyboardType="number-pad" value={f.intervalo} onChangeText={(v) => patch({ intervalo: v })} /></View>
-        <View style={{ flex: 1 }}><Field style={fieldStyle} label="Dias por semana" keyboardType="number-pad" value={f.dias} onChangeText={(v) => patch({ dias: v })} /></View>
-      </View>
-      <View style={{ padding: 12, borderRadius: 14, backgroundColor: colors.hairline }}>
-        <Text variant="bodyStrong" style={{ fontSize: 14 }}>
-          {sched.semanais != null
-            ? `${sched.semanais}h por semana → divisor ${sched.divisor}${sched.valorHora ? ` · sua hora vale ${formatBRL(sched.valorHora)}` : ''}`
-            : 'Confira entrada e saída (formato 08:00)'}
-        </Text>
-        <Text variant={micro} muted>Regra da CLT: divisor = horas semanais ÷ 6 × 30. 44h → 220 · 40h → 200.</Text>
-      </View>
-
-      <Text variant="caption" muted>Adicional de hora extra em dia útil</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        {[50, 60, 70, 100].map((p) => <SelectChip key={p} label={`${p}%`} active={f.heUtil === p} onPress={() => patch({ heUtil: p })} />)}
-      </View>
-      <Text variant="caption" muted>Em domingo e feriado</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        {[100, 150].map((p) => <SelectChip key={p} label={`${p}%`} active={f.heFolga === p} onPress={() => patch({ heFolga: p })} />)}
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <SelectChip label={f.noturno ? 'Adicional noturno 20%' : 'Sem adicional noturno'} active={Boolean(f.noturno)} onPress={() => patch({ noturno: f.noturno ? null : 20 })} />
-        <SelectChip label={f.dsr ? 'Com DSR sobre HE' : 'Sem DSR sobre HE'} active={f.dsr} onPress={() => patch({ dsr: !f.dsr })} />
-      </View>
-
-      {payWhen}
-      <Field
-          style={fieldStyle}
-        label="Fechamento do ponto (dia, opcional)"
-        placeholder="Vazio = mês inteiro. Ex.: 20"
-        keyboardType="number-pad"
-        value={f.fechamento}
-        onChangeText={(v) => patch({ fechamento: v })}
-      />
-      <Field
-          style={fieldStyle}
-        label="Seu líquido num mês sem hora extra (opcional)"
-        placeholder={initial.taxaDesconto != null ? `Desconto atual: ${(initial.taxaDesconto * 100).toFixed(1)}%` : 'Ex.: 2980, para estimar o líquido'}
-        keyboardType="decimal-pad"
-        value={f.liquido}
-        onChangeText={(v) => patch({ liquido: v })}
-      />
+      ) : null}
       {error ? <Text variant="caption" color={colors.danger}>{error}</Text> : null}
-      <PrimaryButton label="Salvar salário" loading={saving} onPress={() => void save(draft).then((ok) => ok && onDone())} />
+      <PrimaryButton
+        label="Salvar"
+        loading={saving}
+        onPress={() => void save(simples ? simpleDraft : draft).then((ok) => ok && onDone())}
+      />
       {canCancel ? <PrimaryButton label="Cancelar" variant="ghost" onPress={onDone} /> : null}
-      </>
-      )}
     </Card>
   )
 }

@@ -86,11 +86,7 @@ export function KanbanTimelinePane({ tasks }: Props)
           {dayTasks.map((t) =>
           {
             const bg = colors[CATEGORY_TINT[inferLifeCategory(t)] ?? 'tasksMuted']
-            const start = t.horaMinutos != null ? minutesToLabel(t.horaMinutos) : '--'
-            const end =
-              t.horaMinutos != null
-                ? minutesToLabel(t.horaMinutos + Math.max(30, t.estimativaMinutos || 30))
-                : ''
+            const start = t.horaMinutos != null ? minutesToLabel(t.horaMinutos) : 'Sem hora'
             return (
               <Pressable
                 key={t.id}
@@ -146,7 +142,7 @@ export function KanbanTimelinePane({ tasks }: Props)
                     {t.titulo}
                   </Text>
                   <Text variant="caption" style={{ color: colors.inkMuted }}>
-                    {end ? `${start} às ${end}` : start}
+                    {start}
                   </Text>
                 </View>
               </Pressable>

@@ -182,6 +182,36 @@ export async function getLastNativePushResponse(): Promise<{
 
 const EVENING_ID = 'axel-evening-plan'
 const MORNING_ID = 'axel-morning-first-step'
+const CHECKIN_ID = 'sunfy-morning-checkin'
+
+/** Um aviso por dia, às 8h30, só se ainda falta sono ou humor. Some quando os dois estão feitos. */
+export async function syncMorningCheckInReminder(missing: { sleep: boolean; mood: boolean }): Promise<void>
+{
+  await Notifications.cancelScheduledNotificationAsync(CHECKIN_ID).catch(() => undefined)
+  if (!missing.sleep && !missing.mood) return
+  const perm = await Notifications.getPermissionsAsync()
+  if (!perm.granted) return
+  await setNativeAndroidChannel()
+  const at = new Date()
+  at.setSeconds(0, 0)
+  at.setHours(8, 30, 0, 0)
+  if (at.getTime() <= Date.now() + 30000) at.setDate(at.getDate() + 1)
+  const body = missing.sleep && missing.mood
+    ? 'Falta o sono e o humor.'
+    : missing.sleep
+      ? 'Falta o sono.'
+      : 'Falta o humor.'
+  await Notifications.scheduleNotificationAsync({
+    identifier: CHECKIN_ID,
+    content: {
+      title: 'SunFy',
+      body,
+      sound: 'default',
+      data: { url: '/(tabs)/saude' },
+    },
+    trigger: withAlertChannel({ type: Notifications.SchedulableTriggerInputTypes.DATE, date: at }),
+  })
+}
 
 /** Lembrete diário local do ritual da noite (não depende de servidor). */
 export async function scheduleEveningPlanReminder(hour: number, minute: number): Promise<boolean>

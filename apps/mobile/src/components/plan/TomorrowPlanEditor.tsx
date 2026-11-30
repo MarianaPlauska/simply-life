@@ -69,7 +69,6 @@ export function TomorrowPlanEditor({
 
   return (
     <View style={{ gap: 8 }}>
-      <Text variant="caption" muted>Um jeito de encaixar o dia (horários são sugestão)</Text>
       {rows.map((row) => (
         <View key={row.id} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <TimeCell value={row.inicio} onCommit={(minutes) => onTime(row.id, minutes)} />
@@ -92,7 +91,9 @@ export function TomorrowPlanEditor({
               padding: 0,
             }}
           />
-          <Text variant="caption" muted>{formatMinutesPt(row.minutos)}</Text>
+          {row.kind === 'compromisso' ? null : (
+            <Text variant="caption" muted>{formatMinutesPt(row.minutos)}</Text>
+          )}
           <Pressable
             onPress={() => onRemove(row.id)}
             accessibilityLabel={`Tirar ${row.label}`}

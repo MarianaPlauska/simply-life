@@ -58,6 +58,11 @@ export async function scheduleMorningFirstStep(_when: Date, _firstStep: string):
 {
 }
 
+/** Web: o check-in da manhã não gera aviso local. */
+export async function syncMorningCheckInReminder(_missing: { sleep: boolean; mood: boolean }): Promise<void>
+{
+}
+
 export async function scheduleFocusEnd(_seconds: number, _taskTitle: string | null): Promise<void>
 {
 }
