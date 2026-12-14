@@ -53,8 +53,29 @@ describe('layoutDaTela', () =>
     expect(l.listaComDetalhe).toBe(true)
   })
 
-  it('tablet pequeno com pouco espaço útil fica em uma coluna', () =>
+  it('Tab S10 16:10 paisagem usa as duas colunas e o detalhe ao lado', () =>
   {
-    expect(layoutDaTela(640, 900, 640 - RAIL).colunasInicio).toBe(1)
+    for (const [w, h] of [[1056, 660], [1152, 720], [1280, 800], [1408, 880]] as const)
+    {
+      const l = layoutDaTela(w, h, w - 256)
+      expect(l.classe).toBe('tablet-landscape')
+      expect(l.colunasInicio).toBe(2)
+      expect(l.listaComDetalhe).toBe(true)
+      expect(l.folhaCentral).toBe(true)
+      expect(l.folhaLargura).toBe(560)
+    }
+  })
+
+  it('Tab S10 16:10 retrato não estica a folha nem abre o detalhe ao lado', () =>
+  {
+    for (const [w, h] of [[720, 1152], [800, 1280]] as const)
+    {
+      const conteudo = w >= 768 ? w - 76 : w
+      const l = layoutDaTela(w, h, conteudo)
+      expect(l.classe).toBe('tablet')
+      expect(l.listaComDetalhe).toBe(false)
+      expect(l.folhaCentral).toBe(true)
+      expect(l.folhaLargura).toBe(560)
+    }
   })
 })

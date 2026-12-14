@@ -344,16 +344,16 @@ export function HealthDiaryStudio(props: Props)
         {comNota.length > 0 ? (
           <View style={{ gap: 8 }}>
             <Text variant="caption" muted style={{ marginLeft: 4 }}>Últimas anotações</Text>
-            <GroupedList>
+            <GroupedList flat dividerLeft={40}>
               {comNota.slice(0, 3).map((h) => (
                 onClearNote ? (
                   <SwipeRow
                     key={h.id}
-                    bg={colors.elevated}
+                    bg={colors.canvas}
                     right={{ label: 'Apagar', icon: 'trash-outline', color: colors.danger, onPress: () => onClearNote(h.id) }}
                   >
                     <GroupedRow
-                      leading={<RowGlyph name={moodIcon(h.humor)} color={moodColor(h.humor)} />}
+                      leading={<RowGlyph plain name={moodIcon(h.humor)} color={colors.inkMuted} />}
                       title={h.nota ?? ''}
                       subtitle={`${formatDayPt((h.data || '').slice(0, 10))} · ${moodLabel(h.humor)}`}
                       onPress={onOpenNotes}
@@ -362,7 +362,7 @@ export function HealthDiaryStudio(props: Props)
                 ) : (
                   <View key={h.id}>
                     <GroupedRow
-                      leading={<RowGlyph name={moodIcon(h.humor)} color={moodColor(h.humor)} />}
+                      leading={<RowGlyph plain name={moodIcon(h.humor)} color={colors.inkMuted} />}
                       title={h.nota ?? ''}
                       subtitle={`${formatDayPt((h.data || '').slice(0, 10))} · ${moodLabel(h.humor)}`}
                       onPress={onOpenNotes}
@@ -371,7 +371,7 @@ export function HealthDiaryStudio(props: Props)
                 )
               ))}
               <GroupedRow
-                leading={<RowGlyph name="document-text" color={colors.tasks} />}
+                leading={<RowGlyph plain name="document-text" color={colors.inkMuted} />}
                 title="Abrir anotações"
                 onPress={onOpenNotes}
               />
@@ -381,28 +381,27 @@ export function HealthDiaryStudio(props: Props)
 
         <View style={{ gap: 8 }}>
           <Text variant="caption" muted style={{ marginLeft: 4 }}>Mais do seu diário</Text>
-          <GroupedList>
+          <GroupedList flat dividerLeft={40}>
             {daySlot ? (
               <GroupedRow
-                leading={<RowGlyph name="today" color={colors.axelFill} />}
+                leading={<RowGlyph plain name="today" color={colors.inkMuted} />}
                 title="Seu dia"
-                subtitle="Agenda e o que foi concluído"
                 onPress={() => toggle('dia')}
                 chevron={false}
                 trailing={caret('dia')}
               />
             ) : null}
             <GroupedRow
-              leading={<RowGlyph name="stats-chart" color={colors.health} />}
+              leading={<RowGlyph plain name="stats-chart" color={colors.inkMuted} />}
               title="Padrões"
-              subtitle={total > 0 ? `${total} registro(s) de humor` : 'Aparecem depois de alguns check-ins'}
+              value={total > 0 ? String(total) : undefined}
               onPress={() => toggle('padroes')}
               chevron={false}
               trailing={caret('padroes')}
             />
             {notesBlock ? (
               <GroupedRow
-                leading={<RowGlyph name="book" color={colors.finance} />}
+                leading={<RowGlyph plain name="book" color={colors.inkMuted} />}
                 title="O que você escreveu"
                 value={String(comNota.length)}
                 onPress={() => toggle('notas')}
@@ -412,15 +411,14 @@ export function HealthDiaryStudio(props: Props)
             ) : null}
             {comNota.length === 0 ? (
               <GroupedRow
-                leading={<RowGlyph name="document-text" color={colors.tasks} />}
+                leading={<RowGlyph plain name="document-text" color={colors.inkMuted} />}
                 title="Abrir anotações"
                 onPress={onOpenNotes}
               />
             ) : null}
             <GroupedRow
-              leading={<RowGlyph name="download" color={colors.inkMuted} />}
+              leading={<RowGlyph plain name="download" color={colors.inkMuted} />}
               title="Relatório por período"
-              subtitle="Humor, gastos, água, sono e tarefas em PDF"
               onPress={() => router.push('/relatorio' as never)}
             />
           </GroupedList>

@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "anti-slop-design": {
+      "commit": "071fd3c40a57d1e6bd6953b4d10974afb4626d04",
+      "computedHash": "5a5c6b208febb30f43752bc75b0906f37661ebc25b27a5dcd3353243d133d4c5",
+      "skillPath": "SKILL.md",
+      "source": "wwewtech/anti-slop-design",
+      "sourceType": "github"
+    },
+    "no-slop-ui": {
+      "commit": "3e380e878707b4fa0f16eac408e16946de54ea45",
+      "computedHash": "a9412c9523ce873332474bfe17f8cb067e3e26a575eae18c37524012d8a9c1e7",
+      "skillPath": "SKILL.md",
+      "source": "LeoStehlik/no-slop-ui",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

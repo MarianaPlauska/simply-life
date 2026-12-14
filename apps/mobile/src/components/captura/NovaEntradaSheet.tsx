@@ -1,24 +1,31 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import
 {
+  Keyboard,
   KeyboardAvoidingView,
+  PanResponder,
   Platform,
   Pressable,
   ScrollView,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import
 {
   localTodayIso,
+  parseDespejo,
   parseEntrada,
+  stampListTag,
+  tomDoLimite,
   type EntradaChipId,
   type EntradaLida,
   type EntradaTipo,
 } from '@simply-life/shared'
 import { Modal } from '../../ui/Modal'
 import { CloseButton, PrimaryButton, Text } from '../../ui'
+import { Icon } from '../../ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useCaptureStore, type CaptureKind } from '../../store/captureStore'
 import { useAuthStore } from '../../store/authStore'
@@ -27,8 +34,15 @@ import { useNotesStore } from '../../store/notesStore'
 import { hapticLight } from '../../lib/haptics'
 import { friendlyError } from '../../lib/friendlyError'
 import { useWorkspace } from '../../layout/useWorkspace'
+import { GastoForm, gastoVazio, type GastoRascunho } from './GastoForm'
+import { FolhaNativa } from './FolhaNativa'
+import { useMonthProjection } from '../finance/FinanceForecastCards'
+import { useKanbanListsStore } from '../../store/kanbanListsStore'
 
-const TIPOS: { id: EntradaTipo; label: string }[] = [
+type Modo = 'despejar' | EntradaTipo
+
+const MODOS: { id: Modo; label: string }[] = [
+  { id: 'despejar', label: 'Dump' },
   { id: 'tarefa', label: 'Tarefa' },
   { id: 'gasto', label: 'Gasto' },
   { id: 'nota', label: 'Nota' },
@@ -64,6 +78,61 @@ function tipoAberto(kind: CaptureKind): EntradaTipo
   return 'tarefa'
 }
 
+function modosDoKind(kind: CaptureKind): { id: Modo; label: string }[]
+{
+  if (kind === 'task')
+  {
+    return [
+      { id: 'tarefa', label: 'Tarefa' },
+      { id: 'despejar', label: 'Dump' },
+    ]
+  }
+  if (kind === 'note') return [{ id: 'nota', label: 'Nota' }]
+  if (kind === 'expense') return [{ id: 'gasto', label: 'Gasto' }]
+  return MODOS
+}
+
+/** Altura do teclado. No navegador usa visualViewport; no nativo, o evento do teclado. */
+function useTeclado(): number
+{
+  const [altura, setAltura] = useState(0)
+
+  useEffect(() =>
+  {
+    if (Platform.OS === 'web')
+    {
+      const vv = typeof window !== 'undefined' ? window.visualViewport : null
+      if (!vv) return
+      const medir = () =>
+      {
+        const sobra = window.innerHeight - vv.height - vv.offsetTop
+        setAltura(Math.max(0, Math.round(sobra)))
+      }
+      medir()
+      vv.addEventListener('resize', medir)
+      vv.addEventListener('scroll', medir)
+      return () =>
+      {
+        vv.removeEventListener('resize', medir)
+        vv.removeEventListener('scroll', medir)
+      }
+    }
+
+    const mostrar = Keyboard.addListener('keyboardDidShow', (e) =>
+    {
+      setAltura(Math.round(e.endCoordinates?.height ?? 0))
+    })
+    const esconder = Keyboard.addListener('keyboardDidHide', () => setAltura(0))
+    return () =>
+    {
+      mostrar.remove()
+      esconder.remove()
+    }
+  }, [])
+
+  return altura
+}
+
 function shiftIso(iso: string, days: number): string
 {
   const [y, m, d] = iso.split('-').map(Number)
@@ -81,6 +150,18 @@ function rotuloData(iso: string, hoje: string): string
   const dia = Number(iso.slice(8, 10))
   const mes = Number(iso.slice(5, 7)) - 1
   return `${dia} ${meses[mes] ?? ''}`
+}
+
+function chaveLinha(i: number, linha: string): string
+{
+  return `${i}:${linha}`
+}
+
+function proximoTipo(atual: EntradaTipo, permitidos: EntradaTipo[]): EntradaTipo
+{
+  const lista = permitidos.length > 0 ? permitidos : (['tarefa'] as EntradaTipo[])
+  const i = lista.indexOf(atual)
+  return lista[(i + 1) % lista.length] ?? 'tarefa'
 }
 
 function horaParaMinutos(time: string | null): number | null
@@ -126,6 +207,9 @@ export function NovaEntradaSheet()
 {
   const { colors, space } = useTheme()
   const insets = useSafeAreaInsets()
+  const teclado = useTeclado()
+  const { height: janela, width: largura } = useWindowDimensions()
+  const projection = useMonthProjection()
   // tablet: folha centralizada, com largura de leitura
   const { layout } = useWorkspace()
   const central = layout.folhaCentral
@@ -137,11 +221,15 @@ export function NovaEntradaSheet()
   const isGuest = useAuthStore((s) => s.isGuest)
   const addTask = useDataStore((s) => s.addTask)
   const addExpenseFromText = useDataStore((s) => s.addExpenseFromText)
+  const addContaFixa = useDataStore((s) => s.addContaFixa)
   const createNote = useNotesStore((s) => s.create)
   const updateNote = useNotesStore((s) => s.update)
 
   const [text, setText] = useState('')
   const [locked, setLocked] = useState<EntradaTipo | null>(null)
+  const [modoLock, setModoLock] = useState<Modo | null>(null)
+  const [tipoLinha, setTipoLinha] = useState<Record<string, EntradaTipo>>({})
+  const [fora, setFora] = useState<Set<string>>(() => new Set())
   const [hide, setHide] = useState<Set<EntradaChipId>>(() => new Set())
   const [manual, setManual] = useState<Manual>({})
   const [painel, setPainel] = useState<Painel>(null)
@@ -150,6 +238,11 @@ export function NovaEntradaSheet()
   const [contexto, setContexto] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [snap, setSnap] = useState<'meio' | 'alto'>('meio')
+  const [gasto, setGasto] = useState<GastoRascunho>(() => gastoVazio(localTodayIso()))
+  const [pastaId, setPastaId] = useState<string | null>(null)
+  const pastas = useKanbanListsStore((s) => s.lists)
+  const hidratarPastas = useKanbanListsStore((s) => s.hydrate)
 
   const legadoGasto = open && studio && kind === 'expense'
 
@@ -158,6 +251,9 @@ export function NovaEntradaSheet()
     if (!open || legadoGasto) return
     setText('')
     setLocked(null)
+    setModoLock(kind === 'dump' ? 'despejar' : null)
+    setTipoLinha({})
+    setFora(new Set())
     setHide(new Set())
     setManual({})
     setPainel(null)
@@ -166,13 +262,70 @@ export function NovaEntradaSheet()
     setContexto('')
     setSaving(false)
     setError(null)
-  }, [open, legadoGasto, seedLancamento])
+    setSnap('meio')
+    setGasto(gastoVazio(localTodayIso()))
+    setPastaId(null)
+    hidratarPastas()
+  }, [open, legadoGasto, seedLancamento, kind, hidratarPastas])
 
   const hoje = localTodayIso()
   const base = useMemo(() => parseEntrada(text, new Date()), [text])
+  const despejo = useMemo(() => parseDespejo(text, new Date()), [text])
   const efetivo = useMemo(() => aplicar(base, hide, manual, hoje), [base, hide, manual, hoje])
   const aberto = tipoAberto(kind)
-  const tipo: EntradaTipo = locked ?? (efetivo.cents != null ? 'gasto' : aberto)
+  const modos = modosDoKind(kind)
+  const tiposOk = modos.map((m) => m.id).filter((id): id is EntradaTipo => id !== 'despejar')
+  const tipoBruto: EntradaTipo = locked ?? (efetivo.cents != null && tiposOk.includes('gasto') ? 'gasto' : aberto)
+  const tipo: EntradaTipo = tiposOk.includes(tipoBruto) ? tipoBruto : (tiposOk[0] ?? 'tarefa')
+  const modoLockOk = modoLock && modos.some((m) => m.id === modoLock) ? modoLock : null
+  const modo: Modo = modoLockOk ?? (despejo.length > 1 && modos.some((m) => m.id === 'despejar') ? 'despejar' : tipo)
+  const linhasVivas = despejo
+    .map((item, i) =>
+    {
+      const chave = chaveLinha(i, item.linha)
+      const sugerido = tiposOk.includes(item.tipoSugerido) ? item.tipoSugerido : 'tarefa'
+      const escolhido = tipoLinha[chave]
+      return {
+        item,
+        chave,
+        tipoItem: escolhido && tiposOk.includes(escolhido) ? escolhido : sugerido,
+      }
+    })
+    .filter((row) => !fora.has(row.chave))
+
+  const larga = largura >= 768 || central
+  const fracao = snap === 'alto' ? 0.92 : 0.55
+  const alturaFolha = Math.round(Math.max(280, (janela - teclado) * fracao))
+  const tomLimite = tomDoLimite((gasto.cents ?? 0) / 100, Math.max(0, projection.sobra))
+
+  const fechar = () =>
+  {
+    if (saving) return
+    closeCapture()
+  }
+  const fecharRef = useRef(fechar)
+  fecharRef.current = fechar
+  const snapRef = useRef(snap)
+  snapRef.current = snap
+  const alca = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderRelease: (_, gesto) =>
+      {
+        if (gesto.dy < -28)
+        {
+          setSnap('alto')
+          return
+        }
+        if (gesto.dy > 64)
+        {
+          if (snapRef.current === 'alto') setSnap('meio')
+          else fecharRef.current()
+        }
+      },
+    }),
+  ).current
 
   if (!open || legadoGasto) return null
 
@@ -200,20 +353,130 @@ export function NovaEntradaSheet()
     chips.push({ id: 'link', label: rotulo })
   }
 
-  const fechar = () =>
-  {
-    if (saving) return
-    closeCapture()
-  }
-
   const alternarPainel = (id: Painel) =>
   {
     setPainel((atual) => (atual === id ? null : id))
     if (id === 'hora') setHoraRascunho(efetivo.time ?? '')
   }
 
+  const salvarLinha = async (item: EntradaLida, tipoItem: EntradaTipo, frase: string) =>
+  {
+    const titulo = (item.titulo || frase).trim()
+    const data = tipoItem === 'nota' ? null : (item.date ?? hoje)
+    if (tipoItem === 'tarefa')
+    {
+      const marcas = [
+        item.rrule ? `RRULE:${item.rrule}` : '',
+        item.durationMin ? `DUR:${item.durationMin}` : '',
+        item.link
+          ? `${item.linkKind === 'image' ? 'IMG' : 'LINK'}:${item.link}`
+          : '',
+      ].filter(Boolean)
+      await addTask(titulo, isGuest, marcas.length ? marcas.join('\n') : undefined, {
+        dataVencimento: data,
+        horaMinutos: item.horaMinutos,
+        ...(item.durationMin ? { estimativaMinutos: item.durationMin } : {}),
+      })
+      return
+    }
+    if (tipoItem === 'gasto')
+    {
+      if (item.amountCents == null || item.amountCents <= 0)
+      {
+        throw new Error(`Falta o valor em "${titulo || frase}".`)
+      }
+      const valor = item.amountCents / 100
+      const res = await addExpenseFromText(`${titulo} ${valor.toFixed(2).replace('.', ',')}`, isGuest, {
+        lido: { titulo, valor },
+        data: data ?? hoje,
+        tipo: 'despesa',
+      })
+      if (!res.ok) throw new Error(res.error || 'Não foi possível salvar o gasto')
+      return
+    }
+    const row = await createNote('diario')
+    if (!row) throw new Error('Não foi possível guardar a nota')
+    await updateNote(row.id, { titulo: titulo.slice(0, 80), conteudo: frase })
+  }
+
   const salvar = async () =>
   {
+    if (modo === 'despejar')
+    {
+      if (linhasVivas.length === 0)
+      {
+        setError('Escreva uma coisa por linha.')
+        return
+      }
+      setSaving(true)
+      setError(null)
+      try
+      {
+        for (const row of linhasVivas)
+        {
+          await salvarLinha(row.item, row.tipoItem, row.item.linha)
+        }
+        hapticLight()
+        closeCapture()
+      }
+      catch (e)
+      {
+        setError(friendlyError(e, 'Falha ao salvar'))
+        setSaving(false)
+      }
+      return
+    }
+
+    if (modo === 'gasto')
+    {
+      if (gasto.cents == null || gasto.cents <= 0)
+      {
+        setError('Informe o valor.')
+        return
+      }
+      const tituloGasto = (gasto.titulo || gasto.nota || (gasto.receita ? 'Receita' : 'Gasto')).trim()
+      const valor = gasto.cents / 100
+      setSaving(true)
+      setError(null)
+      try
+      {
+        const res = await addExpenseFromText(`${tituloGasto} ${valor.toFixed(2).replace('.', ',')}`, isGuest, {
+          lido: { titulo: tituloGasto, valor },
+          data: gasto.data,
+          tipo: gasto.receita ? 'receita' : 'despesa',
+          categoria: gasto.categoria,
+          folderId: gasto.folderId ?? undefined,
+          cardId: gasto.cartao ? gasto.cardId ?? undefined : undefined,
+          formaPagamento: gasto.cartao ? 'cartao' : 'debito',
+        })
+        if (!res.ok)
+        {
+          setError(res.error || 'Não foi possível salvar')
+          setSaving(false)
+          return
+        }
+        if (gasto.fixa && !gasto.receita)
+        {
+          const dia = Number(gasto.data.slice(8, 10))
+          await addContaFixa({
+            nome: tituloGasto,
+            valor,
+            categoria: gasto.categoria,
+            diaVencimento: Number.isFinite(dia) ? dia : undefined,
+            isGuest,
+          })
+        }
+        hapticLight()
+        closeCapture()
+      }
+      catch (e)
+      {
+        setError(friendlyError(e, 'Falha ao salvar'))
+        setSaving(false)
+      }
+      return
+    }
+
     const titulo = efetivo.titulo.trim()
     const frase = text.trim()
     if (!frase)
@@ -247,6 +510,7 @@ export function NovaEntradaSheet()
             ? `${efetivo.linkKind === 'image' ? 'IMG' : 'LINK'}:${efetivo.link}`
             : '',
           contexto.trim(),
+          pastaId ? stampListTag('', pastaId) : '',
         ].filter(Boolean)
         await addTask(titulo, isGuest, marcas.length ? marcas.join('\n') : undefined, {
           dataVencimento: data,
@@ -291,49 +555,47 @@ export function NovaEntradaSheet()
     }
   }
 
-  return (
-    <Modal visible transparent animationType={central ? 'fade' : 'slide'} onRequestClose={fechar}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{
-          flex: 1,
-          justifyContent: central ? 'center' : 'flex-end',
-          padding: central ? space.lg : 0,
-        }}
-      >
-        <Pressable
-          accessibilityLabel="Fechar"
-          onPress={fechar}
-          style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.overlay }}
-        />
+  const nativa = Platform.OS !== 'web' && !larga
+  const folha = (
         <View
           style={{
-            backgroundColor: colors.elevated,
-            borderTopLeftRadius: 28,
-            borderTopRightRadius: 28,
-            borderBottomLeftRadius: central ? 28 : 0,
-            borderBottomRightRadius: central ? 28 : 0,
-            paddingHorizontal: central ? space.lg : space.md,
-            paddingTop: central ? space.lg : 10,
-            paddingBottom: central ? space.lg : Math.max(insets.bottom, 12),
+            backgroundColor: nativa ? 'transparent' : colors.elevated,
+            borderTopLeftRadius: nativa ? 0 : 28,
+            borderTopRightRadius: nativa ? 0 : 28,
+            borderBottomLeftRadius: larga ? 28 : 0,
+            borderBottomRightRadius: larga ? 28 : 0,
+            paddingHorizontal: larga ? space.lg : space.md,
+            paddingTop: larga ? space.lg : 4,
+            paddingBottom: larga ? space.lg : Math.max(insets.bottom, 12),
             gap: 12,
             width: '100%',
-            maxWidth: central ? layout.folhaLargura : undefined,
+            maxWidth: larga ? 560 : undefined,
             alignSelf: 'center',
-            maxHeight: central ? '80%' : '88%',
+            height: nativa || larga ? undefined : alturaFolha,
+            maxHeight: larga ? Math.min(janela * 0.9, Math.max(320, janela - teclado - 24)) : undefined,
           }}
         >
-          {central ? null : (
+          {nativa || larga ? null : (
             <View
-              accessibilityLabel="Arrastar para fechar"
+              accessibilityLabel="Arrastar a folha"
+              {...alca.panHandlers}
               style={{
                 alignSelf: 'center',
-                width: 36,
-                height: 4,
-                borderRadius: 999,
-                backgroundColor: colors.hairlineStrong,
+                width: 44,
+                height: 44,
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
-            />
+            >
+              <View
+                style={{
+                  width: 36,
+                  height: 4,
+                  borderRadius: 999,
+                  backgroundColor: colors.hairlineStrong,
+                }}
+              />
+            </View>
           )}
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text variant="section" style={{ flex: 1, fontSize: 22 }}>
@@ -351,9 +613,9 @@ export function NovaEntradaSheet()
               gap: 4,
             }}
           >
-            {TIPOS.map((item) =>
+            {modos.map((item) =>
             {
-              const ativo = tipo === item.id
+              const ativo = modo === item.id
               return (
                 <Pressable
                   key={item.id}
@@ -361,7 +623,8 @@ export function NovaEntradaSheet()
                   accessibilityState={{ selected: ativo }}
                   onPress={() =>
                   {
-                    setLocked(item.id)
+                    setModoLock(item.id)
+                    setLocked(item.id === 'despejar' ? null : item.id)
                     setPainel(null)
                   }}
                   style={{
@@ -370,10 +633,11 @@ export function NovaEntradaSheet()
                     borderRadius: 10,
                     alignItems: 'center',
                     justifyContent: 'center',
+                    paddingHorizontal: 2,
                     backgroundColor: ativo ? colors.brand : 'transparent',
                   }}
                 >
-                  <Text variant="label" color={ativo ? colors.onBrand : colors.inkMuted}>
+                  <Text variant="caption" numberOfLines={1} color={ativo ? colors.onBrand : colors.inkMuted}>
                     {item.label}
                   </Text>
                 </Pressable>
@@ -381,7 +645,19 @@ export function NovaEntradaSheet()
             })}
           </View>
 
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            style={{ flexGrow: 0, flexShrink: 1 }}
+            contentContainerStyle={{ gap: 12 }}
+          >
+            {modo === 'gasto' ? (
+              <GastoForm
+                value={gasto}
+                onChange={setGasto}
+                mostrarSalario={kind === 'expense' || gasto.receita}
+                limite={tomLimite}
+              />
+            ) : (
             <TextInput
               value={text}
               onChangeText={(next) =>
@@ -391,12 +667,12 @@ export function NovaEntradaSheet()
                 setManual({})
                 setError(null)
               }}
-              placeholder="Tarefa, horário ou valor"
+              placeholder={modo === 'despejar' ? 'Uma coisa por linha' : modo === 'nota' ? 'A nota' : 'Tarefa, horário ou valor'}
               placeholderTextColor={colors.inkFaint}
               autoFocus
               multiline
               style={{
-                minHeight: 52,
+                minHeight: modo === 'despejar' && snap === 'alto' ? 140 : 52,
                 borderRadius: 12,
                 paddingHorizontal: 14,
                 paddingVertical: 12,
@@ -407,8 +683,68 @@ export function NovaEntradaSheet()
                 borderColor: colors.hairlineStrong,
               }}
             />
+            )}
 
-            {chips.length > 0 ? (
+            {modo === 'despejar' && linhasVivas.length > 0 ? (
+              <View style={{ gap: 8 }}>
+                {linhasVivas.map((row) => (
+                  <View
+                    key={row.chave}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                      minHeight: 44,
+                    }}
+                  >
+                    <Text variant="body" numberOfLines={1} style={{ flex: 1 }}>
+                      {row.item.titulo || row.item.linha}
+                    </Text>
+                    {tiposOk.length > 1 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Tipo ${row.tipoItem}. Toque para trocar.`}
+                      onPress={() =>
+                      {
+                        setTipoLinha((atual) => ({
+                          ...atual,
+                          [row.chave]: proximoTipo(row.tipoItem, tiposOk),
+                        }))
+                      }}
+                      style={{
+                        minHeight: 36,
+                        paddingHorizontal: 10,
+                        borderRadius: 999,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: colors.fill,
+                      }}
+                    >
+                      <Text variant="caption">
+                        {row.tipoItem === 'gasto' ? 'Gasto' : row.tipoItem === 'nota' ? 'Nota' : 'Tarefa'}
+                      </Text>
+                    </Pressable>
+                    ) : (
+                      <Text variant="caption" color={colors.inkMuted}>Tarefa</Text>
+                    )}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Tirar da lista"
+                      onPress={() =>
+                      {
+                        setFora((atual) => new Set(atual).add(row.chave))
+                      }}
+                      hitSlop={8}
+                      style={{ minWidth: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' }}
+                    >
+                      <Icon name="close" size={16} color={colors.inkMuted} />
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
+            {modo === 'tarefa' && chips.length > 0 ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {chips.map((chip) => (
                   <Pressable
@@ -438,12 +774,36 @@ export function NovaEntradaSheet()
                       borderColor: colors.hairlineStrong,
                     }}
                   >
-                    <Text variant="caption" style={{ fontVariant: ['tabular-nums'] }}>{chip.label}  ×</Text>
+                    <Text variant="caption" style={{ fontVariant: ['tabular-nums'] }}>{chip.label}  x</Text>
                   </Pressable>
                 ))}
               </View>
             ) : null}
 
+            {modo === 'tarefa' ? (
+            <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Icon name="folder" size={18} color={colors.inkMuted} />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setPastaId(null)}
+                  style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 8, borderBottomWidth: pastaId ? 0 : 2, borderBottomColor: colors.brandInk }}
+                >
+                  <Text variant="caption" color={pastaId ? colors.inkMuted : colors.ink}>Sem pasta</Text>
+                </Pressable>
+                {pastas.map((p) => (
+                  <Pressable
+                    key={p.id}
+                    accessibilityRole="button"
+                    onPress={() => setPastaId(p.id)}
+                    style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 8, borderRadius: 8, borderBottomWidth: pastaId === p.id ? 2 : 0, borderBottomColor: colors.brandInk }}
+                  >
+                    <Text variant="caption" color={pastaId === p.id ? colors.ink : colors.inkMuted}>{p.name}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {([
                 ['data', 'Data'],
@@ -637,6 +997,8 @@ export function NovaEntradaSheet()
                 })}
               </View>
             ) : null}
+            </>
+            ) : null}
 
             {error ? (
               <Text variant="caption" color={colors.danger}>
@@ -646,13 +1008,34 @@ export function NovaEntradaSheet()
           </ScrollView>
 
           <PrimaryButton
-            label="Salvar"
+            label={modo === 'despejar' ? `Salvar tudo (${linhasVivas.length})` : modo === 'gasto' ? (gasto.receita ? 'Salvar receita' : 'Salvar despesa') : 'Salvar'}
             block
             loading={saving}
-            disabled={saving || !text.trim()}
+            disabled={saving || (modo === 'despejar' ? linhasVivas.length === 0 : modo === 'gasto' ? !(gasto.cents != null && gasto.cents > 0) : !text.trim())}
             onPress={() => void salvar()}
           />
         </View>
+  )
+
+  if (nativa) return <FolhaNativa onClose={fechar}>{folha}</FolhaNativa>
+
+  return (
+    <Modal visible transparent animationType={central ? 'fade' : 'slide'} onRequestClose={fechar}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{
+          flex: 1,
+          justifyContent: larga ? 'center' : 'flex-end',
+          padding: larga ? space.lg : 0,
+          paddingBottom: larga ? space.lg : (Platform.OS === 'ios' ? 0 : teclado),
+        }}
+      >
+        <Pressable
+          accessibilityLabel="Fechar"
+          onPress={fechar}
+          style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.overlay }}
+        />
+        {folha}
       </KeyboardAvoidingView>
     </Modal>
   )

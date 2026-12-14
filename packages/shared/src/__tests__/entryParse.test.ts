@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseEntrada } from '../entryParse'
+import { parseEntrada, parseDespejo } from '../entryParse'
 
 /** Domingo, 13 dez 2026, no fuso do teste. Amanhã é 14. */
 const REF = new Date(2026, 11, 13, 21, 0, 0)
@@ -136,5 +136,19 @@ describe('parseEntrada: data escrita', () =>
     expect(lido.linkKind).toBe('image')
     expect(lido.durationMin).toBe(45)
     expect(lido.titulo).toBe('quadro')
+  })
+
+  it('despejo lê uma coisa por linha', () =>
+  {
+    const itens = parseDespejo(
+      'devolver o livro amanhã 16h\nlanche 8,00\nlembrar de levar a garrafa',
+      REF,
+    )
+    expect(itens.map((item) => item.tipoSugerido)).toEqual(['tarefa', 'gasto', 'tarefa'])
+    expect(itens[0].time).toBe('16:00')
+    expect(itens[0].date).toBe('2026-12-14')
+    expect(itens[1].amountCents).toBe(800)
+    expect(itens[2].titulo).toBe('lembrar de levar a garrafa')
+    expect(parseDespejo('  \n\n só uma \n', REF)).toHaveLength(1)
   })
 })

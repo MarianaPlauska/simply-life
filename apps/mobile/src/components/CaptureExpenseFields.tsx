@@ -6,6 +6,7 @@ import { Icon } from '../ui/Icon'
 import { DateField } from '../ui/DateField'
 import { useTheme } from '../theme/ThemeProvider'
 import { ExpenseCategoryChips, ExpenseFixasChips } from './finance/ExpenseCategoryChips'
+import { ProximoSalario } from './finance/FinanceSalaryPane'
 import type { PartnerWorkspaceState } from '../lib/partnerWorkspace'
 
 type Pagamento = 'conta' | 'cartao' | 'boleto'
@@ -30,7 +31,7 @@ function ChoiceChip({
       style={{
         minHeight: 40,
         paddingHorizontal: 12,
-        borderRadius: 999,
+        borderRadius: 8,
         justifyContent: 'center',
         backgroundColor: active ? colors.axelMuted : colors.hairline,
         borderWidth: 1,
@@ -392,6 +393,8 @@ export function CaptureExpenseFields({
           </Text>
         </View>
       ) : null}
+
+      <ProximoSalario />
 
       {partnerWs?.partnerUserId ? (
         <View style={{ gap: space.sm }}>

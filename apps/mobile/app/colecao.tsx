@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import {
   CHAMA_PRIZE_RULES,
   CHAMA_WEEK_GOAL_DAYS,
@@ -163,6 +163,23 @@ export default function ColecaoScreen()
   return (
     <Screen scroll tabBarInset={false}>
       <StackHeader title="Álbum e prêmios" subtitle="Cada semana fechada vira uma peça e conta para os seus prêmios" />
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Abrir cartas"
+        onPress={() => router.push('/cartas' as never)}
+        style={{
+          minHeight: 48,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          marginTop: space.sm,
+        }}
+      >
+        <Icon name="albums" size={20} color={colors.ink} />
+        <Text variant="body" style={{ flex: 1 }}>Cartas</Text>
+        <Icon name="chevron-forward" size={16} color={colors.inkMuted} />
+      </Pressable>
 
       <View style={{ gap: space.md }}>
         <Card style={{ gap: space.sm }}>

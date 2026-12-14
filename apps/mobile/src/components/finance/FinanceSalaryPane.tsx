@@ -63,7 +63,7 @@ const ESCALA_HORARIO: Record<Exclude<Escala, 'outra'>, { entrada: string; saida:
   '6x1': { entrada: '08:00', saida: '16:20', intervalo: '60', dias: '6' },
 }
 
-function NextMonthPlan()
+export function ProximoSalario()
 {
   const salary = useSalaryStore((s) => s.salary)
   const setPlan = useSalaryStore((s) => s.setPlan)
@@ -182,7 +182,7 @@ export function FinanceSalaryPane()
         {sched.valorHora != null ? (
           <Row label="Sua hora" value={horaExtra != null ? `${formatBRL(sched.valorHora)} · extra ${formatBRL(horaExtra)}` : formatBRL(sched.valorHora)} />
         ) : null}
-        <NextMonthPlan />
+        <ProximoSalario />
       </SalaryBlock>
 
       {forecast ? (

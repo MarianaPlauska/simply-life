@@ -46,7 +46,7 @@ export function visibleCuidadosTabs(on: (id: AppModuleId) => boolean)
 export const HEALTH_SECTION_INTRO: Record<HealthSection, { title: string; subtitle: string }> = {
   diario: {
     title: 'Diário',
-    subtitle: 'Humor e uma frase do dia.',
+    subtitle: '',
   },
   hoje: {
     title: 'Hoje',

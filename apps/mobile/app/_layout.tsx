@@ -3,6 +3,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from '@rea
 import { View, ActivityIndicator, AppState, Platform } from 'react-native'
 import { Stack, usePathname } from 'expo-router'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
 import { StatusBar } from 'expo-status-bar'
 import * as SplashScreen from 'expo-splash-screen'
 import * as NavigationBar from 'expo-navigation-bar'
@@ -268,9 +269,11 @@ export default function RootLayout()
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      <BottomSheetModalProvider>
       <ThemeProvider>
         <RootNavigator />
       </ThemeProvider>
+      </BottomSheetModalProvider>
     </GestureHandlerRootView>
   )
 }

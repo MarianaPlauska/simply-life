@@ -15,7 +15,6 @@ import { useDataStore } from '../../src/store/dataStore'
 import { useAuthStore } from '../../src/store/authStore'
 import { useGamificationStore } from '../../src/store/gamificationStore'
 import { ScreenIntro } from '../../src/components/dashboard/ScreenIntro'
-import { HeaderPlus } from '../../src/components/captura/HeaderPlus'
 import { TarefasCalma } from '../../src/components/tarefas/TarefasCalma'
 import { TabShell } from '../../src/components/dashboard/TabShell'
 import { DueBucketColumns } from '../../src/components/kanban/DueBucketColumns'
@@ -162,6 +161,31 @@ export default function KanbanScreen()
       backdrop={<KanbanBackdrop />}
       refreshing={loading}
       onRefresh={() => void refreshAll({ isGuest })}
+      header={desk ? undefined : (
+        <View style={{ gap: space.md, paddingTop: space.md, paddingBottom: space.sm, backgroundColor: colors.canvas }}>
+          <ScreenIntro
+            title="Tarefas"
+            right={(
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Mais vistas"
+                onPress={() => setMaisAberto(true)}
+                style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
+              >
+                <Text variant="label" color={colors.inkMuted}>Mais</Text>
+              </Pressable>
+            )}
+          />
+          {primeiros.length > 1 ? (
+            <SubNavTabs
+              accent="axel"
+              tabs={primeiros}
+              value={hubShown === 'feitas' ? 'lista' : (primeiros.some((t) => t.id === hubShown) ? hubShown : primeiros[0]!.id)}
+              onChange={setHub}
+            />
+          ) : null}
+        </View>
+      )}
     >
       <TabShell>
         {desk ? (
@@ -171,34 +195,7 @@ export default function KanbanScreen()
             />
             <WebKanbanTabs tabs={hubTabs} value={hubShown} onChange={setHub} />
           </>
-        ) : (
-          <>
-            <ScreenIntro
-              title="Tarefas"
-              right={(
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Mais vistas"
-                    onPress={() => setMaisAberto(true)}
-                    style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
-                  >
-                    <Text variant="label" color={colors.inkMuted}>Mais</Text>
-                  </Pressable>
-                  <HeaderPlus kind="task" destaque />
-                </View>
-              )}
-            />
-            {primeiros.length > 1 ? (
-              <SubNavTabs
-                accent="axel"
-                tabs={primeiros}
-                value={hubShown === 'feitas' ? 'lista' : (primeiros.some((t) => t.id === hubShown) ? hubShown : primeiros[0]!.id)}
-                onChange={setHub}
-              />
-            ) : null}
-          </>
-        )}
+        ) : null}
 
         {hub === 'relatorios' ? (
           <View style={{ gap: space.xs }}>

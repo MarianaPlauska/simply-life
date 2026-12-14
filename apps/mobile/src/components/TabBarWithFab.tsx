@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PressableScale, Text } from '../ui'
 import { useTheme } from '../theme/ThemeProvider'
 import { useModules } from '../hooks/useModules'
+import { useCaptureStore, type CaptureKind } from '../store/captureStore'
+import { hapticLight } from '../lib/haptics'
 import type { AppModuleGroup } from '../lib/appModules'
 
 const ICONS: Record<string, keyof typeof Icon.glyphMap> = {
@@ -27,14 +29,24 @@ const ROUTE_GROUP: Record<string, AppModuleGroup | undefined> = {
   financeiro: 'carteira',
 }
 
-/** Quatro destinos. A ação nova fica no cabeçalho de cada tela. */
+function aberturaDaAba(nome: string): { kind: CaptureKind; studio: boolean; label: string }
+{
+  if (nome === 'kanban') return { kind: 'task', studio: false, label: 'Nova tarefa' }
+  if (nome === 'financeiro') return { kind: 'expense', studio: true, label: 'Novo lançamento' }
+  if (nome === 'saude') return { kind: 'note', studio: false, label: 'Nova nota' }
+  return { kind: 'dump', studio: false, label: 'Nova entrada' }
+}
+
+/** Quatro destinos, com o + no vão entre Tarefas e Saúde. */
 const BAR_H = 58
+const FAB = 52
 
 export function TabBarWithFab({ state, navigation }: BottomTabBarProps)
 {
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const modules = useModules()
+  const openCapture = useCaptureStore((s) => s.openCapture)
   const activeName = state.routes[Math.max(0, state.index)]?.name ?? 'index'
   // Aba de um grupo que a pessoa não usa não aparece (volta em Preferências)
   const routes = state.routes.filter((r) =>
@@ -99,6 +111,11 @@ export function TabBarWithFab({ state, navigation }: BottomTabBarProps)
     )
   }
 
+  const abertura = aberturaDaAba(activeName)
+  const corte = Math.min(2, routes.length)
+  const esquerda = routes.slice(0, corte)
+  const direita = routes.slice(corte)
+
   return (
     <View
       style={[
@@ -111,8 +128,33 @@ export function TabBarWithFab({ state, navigation }: BottomTabBarProps)
         },
       ]}
     >
-      <View style={[styles.bar, { height: BAR_H, maxWidth: 560, width: '100%', alignSelf: 'center' }]}>
-        {routes.map((route) => renderTab(route, 0))}
+      <View style={styles.fabLane} pointerEvents="box-none">
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={abertura.label}
+          onPress={() =>
+          {
+            hapticLight()
+            openCapture(abertura.kind, null, { studio: abertura.studio })
+          }}
+          style={{
+            width: FAB,
+            height: FAB,
+            borderRadius: FAB / 2,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.axelFill,
+            borderWidth: 4,
+            borderColor: barBg,
+          }}
+        >
+          <Icon name="add" size={28} color={colors.axelOnFill} />
+        </PressableScale>
+      </View>
+      <View style={[styles.bar, { height: BAR_H, maxWidth: 560, width: '100%', alignSelf: 'center', marginTop: -22 }]}>
+        {esquerda.map((route) => renderTab(route, 0))}
+        <View style={{ width: FAB }} />
+        {direita.map((route) => renderTab(route, 0))}
       </View>
     </View>
   )
@@ -124,8 +166,12 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    paddingTop: 4,
+    paddingTop: 8,
     paddingHorizontal: 8,
+  },
+  fabLane: {
+    alignItems: 'center',
+    zIndex: 2,
   },
   bar: {
     flexDirection: 'row',

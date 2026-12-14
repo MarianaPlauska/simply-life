@@ -25,23 +25,7 @@ import { HealthDiaryDesk } from './diary/HealthDiaryDesk'
 import { Panel } from '../../ui/Panel'
 import { useWebDesk } from '../dashboard/web/webBox'
 
-const DAILY_PROMPTS = [
-  'O que pesou mais hoje?',
-  'O que te deu energia hoje?',
-  'Uma coisa que você faria diferente?',
-  'Pelo que você é grata(o) hoje?',
-  'O que te tirou do sério hoje?',
-  'O que você adiou e ainda pesa?',
-  'Um momento bom que quase passou despercebido?',
-]
-
-function promptOfDay(): string
-{
-  const dayOfYear = Math.floor(
-    (Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86_400_000,
-  )
-  return DAILY_PROMPTS[dayOfYear % DAILY_PROMPTS.length]
-}
+const NOTES_WAIT = 'Anotação do dia'
 
 function humorIso(h: HumorRegistro): string
 {
@@ -81,7 +65,6 @@ export function HealthDiaryTab()
         .sort((a, b) => (humorIso(b) ?? '').localeCompare(humorIso(a) ?? '')),
     [humor],
   )
-  const prompt = useMemo(() => promptOfDay(), [])
 
   const habitCorrelation = useMemo(() =>
   {
@@ -135,11 +118,10 @@ export function HealthDiaryTab()
   const softMode = isSoftMoodDay(humor)
 
   const alertSlot = softMode ? (
-    <GroupedList>
+    <GroupedList flat dividerLeft={40}>
       <GroupedRow
-        leading={<RowGlyph name="leaf" color={colors.health} />}
+        leading={<RowGlyph plain name="leaf" color={colors.inkMuted} />}
         title="Modo suave ativo na aba Hoje"
-        subtitle="Menos metas, mais espaço. Cuidados e apoio continuam nas outras abas."
         subtitleLines={2}
       />
     </GroupedList>
@@ -149,7 +131,7 @@ export function HealthDiaryTab()
     alertSlot,
     daySlot: <DiaryDaySummary />,
     last,
-    prompt,
+    prompt: NOTES_WAIT,
     nota,
     onNotaChange: setNota,
     onMood: (m: number) => void addHumor(m, nota.trim() || undefined, isGuest),
@@ -186,7 +168,7 @@ export function HealthDiaryTab()
         alertSlot={alertSlot}
         daySlot={<DiaryDaySummary />}
         last={last}
-        prompt={prompt}
+          prompt="Anotação do dia"
         nota={nota}
         onNotaChange={setNota}
         onMood={(m) => void addHumor(m, nota.trim() || undefined, isGuest)}

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import
@@ -10,6 +10,12 @@ import
   type MobileTask,
 } from '@simply-life/shared'
 import { Text } from '../../ui'
+import { DropIcon } from 'phosphor-react-native/src/icons/Drop'
+import { PlusIcon } from 'phosphor-react-native/src/icons/Plus'
+import { FireIcon } from 'phosphor-react-native/src/icons/Fire'
+import { CrownIcon } from 'phosphor-react-native/src/icons/Crown'
+import { CoinsIcon } from 'phosphor-react-native/src/icons/Coins'
+import { copoAlvo, copoExtra } from '@simply-life/shared'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAuthStore } from '../../store/authStore'
 import { useDataStore } from '../../store/dataStore'
@@ -46,43 +52,107 @@ export function AguaRapida()
   const modules = useModules()
   const isGuest = useAuthStore((s) => s.isGuest)
   const habits = useDataStore((s) => s.habits) ?? []
-  const addWaterCup = useDataStore((s) => s.addWaterCup)
+  const setWaterCups = useDataStore((s) => s.setWaterCups)
+  const patchAgua = useDataStore((s) => s.patchAguaHabit)
+  const [metaAberta, setMetaAberta] = useState(false)
   const agua = findHabit(habits, 'agua')
   if (!modules.on('water') || !agua) return null
-  const cheio = agua.progressoAtual >= agua.metaDiaria
+  const atual = agua.progressoAtual
+  const meta = Math.max(1, agua.metaDiaria)
+  const metas = [4, 5, 6, 8, 10, 12]
+
+  const marcar = (n: number) =>
+  {
+    if (atual > meta && n === meta) void setWaterCups(atual - 1, isGuest)
+    else void setWaterCups(copoAlvo(atual, n, meta), isGuest)
+  }
 
   return (
-    <View style={[linha(colors.hairline), { flexDirection: 'row', alignItems: 'center' }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Abrir Saúde"
-        onPress={() => router.push('/(tabs)/saude')}
-        style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}
-      >
-        <Text variant="caption" color={colors.inkMuted}>
-          Água
-        </Text>
-        <Text variant="body" style={{ fontVariant: ['tabular-nums'] }}>
-          {agua.progressoAtual}/{agua.metaDiaria} copos
-        </Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Somar um copo"
-        onPress={() => void addWaterCup(isGuest)}
-        style={{
-          minHeight: 44,
-          paddingHorizontal: 16,
-          borderRadius: 12,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: colors.fill,
-        }}
-      >
-        <Text variant="label" color={cheio ? colors.inkMuted : colors.ink}>
-          +1 copo
-        </Text>
-      </Pressable>
+    <View style={linha(colors.hairline)}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Abrir hidratação"
+          onPress={() => router.push('/cuidado/hidratacao' as never)}
+          style={{ minHeight: 44, justifyContent: 'center' }}
+        >
+          <Text variant="caption" color={colors.inkMuted}>
+            Água
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Água ${atual} de ${meta}. Toque para mudar a meta.`}
+          onPress={() => setMetaAberta((v) => !v)}
+          style={{ minHeight: 44, justifyContent: 'center' }}
+        >
+          <Text variant="body" style={{ fontVariant: ['tabular-nums'] }}>
+            {atual}/{meta}
+          </Text>
+        </Pressable>
+      </View>
+      {metaAberta ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+          {metas.map((n) => (
+            <Pressable
+              key={n}
+              accessibilityRole="button"
+              accessibilityState={{ selected: n === meta }}
+              accessibilityLabel={`Meta de ${n} copos`}
+              onPress={() =>
+              {
+                void patchAgua({ metaDiaria: n }, isGuest)
+                setMetaAberta(false)
+              }}
+              style={{
+                minWidth: 44,
+                minHeight: 44,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderBottomWidth: n === meta ? 2 : 0,
+                borderBottomColor: colors.brandInk,
+              }}
+            >
+              <Text variant="body" color={n === meta ? colors.ink : colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+                {n}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+          {Array.from({ length: Math.min(meta, 8) }, (_, i) =>
+          {
+            const n = i + 1
+            const cheio = n <= atual
+            return (
+              <Pressable
+                key={n}
+                accessibilityRole="button"
+                accessibilityLabel={cheio && atual === n ? `Desfazer, ficar em ${n - 1} de ${meta} copos` : `Marcar ${n} de ${meta} copos de água`}
+                onPress={() => marcar(n)}
+                hitSlop={4}
+                style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <DropIcon
+                  size={22}
+                  weight={cheio ? 'fill' : 'regular'}
+                  color={cheio ? colors.brandInk : colors.hairlineStrong}
+                />
+              </Pressable>
+            )
+          })}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Mais um copo"
+            onPress={() => void setWaterCups(copoExtra(atual, meta), isGuest)}
+            hitSlop={6}
+            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <PlusIcon size={18} weight="regular" color={colors.inkMuted} />
+          </Pressable>
+        </View>
+      )}
     </View>
   )
 }
@@ -175,36 +245,45 @@ export function EloResumo()
   const gold = useGamificationStore((s) => s.gold)
   const { level } = gamificationLevel(totalXp)
 
-  const celulas: { label: string; valor: string; href: string; cor?: string }[] = [
-    { label: 'Elo', valor: `${elo.atual} ${elo.atual === 1 ? 'dia' : 'dias'}`, href: '/ofensiva', cor: elo.emRisco ? colors.axel : undefined },
-    { label: 'Nível', valor: String(level), href: '/desbloqueios' },
-    { label: 'Prêmios', valor: `${gold} moedas`, href: '/colecao' },
+  const celulas: { label: string; valor: string; href: string; icone: 'elo' | 'nivel' | 'premios' }[] = [
+    { label: 'Elo', valor: `${elo.atual} ${elo.atual === 1 ? 'dia' : 'dias'}`, href: '/ofensiva', icone: 'elo' },
+    { label: 'Nível', valor: String(level), href: '/desbloqueios', icone: 'nivel' },
+    { label: 'Prêmios', valor: `${gold} moedas`, href: '/colecao', icone: 'premios' },
   ]
 
   return (
-    <View style={[linha(colors.hairline), { flexDirection: 'row', gap: 8 }]}>
-      {celulas.map((c) => (
-        <Pressable
-          key={c.label}
-          accessibilityRole="button"
-          accessibilityLabel={`${c.label}: ${c.valor}`}
-          onPress={() => router.push(c.href as never)}
-          style={{
-            flex: 1,
-            minHeight: 56,
-            borderRadius: 12,
-            paddingHorizontal: 12,
-            justifyContent: 'center',
-            backgroundColor: colors.fill,
-          }}
-        >
-          <Text variant="caption" color={colors.inkMuted}>
-            {c.label}
-          </Text>
-          <Text variant="body" color={c.cor ?? colors.ink} numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>
-            {c.valor}
-          </Text>
-        </Pressable>
+    <View style={[linha(colors.hairline), { flexDirection: 'row', alignItems: 'stretch' }]}>
+      {celulas.map((c, i) => (
+        <View key={c.label} style={{ flex: 1, flexDirection: 'row', minWidth: 0 }}>
+          {i > 0 ? (
+            <View style={{ width: 1, height: 24, alignSelf: 'center', backgroundColor: colors.hairline }} />
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${c.label}: ${c.valor}`}
+            onPress={() => router.push(c.href as never)}
+            style={({ pressed }) => ({
+              flex: 1,
+              minHeight: 48,
+              justifyContent: 'center',
+              paddingHorizontal: 8,
+              opacity: pressed ? 0.7 : 1,
+              transform: [{ scale: pressed ? 0.97 : 1 }],
+            })}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              {c.icone === 'elo' ? <FireIcon size={18} weight="regular" color={elo.emRisco ? colors.axel : colors.inkMuted} /> : null}
+              {c.icone === 'nivel' ? <CrownIcon size={18} weight="regular" color={colors.inkMuted} /> : null}
+              {c.icone === 'premios' ? <CoinsIcon size={18} weight="regular" color={colors.inkMuted} /> : null}
+              <Text variant="caption" color={colors.inkMuted}>
+                {c.label}
+              </Text>
+            </View>
+            <Text variant="body" color={colors.ink} numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>
+              {c.valor}
+            </Text>
+          </Pressable>
+        </View>
       ))}
     </View>
   )

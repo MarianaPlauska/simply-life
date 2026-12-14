@@ -23,9 +23,9 @@ import {
   type WeatherSnapshot,
 } from '../../lib/weather'
 
-type Props = { compact?: boolean }
+type Props = { compact?: boolean; naLinha?: boolean }
 
-export function HomeWeatherChip({ compact = false }: Props)
+export function HomeWeatherChip({ compact = false, naLinha = false }: Props)
 {
   const { colors } = useTheme()
   const [snap, setSnap] = useState<WeatherSnapshot | null>(() => loadWeatherCache())
@@ -163,7 +163,20 @@ export function HomeWeatherChip({ compact = false }: Props)
 
   return (
     <>
-      {compact ? (
+      {naLinha ? (
+        <Pressable
+          onPress={openPicker}
+          accessibilityLabel={snap ? `Clima, ${snap.tempC} graus` : 'Clima'}
+          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}
+        >
+          <Icon name={snap?.icon ?? 'partly-sunny-outline'} size={16} color={colors.inkMuted} />
+          {snap ? (
+            <Text variant="caption" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+              {snap.tempC}°
+            </Text>
+          ) : null}
+        </Pressable>
+      ) : compact ? (
         <Pressable
           onPress={openPicker}
           accessibilityLabel="Clima"

@@ -12,7 +12,6 @@ import { HealthCuidadosTab } from '../../src/components/health/HealthCuidadosTab
 import { HealthDiaryTab } from '../../src/components/health/HealthDiaryTab'
 import { HealthApoioTab } from '../../src/components/health/HealthApoioTab'
 import {
-  HEALTH_SECTION_INTRO,
   type HealthSection,
   type CuidadosTab,
 } from '../../src/components/health/healthNav'
@@ -31,7 +30,6 @@ export default function SaudeScreen()
   const refreshAll = useDataStore((s) => s.refreshAll)
   const isGuest = useAuthStore((s) => s.isGuest)
   const { space } = useTheme()
-  const intro = HEALTH_SECTION_INTRO[section]
   const modules = useModules()
   const mainTabs = visibleHealthTabs(modules.on)
   const careTabs = visibleCuidadosTabs(modules.on)
@@ -87,11 +85,12 @@ export default function SaudeScreen()
     >
       <TabShell>
         {/* Título fixo "Saúde": a aba interna já diz Diário/Hoje/Cuidados/Apoio. */}
-        <ScreenIntro title="Saúde" subtitle={intro.subtitle} right={<HeaderPlus kind="note" />} />
+        <ScreenIntro title="Saúde" right={<HeaderPlus kind="note" />} />
 
         {desk ? null : (
           <SubNavTabs
             accent="health"
+            variant="line"
             tabs={mainTabs}
             value={section}
             onChange={setSection}

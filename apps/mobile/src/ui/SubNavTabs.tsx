@@ -20,11 +20,14 @@ export function SubNavTabs<T extends string>({
   value,
   onChange,
   accent = 'health',
+  variant = 'segment',
 }: {
   tabs: SubNavTab<T>[]
   value: T
   onChange: (id: T) => void
   accent?: 'health' | 'finance' | 'axel'
+  /** segment = cápsula; line = texto com risco embaixo, sem pílula */
+  variant?: 'segment' | 'line'
 })
 {
   const { colors } = useTheme()
@@ -34,7 +37,7 @@ export function SubNavTabs<T extends string>({
   const desk = useWebDesk()
 
   // poucas abas sem ícone: controle segmentado, no celular e no computador
-  if (!tabs.some((tab) => tab.icon) && tabs.length <= 4)
+  if (variant !== 'line' && !tabs.some((tab) => tab.icon) && tabs.length <= 4)
   {
     return (
       <View

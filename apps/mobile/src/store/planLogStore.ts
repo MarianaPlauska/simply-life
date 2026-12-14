@@ -24,6 +24,8 @@ type Persisted = {
   reminder: EveningReminder
   /** último dia em que o card da noite foi dispensado */
   eveningDismissed: string | null
+  /** último dia em que o humor da Início foi dispensado */
+  humorInicioDismissed: string | null
 }
 
 const DEFAULTS: Persisted = {
@@ -32,6 +34,7 @@ const DEFAULTS: Persisted = {
   worries: [],
   reminder: { enabled: false, hour: 21, minute: 0 },
   eveningDismissed: null,
+  humorInicioDismissed: null,
 }
 
 type State = Persisted & {
@@ -45,6 +48,7 @@ type State = Persisted & {
   resolveWorry: (id: string) => void
   setReminder: (next: EveningReminder) => Promise<boolean>
   dismissEvening: (iso: string) => void
+  dismissHumorInicio: (iso: string) => void
 }
 
 function persist(s: Persisted): void
@@ -55,6 +59,7 @@ function persist(s: Persisted): void
     worries: s.worries,
     reminder: s.reminder,
     eveningDismissed: s.eveningDismissed,
+    humorInicioDismissed: s.humorInicioDismissed,
   })
 }
 
@@ -215,6 +220,12 @@ export const usePlanLogStore = create<State>((set, get) => ({
   dismissEvening: (iso) =>
   {
     set({ eveningDismissed: iso })
+    persist(get())
+  },
+
+  dismissHumorInicio: (iso) =>
+  {
+    set({ humorInicioDismissed: iso })
     persist(get())
   },
 }))

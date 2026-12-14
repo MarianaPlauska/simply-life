@@ -39,16 +39,17 @@ No claro, o coral de botão é `#C44528` com texto branco.
 
 - Família já carregada no app (Lexend na interface). Números, horas e valores usam `tabular-nums`.
 - Toque mínimo: 44 px. Checkbox e fechar: área de 48 px.
-- Folha: canto superior 28 px, alça de 36×4, um botão primário (`Salvar`).
-- Grade de 8 px. Uma divisória (`hairline`) separa seções. Sem cartão em volta da aba inteira.
-- Ícones: Phosphor, um peso por estado. Sem emoji na interface nova.
+- Folha: no celular abre em 55% da tela e a alça sobe até 92% ou fecha ao descer. No tablet e no computador (768 px ou mais) fica centralizada, no máximo 560 de largura e 90% da altura. Um botão primário (`Salvar`).
+- Grade de 8 px. Uma divisória (`hairline`) separa seções. Sem cartão em volta da aba inteira e sem fileira de caixas para número simples.
+- Ícones: Phosphor, peso `fill` no estado feito e `regular` no pendente. Sem emoji na interface nova.
+- Foco no navegador: o toque não desenha anel. O teclado (`:focus-visible`) mantém um anel em petróleo de link.
 
 ## Densidade
 
-- Início: no topo, data, conta e `+`. Depois da saudação, uma linha do AXEL (rosto do dia e uma frase fixa de `falaDoAxel`, sem modelo). Blocos, nesta ordem: Amanhã (só a partir das 21h), Atrasado (se houver), Hoje, Check-in (se ainda não houve), Água (uma linha com `+1 copo`) e o resumo Elo, Nível e Prêmios (três números que abrem as telas deles). Nada de selo, badge ou frase motivacional.
+- Início: no topo, data, clima, Juntos e a conta. Sem lupa. Depois da saudação, uma linha do AXEL (rosto do dia e uma frase fixa de `falaDoAxel`, sem modelo). Blocos, nesta ordem: Amanhã (só a partir das 21h), Atrasado (se houver), Hoje, Check-in (se ainda não houve), Água (gotas Phosphor clicáveis, sem caixa) e o resumo Elo, Nível e Prêmios (uma faixa, sem caixas). Nada de selo, badge ou frase motivacional.
 - Tarefas: `+` coral no cabeçalho. Seletor de primeiro nível com Dia, Kanban e Meu Mundo; o resto fica em Mais. No Dia, Abertas e Concluídas, régua de dias, a mesma caixa circular na lista. Prioridade média não ganha selo. Prioridade alta é um ponto coral. Tarefa com passos mostra `feitos/total` em `tabular-nums`; no Dia, tocar nesse número abre os passos na própria linha.
 - Login: marca, uma frase ("Seu dia, suas tarefas e sua rotina num lugar só.") e o formulário. A imagem do produto fica no computador. Texto do campo sempre em `ink`, também no preenchimento automático do navegador.
-- Captura: Tarefa, Gasto, Nota. Um campo. Chips do que o parser leu (data, hora, repetição, valor, link ou imagem). Data, horário, duração, repetir e contexto só abrem quando tocados.
+- Captura: o `+` da barra segue a aba. Início abre Despejar, Tarefa, Gasto e Nota. Tarefas abre só Tarefa e Despejar. Carteira abre só Gasto. Saúde abre só Nota. Gasto não mostra horário, duração nem repetir de tarefa. Data, horário, duração, repetir e contexto só existem na Tarefa.
 - Tarefas: recorrência semanal aparece em cada dia marcado, a partir da primeira data. Timer só no item que tem duração. Uma nota por dia, na própria lista.
 
 ## Tela grande (Galaxy Tab S10)
@@ -66,7 +67,7 @@ A largura útil desconta a barra lateral: 76 fechada e 256 aberta.
 - Navegação: a partir de 768 de largura entra a barra lateral, no lugar da barra inferior. Ela respeita as áreas seguras (câmera, relógio, botões do sistema). No tablet nativo o `+` fica só no cabeçalho de cada aba, nunca na barra.
 - Início: com 720 ou mais de largura útil, ganha duas colunas. A principal (3/5) leva Atrasado, Hoje e Check-in. A lateral (2/5) leva Semana (Tranquila, Pede atenção ou Pesada), Nota de hoje e De fora (só se algum app parceiro tiver tarefa aberta). O teto é de 1040. Abaixo de 720, a tela fica igual à do celular.
 - Tarefas: com 880 ou mais de largura útil, a lista e o detalhe ficam lado a lado (3/5 e 2/5). O detalhe mostra contexto (link ou imagem), passos e nota. Sem escolha, mostra a primeira tarefa do dia. A tarefa escolhida ganha fundo `fill`, nunca coral. A caixa circular, a contagem e o timer são os mesmos do celular.
-- Nova entrada: em tablet, a folha abre centralizada, com no máximo 560 de largura e cantos de 28 nos quatro lados, sem alça. O campo, os chips, a revelação progressiva e o botão `Salvar` não mudam.
+- Nova entrada: no celular a folha começa em 55% e a alça leva a 92% (a área de texto do despejo cresce) ou fecha. Em tablet e computador, painel centralizado, com no máximo 560 de largura.
 - O timer roda só na linha da lista. O painel mostra a duração, para não contar duas vezes.
 
 ## Zero IA, zero emoji

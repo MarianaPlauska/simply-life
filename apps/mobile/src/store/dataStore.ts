@@ -224,6 +224,8 @@ type DataState = {
   setTaskStatus: (taskId: string, status: TaskStatus, isGuest?: boolean) => Promise<void>
   addWaterCup: (isGuest?: boolean) => Promise<void>
   removeWaterCup: (isGuest?: boolean) => Promise<void>
+  /** Define os copos do dia de uma vez (toque no 3º copo marca 3). */
+  setWaterCups: (copos: number, isGuest?: boolean) => Promise<void>
   /** metaMl: meta escolhida em ml (fica em config.meta_ml, separada do tamanho do copo) */
   patchAguaHabit: (patch: { metaDiaria?: number; mlPorCopo?: number; metaMl?: number }, isGuest?: boolean) => Promise<void>
   patchTreinoConfig: (config: Record<string, unknown>, isGuest?: boolean) => Promise<void>
@@ -403,6 +405,23 @@ async function loadWaterWeekDays(agua: HabitoDiario, today: string): Promise<Rec
   }
   map[today] = agua.progressoAtual
   return map
+}
+
+function aguaComCopos(agua: HabitoDiario, copos: number): HabitoDiario
+{
+  const today = localTodayIso()
+  const ml = aguaMlPorCopo(agua)
+  const n = Math.max(0, Math.round(copos))
+  const registros = Array.from({ length: n }, () => ml)
+  return {
+    ...agua,
+    progressoAtual: n,
+    config: {
+      ...(agua.config ?? {}),
+      ultima_data: today,
+      registros_ml: registros,
+    },
+  }
 }
 
 function nextAguaState(agua: HabitoDiario, delta: number): HabitoDiario
@@ -1115,6 +1134,54 @@ export const useDataStore = create<DataState>((set, get) => ({
     catch (e)
     {
       // fica salvo localmente; a próxima busca mantém o valor do dia (mergeHabitosAfterFetch)
+      console.warn('[agua] não sincronizou agora:', e instanceof Error ? e.message : e)
+    }
+  },
+
+  setWaterCups: async (copos, isGuest) =>
+  {
+    let agua = findHabit(get().habits, 'agua')
+    if (!agua) return
+    const antes = agua.progressoAtual
+    const alvo = Math.max(0, Math.round(copos))
+    if (alvo === antes) return
+
+    if (!useLocal(isGuest) && isLocalHabitId(agua.id))
+    {
+      const ensured = await ensureAguaHabit().catch(() => null)
+      if (ensured)
+      {
+        agua = ensured
+        set({
+          habits: get().habits.map((h) => (h.tipo === 'agua' ? ensured : h)),
+        })
+      }
+    }
+
+    const updated = aguaComCopos(agua, alvo)
+    const today = localTodayIso()
+    hapticLight()
+    set({
+      habits: get().habits.map((h) => (h.id === agua!.id ? updated : h)),
+      waterWeekDays: { ...get().waterWeekDays, [today]: updated.progressoAtual },
+    })
+    useWaterLogStore.getState().recordSip(updated.progressoAtual)
+    void saveHabitDay('agua', updated.progressoAtual, { habitoId: updated.id, remote: !useLocal(isGuest), iso: today })
+    if (alvo > antes)
+    {
+      useActivityStore.getState().markAction('water')
+      fillAdventureEnergy('water')
+    }
+
+    await writeOffline(get())
+    if (useLocal(isGuest) || isLocalHabitId(updated.id)) return
+
+    try
+    {
+      await syncAguaProgress(updated.id, updated.progressoAtual, updated.config ?? {})
+    }
+    catch (e)
+    {
       console.warn('[agua] não sincronizou agora:', e instanceof Error ? e.message : e)
     }
   },

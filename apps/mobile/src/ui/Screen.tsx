@@ -23,6 +23,8 @@ type ScreenProps = ViewProps & {
   onRefresh?: () => void
   /** Camada de fundo atrás do conteúdo (ex.: fundo do quadro desbloqueado) */
   backdrop?: ReactNode
+  /** Cabeçalho que não rola com o conteúdo (título da tela). */
+  header?: ReactNode
   /**
    * Abas principais (Início, Tarefas, Saúde, Finanças): o TabShell cuida da largura.
    * Sem isso, no computador a tela vira uma coluna de leitura centrada.
@@ -42,6 +44,7 @@ export function Screen({
   refreshing,
   onRefresh,
   backdrop,
+  header,
   wide,
   style,
   ...rest
@@ -102,6 +105,11 @@ export function Screen({
         <AtmosphereWash />
       {backdrop}
         <SafeAreaView style={[styles.flex, { backgroundColor: 'transparent' }]} edges={['top']}>
+          {header ? (
+            <View style={{ paddingHorizontal: hPad, backgroundColor: colors.canvas }}>
+              {header}
+            </View>
+          ) : null}
           <ScrollView
             contentContainerStyle={[pad, style]}
             showsVerticalScrollIndicator={false}
@@ -121,6 +129,11 @@ export function Screen({
       <AtmosphereWash />
       {backdrop}
       <SafeAreaView style={[styles.flex, { backgroundColor: 'transparent' }]} edges={['top']}>
+        {header ? (
+          <View style={{ paddingHorizontal: hPad, backgroundColor: colors.canvas }}>
+            {header}
+          </View>
+        ) : null}
         <View style={[styles.flex, pad, style]} {...rest}>
           {children}
         </View>

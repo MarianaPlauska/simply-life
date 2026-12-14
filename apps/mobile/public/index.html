@@ -68,16 +68,18 @@
       button, [role="button"], [role="tab"], a {
         transition: transform 150ms ease, background-color 150ms ease, opacity 150ms ease;
       }
-      button:focus,
+      button:focus:not(:focus-visible),
+      [role="button"]:focus:not(:focus-visible),
+      [role="tab"]:focus:not(:focus-visible),
+      a:focus:not(:focus-visible) {
+        outline: none;
+      }
       button:focus-visible,
-      [role="button"]:focus,
       [role="button"]:focus-visible,
-      [role="tab"]:focus,
       [role="tab"]:focus-visible,
-      a:focus,
       a:focus-visible {
-        outline: none !important;
-        box-shadow: none !important;
+        outline: 2px solid #5EC2CE;
+        outline-offset: 2px;
       }
       @media (max-width: 900px) {
         * {

@@ -1,0 +1,385 @@
+import { useEffect, useState } from 'react'
+import { Pressable, ScrollView, TextInput, View } from 'react-native'
+import
+{
+  isoDaysFromNow,
+  parseEntrada,
+  todayIso,
+  type FinanceCategory,
+  type TomLimite,
+} from '@simply-life/shared'
+import { Text } from '../../ui'
+import { Icon } from '../../ui/Icon'
+import { useTheme } from '../../theme/ThemeProvider'
+import { useCategoryMetaStore } from '../../store/categoryMetaStore'
+import { useKanbanListsStore } from '../../store/kanbanListsStore'
+import { useDataStore } from '../../store/dataStore'
+import { ProximoSalario } from '../finance/FinanceSalaryPane'
+import { FinanceIcon, FINANCE_ICON_NAMES } from '../../lib/financeIcons'
+
+export type GastoRascunho = {
+  receita: boolean
+  cents: number | null
+  titulo: string
+  categoria: FinanceCategory
+  folderId: string | null
+  data: string
+  cartao: boolean
+  cardId: string | null
+  fixa: boolean
+  nota: string
+}
+
+export function gastoVazio(hoje: string): GastoRascunho
+{
+  return {
+    receita: false,
+    cents: null,
+    titulo: '',
+    categoria: 'outros',
+    folderId: null,
+    data: hoje,
+    cartao: false,
+    cardId: null,
+    fixa: false,
+    nota: '',
+  }
+}
+
+function reais(cents: number | null): string
+{
+  if (cents == null) return ''
+  const reaisInt = Math.floor(cents / 100)
+  const cent = String(cents % 100).padStart(2, '0')
+  return `${reaisInt},${cent}`
+}
+
+function centavosDe(texto: string): number | null
+{
+  const limpo = texto.replace(/[^\d,]/g, '').replace(',', '.')
+  if (!limpo) return null
+  const n = Number(limpo)
+  if (!Number.isFinite(n) || n <= 0) return null
+  return Math.round(n * 100)
+}
+
+type Props = {
+  value: GastoRascunho
+  onChange: (next: GastoRascunho) => void
+  mostrarSalario: boolean
+  limite: TomLimite
+}
+
+/** Gasto sem campos de tarefa: valor, categoria, pasta e o aviso do limite. */
+export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
+{
+  const { colors } = useTheme()
+  const hydrateCat = useCategoryMetaStore((s) => s.hydrate)
+  const resolve = useCategoryMetaStore((s) => s.resolve)
+  const ids = useCategoryMetaStore((s) => s.ids)
+  const criarCat = useCategoryMetaStore((s) => s.create)
+  const lists = useKanbanListsStore((s) => s.lists)
+  const hydratePastas = useKanbanListsStore((s) => s.hydrate)
+  const addList = useKanbanListsStore((s) => s.addList)
+  const cards = useDataStore((s) => s.financeCards)
+  const [mais, setMais] = useState(false)
+  const [novo, setNovo] = useState(false)
+  const [nomeNovo, setNomeNovo] = useState('')
+  const [iconeNovo, setIconeNovo] = useState('circle')
+  const [valorTexto, setValorTexto] = useState(reais(value.cents))
+  const removerCat = useCategoryMetaStore((s) => s.remove)
+  const grade = ['home', 'wifi', 'shopping-cart', 'shopping-bag', 'utensils', 'car', 'heart', 'book-open', 'gift', 'zap', 'star', 'briefcase']
+    .filter((nome) => (FINANCE_ICON_NAMES as string[]).includes(nome))
+
+  useEffect(() =>
+  {
+    void hydrateCat()
+    hydratePastas()
+  }, [hydrateCat, hydratePastas])
+
+  const patch = (parcial: Partial<GastoRascunho>) => onChange({ ...value, ...parcial })
+
+  const rotuloData = value.data === todayIso()
+    ? 'Hoje'
+    : value.data === isoDaysFromNow(-1)
+      ? 'Ontem'
+      : value.data === isoDaysFromNow(1)
+        ? 'Amanhã'
+        : value.data.slice(8, 10) + '/' + value.data.slice(5, 7)
+
+  const chip = (ativo: boolean) => ({
+    minHeight: 40,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    justifyContent: 'center' as const,
+    backgroundColor: ativo ? colors.brand : colors.fill,
+  })
+
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', backgroundColor: colors.fill, borderRadius: 10, padding: 4, gap: 4 }}>
+        {(['despesa', 'receita'] as const).map((id) =>
+        {
+          const ativo = (id === 'receita') === value.receita
+          return (
+            <Pressable
+              key={id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: ativo }}
+              onPress={() => patch({ receita: id === 'receita', fixa: id === 'receita' ? false : value.fixa })}
+              style={{ flex: 1, minHeight: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: ativo ? colors.brand : 'transparent' }}
+            >
+              <Text variant="caption" color={ativo ? colors.onBrand : colors.inkMuted}>
+                {id === 'receita' ? 'Receita' : 'Despesa'}
+              </Text>
+            </Pressable>
+          )
+        })}
+      </View>
+
+      <TextInput
+        value={valorTexto}
+        onChangeText={(next) =>
+        {
+          setValorTexto(next)
+          patch({ cents: centavosDe(next) })
+        }}
+        placeholder="R$ 0,00"
+        placeholderTextColor={colors.inkFaint}
+        keyboardType="decimal-pad"
+        inputMode="decimal"
+        style={{
+          minHeight: 52,
+          borderRadius: 10,
+          paddingHorizontal: 14,
+          backgroundColor: colors.fill,
+          color: colors.ink,
+          fontSize: 22,
+          fontVariant: ['tabular-nums'],
+          borderWidth: 1,
+          borderColor: colors.hairlineStrong,
+        }}
+      />
+
+      <TextInput
+        value={value.titulo}
+        onChangeText={(next) =>
+        {
+          const lido = parseEntrada(next)
+          patch({
+            titulo: lido.amountCents != null ? lido.titulo : next,
+            ...(lido.amountCents != null ? { cents: lido.amountCents } : {}),
+          })
+          if (lido.amountCents != null) setValorTexto(reais(lido.amountCents))
+        }}
+        placeholder="Ex.: Mercado, Internet"
+        placeholderTextColor={colors.inkFaint}
+        style={{
+          minHeight: 48,
+          borderRadius: 10,
+          paddingHorizontal: 14,
+          backgroundColor: colors.fill,
+          color: colors.ink,
+          fontSize: 16,
+          borderWidth: 1,
+          borderColor: colors.hairlineStrong,
+        }}
+      />
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4, alignItems: 'center' }}>
+        {ids().map((id) =>
+        {
+          const meta = resolve(id)
+          const ativo = value.categoria === id
+          return (
+            <Pressable
+              key={id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: ativo }}
+              onPress={() => patch({ categoria: id as FinanceCategory })}
+              style={{
+                minHeight: 44,
+                paddingHorizontal: 8,
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 2,
+                borderBottomWidth: ativo ? 2 : 0,
+                borderBottomColor: colors.brandInk,
+              }}
+            >
+              <FinanceIcon name={String(meta.icon)} size={18} color={ativo ? colors.brandInk : colors.inkMuted} />
+              <Text variant="caption" color={ativo ? colors.ink : colors.inkMuted}>{meta.label}</Text>
+            </Pressable>
+          )
+        })}
+        <Pressable accessibilityRole="button" accessibilityLabel="Nova pasta ou marcador" onPress={() => setNovo((v) => !v)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}>
+          <Text variant="caption" color={colors.inkMuted}>+ Novo</Text>
+        </Pressable>
+      </ScrollView>
+
+      {value.categoria && resolve(value.categoria).custom ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Apagar marcador" onPress={() => void removerCat(value.categoria)} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text variant="caption" color={colors.danger}>Apagar {resolve(value.categoria).label}</Text>
+        </Pressable>
+      ) : null}
+
+      {lists.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
+          <Icon name="folder" size={16} color={colors.inkMuted} />
+          {lists.map((pasta) =>
+          {
+            const ativo = value.folderId === pasta.id
+            return (
+              <Pressable
+                key={pasta.id}
+                accessibilityRole="button"
+                onPress={() => patch({ folderId: ativo ? null : pasta.id })}
+                style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 4, borderBottomWidth: ativo ? 2 : 0, borderBottomColor: colors.brandInk }}
+              >
+                <Text variant="caption" color={ativo ? colors.ink : colors.inkMuted}>{pasta.name}</Text>
+              </Pressable>
+            )
+          })}
+        </ScrollView>
+      ) : null}
+
+      {novo ? (
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+            {grade.map((nome) => (
+              <Pressable
+                key={nome}
+                accessibilityRole="button"
+                accessibilityLabel={nome}
+                onPress={() => setIconeNovo(nome)}
+                style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderBottomWidth: iconeNovo === nome ? 2 : 0, borderBottomColor: colors.brandInk }}
+              >
+                <FinanceIcon name={nome} size={20} color={iconeNovo === nome ? colors.brandInk : colors.inkMuted} />
+              </Pressable>
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <TextInput
+              value={nomeNovo}
+              onChangeText={setNomeNovo}
+              placeholder="Nome"
+              placeholderTextColor={colors.inkFaint}
+              style={{
+                flex: 1,
+                minHeight: 44,
+                borderRadius: 8,
+                paddingHorizontal: 12,
+                color: colors.ink,
+                borderWidth: 1,
+                borderColor: colors.hairline,
+              }}
+            />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+              {
+                const id = addList(nomeNovo)?.id
+                if (!id) return
+                patch({ folderId: id })
+                setNomeNovo('')
+                setNovo(false)
+              }}
+              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
+            >
+              <Text variant="caption">Pasta</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+              {
+                void criarCat(nomeNovo, iconeNovo, 'slate').then((id) =>
+                {
+                  if (!id) return
+                  patch({ categoria: id as FinanceCategory })
+                  setNomeNovo('')
+                  setIconeNovo('circle')
+                  setNovo(false)
+                })
+              }}
+              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
+            >
+              <Text variant="caption">Marcador</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Data ${rotuloData}`}
+          onPress={() =>
+          {
+            const ordem = [todayIso(), isoDaysFromNow(1), isoDaysFromNow(-1)]
+            const i = ordem.indexOf(value.data)
+            patch({ data: ordem[(i + 1) % ordem.length] ?? todayIso() })
+          }}
+          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 8 }}
+        >
+          <Icon name="calendar" size={18} color={colors.inkMuted} />
+          <Text variant="caption">{rotuloData}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => patch({ cartao: !value.cartao })}
+          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 8 }}
+        >
+          <Icon name="card" size={18} color={colors.inkMuted} />
+          <Text variant="caption">{value.cartao ? 'Cartão' : 'Conta'}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => setMais((v) => !v)} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text variant="caption" color={colors.inkMuted}>{mais ? 'Menos opções' : 'Mais opções'}</Text>
+        </Pressable>
+      </View>
+
+      {value.cartao && cards.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {cards.map((c) =>
+          {
+            const ativo = value.cardId === c.id
+            return (
+              <Pressable key={c.id} onPress={() => patch({ cardId: c.id })} style={chip(ativo)}>
+                <Text variant="caption" color={ativo ? colors.onBrand : colors.ink}>{c.nome}</Text>
+              </Pressable>
+            )
+          })}
+        </ScrollView>
+      ) : null}
+
+      {mais ? (
+        <View style={{ gap: 8 }}>
+          {value.receita ? null : (
+            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: value.fixa }} onPress={() => patch({ fixa: !value.fixa })} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Text variant="body">{value.fixa ? 'Entra nas contas fixas' : 'Conta fixa mensal'}</Text>
+            </Pressable>
+          )}
+          <TextInput
+            value={value.nota}
+            onChangeText={(nota) => patch({ nota })}
+            placeholder="Observação"
+            placeholderTextColor={colors.inkFaint}
+            style={{
+              minHeight: 44,
+              borderRadius: 8,
+              paddingHorizontal: 12,
+              color: colors.ink,
+              backgroundColor: colors.fill,
+            }}
+          />
+          {mostrarSalario ? <ProximoSalario /> : null}
+        </View>
+      ) : null}
+
+      {!value.receita && limite !== 'ok' ? (
+        <Text variant="caption" color={limite === 'estouro' ? colors.danger : colors.attention}>
+          {limite === 'estouro' ? 'Passa do que cabe neste mês.' : 'Esse valor chega a 80% do que ainda cabe.'}
+        </Text>
+      ) : null}
+    </View>
+  )
+}

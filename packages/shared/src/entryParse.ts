@@ -253,6 +253,18 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
   }
 }
 
+export type DespejoItem = EntradaLida & { linha: string }
+
+/** Várias coisas, uma por linha. Cada linha passa pela mesma leitura de `parseEntrada`. */
+export function parseDespejo(text: string, ref = new Date()): DespejoItem[]
+{
+  return text
+    .split(/\r?\n/)
+    .map((linha) => linha.trim())
+    .filter((linha) => linha.length > 0)
+    .map((linha) => ({ linha, ...parseEntrada(linha, ref) }))
+}
+
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
 function isoValido(y: number, m: number, d: number): string | null

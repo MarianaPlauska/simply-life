@@ -10,10 +10,13 @@ import { useTheme } from '../theme/ThemeProvider'
 export function GroupedList({
   children,
   dividerLeft = 58,
+  flat = false,
 }: {
   children: ReactNode
   /** Onde a divisória começa. 58 alinha ao texto depois do ícone; 16 alinha ao texto sem ícone. */
   dividerLeft?: number
+  /** Sem cartão: só as linhas e o fio, no fundo da tela. */
+  flat?: boolean
 })
 {
   const { colors, elevation } = useTheme()
@@ -23,8 +26,8 @@ export function GroupedList({
   return (
     <View
       style={
-        inPanel
-          ? { marginHorizontal: -20, marginVertical: -16 }
+        inPanel || flat
+          ? { marginHorizontal: inPanel ? -20 : 0, marginVertical: inPanel ? -16 : 0 }
           : { borderRadius: 16, backgroundColor: colors.elevated, overflow: 'hidden', ...elevation.card }
       }
     >
@@ -39,9 +42,17 @@ export function GroupedList({
 }
 
 /** Quadradinho colorido com o ícone (a "marca" da linha). */
-export function RowGlyph({ name, color, children }: { name?: IconName; color: string; children?: ReactNode })
+export function RowGlyph({ name, color, plain = false, children }: { name?: IconName; color: string; plain?: boolean; children?: ReactNode })
 {
   const { colors } = useTheme()
+  if (plain)
+  {
+    return (
+      <View style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
+        {children ?? (name ? <Icon name={name} size={18} weight="regular" color={color} /> : null)}
+      </View>
+    )
+  }
   return (
     <View
       style={{

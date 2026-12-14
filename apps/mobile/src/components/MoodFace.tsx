@@ -1,7 +1,6 @@
 import { View } from 'react-native'
 import { Icon } from '../ui/Icon'
-import { moodColor, moodLabel } from '@simply-life/shared'
-import { COLOR_DARK } from '@simply-life/ui-tokens'
+import { moodLabel } from '@simply-life/shared'
 import { Text, PressableScale } from '../ui'
 import { useTheme } from '../theme/ThemeProvider'
 import { hapticLight } from '../lib/haptics'
@@ -34,31 +33,11 @@ export function MoodFace({
   const { colors } = useTheme()
   const m = Math.min(5, Math.max(1, Math.round(mood)))
   const icon = ICONS[m] ?? 'ellipse-outline'
-  const tint = selected ? moodColor(m) : onWidget ? colors.featureMuted : colors.inkMuted
-  const bg = selected
-    ? moodColor(m)
-    : onWidget
-      ? colors.hairline
-      : colors.fill
-  const iconColor = selected ? COLOR_DARK.canvas : tint
+  const tint = selected ? colors.brandInk : colors.inkFaint
 
   const body = (
-    <View style={{ alignItems: 'center', gap: 6, flex: 1 }}>
-      <View
-        style={{
-          width: size + 28,
-          height: size + 28,
-          borderRadius: 999,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: selected ? `${moodColor(m)}22` : bg,
-          borderWidth: selected ? 2 : 1,
-          borderColor: selected ? moodColor(m) : colors.hairline,
-          transform: [{ scale: selected ? 1.06 : 1 }],
-        }}
-      >
-        <Icon name={icon} size={size} color={selected ? moodColor(m) : iconColor} />
-      </View>
+    <View style={{ alignItems: 'center', gap: 6, flex: 1, minHeight: 48 }}>
+      <Icon name={icon} size={size} weight={selected ? 'fill' : 'regular'} color={tint} />
       {showLabel ? (
         <Text
           variant="micro"

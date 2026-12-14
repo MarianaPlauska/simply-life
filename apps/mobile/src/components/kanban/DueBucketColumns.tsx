@@ -6,7 +6,8 @@ import {
   type MobileTask,
   type TaskStatus,
 } from '@simply-life/shared'
-import { Text, Chip, PrimaryButton, EmptyState, PaneTitle } from '../../ui'
+import { Text, Chip, PrimaryButton, EmptyState } from '../../ui'
+import { Icon } from '../../ui/Icon'
 import { AgendaLoadPane } from './reports/AgendaLoadPane'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useWorkspace } from '../../layout/useWorkspace'
@@ -27,6 +28,16 @@ type Props = {
 
 type BoardKind = 'prazo' | 'status' | 'agenda'
 
+const COL_ICON: Record<string, keyof typeof Icon.glyphMap> = {
+  vencido: 'alert-circle',
+  hoje: 'sunny',
+  esta_semana: 'calendar',
+  proxima_semana: 'time',
+  sem_prazo: 'ellipse',
+  todo: 'ellipse',
+  doing: 'play',
+  done: 'checkmark-circle',
+}
 const STATUS_COLS: { id: TaskStatus; label: string }[] = [
   { id: 'todo', label: 'A fazer' },
   { id: 'doing', label: 'Fazendo' },
@@ -49,17 +60,32 @@ function BoardColumn({
   onAdd: () => void
 })
 {
+  const { colors } = useTheme()
+  const icon = COL_ICON[group.id] ?? 'ellipse'
+
   return (
-    <View style={width ? { width, gap: 12 } : { gap: 12 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text variant="bodyStrong">
+    <View
+      style={{
+        width: width ?? '100%',
+        gap: 10,
+        borderRadius: 16,
+        padding: 12,
+        backgroundColor: colors.fill,
+        minHeight: 180,
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 }}>
+        <Icon name={icon} size={16} color={colors.inkMuted} />
+        <Text variant="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>
           {group.label}
         </Text>
-        <Text variant="caption" muted>
+        <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
           {group.tasks.length}
         </Text>
       </View>
-      {group.tasks.map((t) => (
+      {group.tasks.length === 0 ? (
+        <Text variant="caption" muted>Nada aqui</Text>
+      ) : group.tasks.map((t) => (
         <KanbanBoardCard
           key={t.id}
           task={t}
@@ -104,10 +130,9 @@ export function DueBucketColumns({ tasks }: Props)
     [tasks],
   )
   const groups = (kind === 'status' ? statusGroups : prazoGroups) as Group[]
-  const filled = groups.filter((g) => g.tasks.length > 0)
-  const empty = groups.filter((g) => g.tasks.length === 0)
   const colW = Math.min(winW - 48, 340)
-  const pageW = colW + 16
+  const boardW = isMobile ? Math.min(Math.round(winW * 0.78), 300) : colW
+  const pageW = boardW + 12
 
   const toggle = (id: string) => void toggleTaskDone(id, isGuest)
   const add = () => openCapture('task')
@@ -137,12 +162,6 @@ export function DueBucketColumns({ tasks }: Props)
         </View>
       ) : (
         <>
-          <PaneTitle
-            title="Prazos"
-            subtitle={kind === 'agenda'
-              ? 'Compromissos e tarefas contra o tempo livre, das 8h às 18h.'
-              : 'Tarefas abertas agrupadas por quando vencem. Alterne para ver por status ou pela agenda.'}
-          />
           <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
             <Chip label="Prazo" active={kind === 'prazo'} onPress={() => setKind('prazo')} />
             <Chip label="Status" active={kind === 'status'} onPress={() => setKind('status')} />
@@ -166,46 +185,21 @@ export function DueBucketColumns({ tasks }: Props)
 
       {desk ? (
         <WebBoardColumns groups={groups} onToggle={toggle} onMove={setMoveId} onAdd={add} />
-      ) : isMobile ? (
-        <View style={{ gap: 24 }}>
-          {filled.map((g) => (
-            <BoardColumn
-              key={g.id}
-              group={g}
-              onToggle={toggle}
-              onLongPress={setMoveId}
-              onAdd={add}
-            />
-          ))}
-          {empty.length > 0 && filled.length > 0 ? (
-            <View style={{ gap: 12 }}>
-              <Text variant="caption" muted>
-                Colunas vazias
-              </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-                {empty.map((g) => (
-                  <Chip key={g.id} label={`${g.label} · 0`} onPress={add} />
-                ))}
-              </View>
-            </View>
-          ) : null}
-        </View>
       ) : (
         <ScrollView
           horizontal
           nestedScrollEnabled
-          pagingEnabled={false}
           decelerationRate="fast"
           snapToInterval={pageW}
           snapToAlignment="start"
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 16, paddingRight: 8 }}
+          contentContainerStyle={{ gap: 12, paddingRight: 8 }}
         >
           {groups.map((g) => (
             <BoardColumn
               key={g.id}
               group={g}
-              width={colW}
+              width={boardW}
               onToggle={toggle}
               onLongPress={setMoveId}
               onAdd={add}

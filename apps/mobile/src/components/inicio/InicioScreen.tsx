@@ -11,17 +11,20 @@ import
   tarefaNoDia,
   type MobileTask,
 } from '@simply-life/shared'
-import { Card, ListRow, Screen, Text } from '../../ui'
+import { Card, Field, ListRow, Screen, Text } from '../../ui'
 import { Modal } from '../../ui/Modal'
 import { TabShell } from '../dashboard/TabShell'
 import { MoreMenuExit } from '../dashboard/MoreMenuExit'
-import { HeaderPlus } from '../captura/HeaderPlus'
+import { HomeWeatherChip } from '../dashboard/HomeWeatherChip'
+import { CircleCornerButton } from '../social/CircleCornerButton'
+import { MoodFaceRow } from '../MoodFace'
 import { LadoDoDia } from './LadoDoDia'
 import { AguaRapida, AxelLinha, EloResumo, PlanoDaNoite } from './InicioExtras'
 import { useWorkspace } from '../../layout/useWorkspace'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAuthStore } from '../../store/authStore'
 import { useDataStore } from '../../store/dataStore'
+import { usePlanLogStore } from '../../store/planLogStore'
 import { usePrefsStore } from '../../store/prefsStore'
 import { resolveAxelName } from '../../lib/axelName'
 import { syncMorningCheckInReminder } from '../../lib/pushNotifications'
@@ -30,6 +33,7 @@ const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'o
 
 const MENU: { label: string; subtitle: string; href: string }[] = [
   { label: 'Apoio do dia', subtitle: 'Energia, lugares e espera de gasto', href: '/apoio' },
+  { label: 'Juntos', subtitle: 'Amigos, metas e esperas', href: '/juntos' },
   { label: 'Perfil', subtitle: 'Conta e foto', href: '/perfil' },
   { label: 'Configurações', subtitle: 'Integrações e sistema', href: '/configuracoes' },
   { label: 'Seu AXEL', subtitle: 'Formas e preferências', href: '/seu-axel' },
@@ -121,6 +125,10 @@ export function InicioScreen()
   const duas = useWorkspace().layout.colunasInicio === 2
   const [menuOpen, setMenuOpen] = useState(false)
   const [checkError, setCheckError] = useState<string | null>(null)
+  const [notaHumor, setNotaHumor] = useState('')
+  const humorDispensado = usePlanLogStore((s) => s.humorInicioDismissed)
+  const dispensarHumor = usePlanLogStore((s) => s.dismissHumorInicio)
+  const hidratarPlano = usePlanLogStore((s) => s.hydrate)
 
   useEffect(() =>
   {
@@ -173,6 +181,11 @@ export function InicioScreen()
     void syncMorningCheckInReminder({ sleep: false, mood: humorHoje == null })
   }, [humorHoje])
 
+  useEffect(() =>
+  {
+    void hidratarPlano()
+  }, [hidratarPlano])
+
   const abrir = (task: MobileTask) => router.push(`/task/${task.id}`)
 
   return (
@@ -184,10 +197,15 @@ export function InicioScreen()
     >
       <TabShell>
         <View style={{ gap: space.lg, maxWidth: duas ? 1040 : 560, width: '100%', alignSelf: 'center' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
-            <Text variant="body" color={colors.inkMuted} style={{ flex: 1, fontVariant: ['tabular-nums'] }}>
-              {dataTopo}
-            </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: 4 }}>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 }}>
+              <Text variant="body" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+                {dataTopo}
+              </Text>
+              <Text variant="body" color={colors.inkFaint}>·</Text>
+              <HomeWeatherChip naLinha />
+            </View>
+            <CircleCornerButton size={40} />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Conta e atalhos"
@@ -205,7 +223,6 @@ export function InicioScreen()
                 {letra}
               </Text>
             </Pressable>
-            <HeaderPlus kind="task" />
           </View>
 
           <Text variant="section" style={{ fontSize: 28, lineHeight: 34 }}>
@@ -306,40 +323,39 @@ export function InicioScreen()
             )}
           </View>
 
-          {humorHoje == null ? (
+          {humorHoje == null && humorDispensado !== hoje ? (
             <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
-              <Text variant="caption" color={colors.inkMuted}>
-                Check-in
-              </Text>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <Pressable
-                    key={n}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Check-in ${n}`}
-                    onPress={() =>
-                    {
-                      setCheckError(null)
-                      void addHumor(n, undefined, isGuest).catch(() =>
-                      {
-                        setCheckError('Não foi possível registrar.')
-                      })
-                    }}
-                    style={{
-                      flex: 1,
-                      minHeight: 48,
-                      borderRadius: 12,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: colors.fill,
-                    }}
-                  >
-                    <Text variant="body" style={{ fontVariant: ['tabular-nums'] }}>
-                      {n}
-                    </Text>
-                  </Pressable>
-                ))}
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text variant="caption" color={colors.inkMuted} style={{ flex: 1 }}>
+                  Humor
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Agora não"
+                  onPress={() => dispensarHumor(hoje)}
+                  style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
+                >
+                  <Text variant="label" color={colors.inkMuted}>Agora não</Text>
+                </Pressable>
               </View>
+              <MoodFaceRow
+                value={null}
+                onChange={(n) =>
+                {
+                  setCheckError(null)
+                  void addHumor(n, notaHumor.trim() || undefined, isGuest).catch(() =>
+                  {
+                    setCheckError('Não foi possível registrar.')
+                  })
+                }}
+              />
+              <Field
+                label="Anotação do dia"
+                value={notaHumor}
+                onChangeText={setNotaHumor}
+                placeholder="Uma frase, se quiser"
+                multiline
+              />
               {checkError ? (
                 <Text variant="caption" color={colors.danger}>
                   {checkError}

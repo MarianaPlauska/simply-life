@@ -22,7 +22,7 @@ Rotas são as de `apps/mobile/app`. Componentes ficam em `apps/mobile/src/compon
 | Saúde | `/(tabs)/saude` | `app/(tabs)/saude.tsx` |
 | Carteira | `/(tabs)/financeiro` | `app/(tabs)/financeiro.tsx` |
 
-Celular: barra inferior com as quatro abas (`TabBarWithFab.tsx`, sem `+` no meio). Tablet e computador: barra lateral (`layout/DesktopSidebar.tsx`). No navegador do computador, o topo é `layout/WebTopNav.tsx`.
+Celular: barra inferior com as quatro abas e o `+` no meio, entre Tarefas e Saúde (`TabBarWithFab.tsx`). Tablet e computador: barra lateral (`layout/DesktopSidebar.tsx`). No navegador do computador, o topo é `layout/WebTopNav.tsx`.
 
 ---
 
@@ -30,18 +30,18 @@ Celular: barra inferior com as quatro abas (`TabBarWithFab.tsx`, sem `+` no meio
 
 | Função | Onde | Visível |
 | --- | --- | --- |
-| Data, saudação, avatar (menu Conta) e `+` | `InicioScreen.tsx` | Aba |
+| Data, clima, Juntos e avatar (menu Conta) | `InicioScreen.tsx`, `HomeWeatherChip` (`naLinha`), `CircleCornerButton` | Aba. Sem lupa. O `+` fica na barra |
 | AXEL: rosto do dia e uma fala curta | `inicio/InicioExtras.tsx` (`AxelLinha`), fala em `shared/axelFala.ts` (`falaDoAxel`), rosto em `play/AxelFaceSun.tsx` | Aba. Toque abre `/seu-axel` |
 | Planejar amanhã (a partir das 21h) | `InicioExtras.tsx` (`PlanoDaNoite`) | Aba, só depois da hora do lembrete da noite (`planLogStore.reminder.hour`, padrão 21) |
 | Atrasado | `InicioScreen.tsx` | Aba, só quando há atraso |
 | Hoje `feitas/total` e as 3 próximas | `InicioScreen.tsx` | Aba |
 | Check-in de 1 a 5 | `InicioScreen.tsx` | Aba, até registrar o do dia |
-| Água: copos do dia e `+1 copo` | `InicioExtras.tsx` (`AguaRapida`) | Aba, com o módulo Água ligado |
-| Elo, nível e prêmios | `InicioExtras.tsx` (`EloResumo`) | Aba. Abre `/ofensiva`, `/desbloqueios` e `/colecao` |
+| Água: gotas clicáveis do dia | `InicioExtras.tsx` (`AguaRapida`). O rótulo abre `/cuidado/hidratacao` | Aba, com o módulo Água ligado. Sem caixa de `+1 copo` |
+| Elo, nível e prêmios | `InicioExtras.tsx` (`EloResumo`) | Aba, faixa com ícone, sem caixa. Abre `/ofensiva`, `/desbloqueios` e `/colecao` |
 | Semana (carga), Nota de hoje, De fora | `inicio/LadoDoDia.tsx` | Aba, só em tela larga (tablet e computador) |
 | Lembrete local do check-in da manhã | `InicioScreen.tsx` chama `syncMorningCheckInReminder` | Sem tela própria |
 
-Menu Conta (avatar): Apoio do dia, Perfil, Configurações, Seu AXEL, Mais do dia, Histórico AXEL, Personalizar Início, Preferências, Relatórios, Meu Mundo, Sua semana, Anotações, Elo, Relatório (PDF), Modo foco, Hábitos, Metas importantes, Saúde, Carteira, tema claro ou escuro e sair.
+Menu Conta (avatar): Apoio do dia, Juntos, Perfil, Configurações, Seu AXEL, Mais do dia, Histórico AXEL, Personalizar Início, Preferências, Relatórios, Meu Mundo, Sua semana, Anotações, Elo, Relatório (PDF), Modo foco, Hábitos, Metas importantes, Saúde, Carteira, tema claro ou escuro e sair.
 
 ---
 
@@ -88,7 +88,7 @@ Seletor de primeiro nível no celular e no tablet: **Dia**, **Kanban**, **Meu Mu
 
 | Função | Onde | Visível |
 | --- | --- | --- |
-| `+` no cabeçalho (nova tarefa) | `captura/HeaderPlus.tsx` (`destaque`, coral) | Aba. Computador: botão "Nova tarefa" em `kanban/web/WebKanbanHeader.tsx` |
+| `+` da barra, conforme a aba | `TabBarWithFab.tsx`, `shared/capturaFolha.ts` (`modosDaAba`) | Entre Tarefas e Saúde. Início: Despejar, Tarefa, Gasto, Nota. Tarefas: Tarefa e Despejar. Carteira: Gasto. Saúde: Nota. No celular a folha começa em 55% e a alça sobe a 92%. Computador: "Nova tarefa" em `kanban/web/WebKanbanHeader.tsx` |
 | Dia: régua de dias, Abertas e Concluídas | `tarefas/TarefasCalma.tsx`, `kanban/KanbanDateStrip.tsx` | Aba (Dia) |
 | Contas a vencer no dia | `TarefasCalma.tsx`, `shared/billsDueOnIso` | Aba (Dia) |
 | Recorrência semanal (`RRULE`) | `shared/taskOccurrence.ts` | Aba (Dia) |
@@ -140,13 +140,13 @@ Toda conta de tempo usa `minutosDaTarefa` (`shared/tasks.ts`): a estimativa da t
 | Resumo: Elo (dias), Nível, Prêmios (moedas) | `InicioExtras.tsx` (`EloResumo`) | Aba (Início) |
 | Elo: semana, histórico, recorde, descanso | `/ofensiva`, `hooks/useElo.ts`, `shared/elo.ts` | Início e Menu |
 | Níveis e desbloqueios | `/desbloqueios`, `shared` (`UNLOCKS`, `unlocksAtLevel`) | Início (Nível) |
-| Álbum e prêmios | `/colecao` | Início (Prêmios) |
-| Cartas | `/cartas` | Dentro de `play/HomePlay.tsx` (escondida, ver abaixo) e push |
+| Álbum e prêmios | `/colecao` | Início (Prêmios). Cartas abre daqui |
+| Cartas | `/cartas` | Dentro de `/colecao` |
 | XP e moedas | `store/gamificationStore.ts` | Somam sozinhos ao concluir |
 | Recompensa ao concluir | `rewards/TaskRewardToast.tsx` | Aviso |
 | Ligas | `/ligas`, `/ligas/[id]`, `/liga/[code]` | Dentro de `/juntos` |
 | Metas compartilhadas | `/metas`, `/metas/[id]`, `/metas/nova`, `/meta/[code]` | Dentro de `/ofensiva` e `/juntos` |
-| Juntos e amigos | `/juntos`, `/amigos`, `/parceiro/[code]`, `/join/[code]` | Dentro de `/apoio` |
+| Juntos e amigos | `/juntos`, `/amigos`, `/parceiro/[code]`, `/join/[code]` | Início (atalho ao lado do avatar), menu Conta e `/apoio` |
 | Modo burnout (3 ou 7 dias que não quebram o Elo) | `shared/burnoutMode.ts`, `care/CareHomeStrip.tsx`, `store/careExtrasStore.ts` | Dentro de `/apoio` |
 
 ---
@@ -168,7 +168,8 @@ Toda conta de tempo usa `minutosDaTarefa` (`shared/tasks.ts`): a estimativa da t
 
 | Função | Onde | Visível |
 | --- | --- | --- |
-| Folha única: Tarefa, Gasto ou Nota | `captura/NovaEntradaSheet.tsx`, `shared/entryParse.ts` | `+` da Início e de Tarefas. Tablet: centralizada |
+| Folha: Despejar, Tarefa, Gasto ou Nota | `captura/NovaEntradaSheet.tsx`, `captura/GastoForm.tsx`, `shared/entryParse.ts`, `shared/capturaFolha.ts` | `+` da Início. Tarefas só Tarefa e Despejar. Carteira e a aba Gasto: valor, categoria, pasta, marcador, limite e, em Mais opções, o próximo salário |
+| Lançamento longo da Carteira | `CaptureSheet.tsx`, `CaptureExpenseFields.tsx` | Continua nos botões de dentro da Carteira que pedem o estúdio |
 | Leitura do texto (hora, data, recorrência, valor, link) | `shared/entryParse.ts` | Sem modelo |
 | Estúdio de tarefa (formulário longo) | `CaptureSheet.tsx`, `CaptureTaskForm.tsx` | Botão "Nova tarefa" no computador |
 | Lembrete "lembrar às 18h" | `lib/pushNotifications.native.ts` | Aviso local |
@@ -215,16 +216,17 @@ Componentes que nenhuma rota usa desde que a Início nova entrou. O que faziam f
 | --- | --- | --- |
 | `dashboard/HomeWaterProgressCard.tsx`, `WaterBottleMark.tsx` | Card de água na Home antiga | `AguaRapida` na Início e Saúde > Hidratação |
 | `play/HomeXpBar.tsx` | Nível e barra de XP ao lado do avatar | `EloResumo` na Início e `/desbloqueios` |
-| `play/HomePlay.tsx` | Gaveta com carta, coleção, missões, baú | `/colecao`, `/cartas` (sem atalho direto) |
+| `play/HomePlay.tsx` | Gaveta com carta, coleção, missões, baú | `/colecao` (com atalho para `/cartas`) |
 | `play/HabitQuest.tsx`, `AdventureHud.tsx`, `AdventureStage.tsx` | Missões e caminho do dia | `/habitos` |
 | `dashboard/HomeMorningRitual.tsx` | Ritual da manhã | Check-in da Início e lembrete da manhã |
 | `dashboard/HomeNowCard.tsx`, `HomeDayList.tsx`, `HomeTodayDashboard.tsx`, `HomeKpiSquares.tsx` | Agora, lista do dia e números da Home antiga | Hoje `feitas/total` e Atrasado na Início |
 | `dashboard/HomeQuickActions.tsx`, `HomeMetricShortcuts.tsx` | Atalhos na Home | Menu Conta |
-| `dashboard/HomeSearchBar.tsx`, `HomeSearchButton.tsx` | Busca da Home | Sem substituto |
-| `dashboard/HomeWeatherChip.tsx` | Clima | Sem substituto |
+| `dashboard/HomeSearchBar.tsx` | Campo de busca da Home antiga | Fora da Início. O componente continua no código |
+| `dashboard/HomeSearchButton.tsx` | Lupa da Home | Saiu do cabeçalho da Início. Continua só nas telas antigas de `HomeFitnessHero` |
+| `dashboard/HomeWeatherChip.tsx` | Clima | Linha da data na Início (`14 dez · 26°`) |
 | `dashboard/HomeFitnessHero.tsx`, `HomeDesktopStage.tsx`, `web/WebHomeDash.tsx`, `web/WebHomeBlocks.tsx` | Home antiga no computador | `InicioScreen` em duas colunas |
 | `dashboard/MoodWeekReportCard.tsx` | Relatório de humor de domingo | Saúde > Diário |
 | `kanban/KanbanDonePane.tsx`, `web/WebDonePane.tsx` | Aba Feitas antiga | Dia > Concluídas |
-| `social/CircleCornerButton.tsx` | Atalho Juntos ao lado do perfil | `/apoio` > Juntos |
+| `social/CircleCornerButton.tsx` | Atalho Juntos ao lado do perfil | Topo da Início, menu Conta e `/apoio` |
 
 Para conferir de novo: um componente está aqui se nenhum arquivo alcançável a partir de `apps/mobile/app` o importa.
