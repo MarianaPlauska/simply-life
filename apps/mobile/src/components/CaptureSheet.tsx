@@ -9,7 +9,6 @@ import {
 import { Modal } from '../ui/Modal'
 import { useWorkspace } from '../layout/useWorkspace'
 import { Icon } from '../ui/Icon'
-import { useCalmSheetStore } from './calm/CalmQuickFab'
 import { useEffect, useState, Fragment, useRef } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Text, PrimaryButton, PillTabs, Field, CloseButton } from '../ui'
@@ -32,7 +31,6 @@ import {
   todayIso,
   isoMonthsFrom,
   moodLabel,
-  DUMP_LOW_CONFIDENCE,
   formatBRL,
   installmentPlan,
   purchaseCheckMessage,
@@ -66,7 +64,7 @@ import { CaptureStudioChrome } from './CaptureStudioChrome'
 import { useKanbanListsStore } from '../store/kanbanListsStore'
 import { useNotesStore } from '../store/notesStore'
 import { DumpReview, dumpItemsMissingValue, dumpSummary } from './DumpReview'
-import { readDumpLocally, refineDumpWithAi } from '../lib/dumpCaptureApi'
+import { readDumpLocally } from '../lib/dumpCaptureApi'
 import { evaluateSpend, guardSpend } from '../lib/spendGuard'
 import { useCareExtrasStore } from '../store/careExtrasStore'
 import { shouldHoldImpulse } from '@simply-life/shared'
@@ -75,7 +73,6 @@ import { SpendGuardHost } from './finance/SpendGuardHost'
 import { friendlyError } from '../lib/friendlyError'
 
 const TABS: { id: CaptureKind; label: string }[] = [
-  { id: 'dump', label: 'Dump' },
   { id: 'task', label: 'Tarefa' },
   { id: 'expense', label: 'Gasto' },
   { id: 'note', label: 'Nota' },
@@ -307,34 +304,31 @@ export function CaptureSheet()
     return Boolean(text.trim())
   }
 
-  /** Dump, passo 1: lê as linhas (local primeiro; IA só nas duvidosas, com conta e rede). */
+  /** Leitura local e gravação no mesmo toque. Sem etapa de revisão. */
   const onReviewDump = async () =>
   {
     const local = readDumpLocally(text, new Date())
     if (local.length === 0) return
+    setDumpItems(local)
+    setSaving(true)
     setError(null)
-    const needsAi = !isGuest && local.some((i) => i.confianca < DUMP_LOW_CONFIDENCE)
-    if (!needsAi)
-    {
-      setDumpItems(local)
-      return
-    }
-    setDumpReading(true)
     try
     {
-      const res = await Promise.race([
-        refineDumpWithAi(local, { isGuest }),
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
-      ])
-      setDumpItems(res?.items ?? local)
+      const res = await commitDumpItems(local, isGuest)
+      if (!res.ok)
+      {
+        setError(res.error || 'Não foi possível salvar')
+        setSaving(false)
+        return
+      }
+      hapticLight()
+      setSaved(true)
+      setTimeout(resetAndClose, 600)
     }
-    catch
+    catch (e)
     {
-      setDumpItems(local)
-    }
-    finally
-    {
-      setDumpReading(false)
+      setError(friendlyError(e, 'Falha ao salvar'))
+      setSaving(false)
     }
   }
 
@@ -624,11 +618,7 @@ export function CaptureSheet()
   }
 
   const saveLabel = kind === 'dump'
-    ? dumpItems
-      ? 'Salvar tudo'
-      : dumpReading
-        ? 'Lendo...'
-        : 'Revisar'
+    ? 'Salvar'
     : promptMode && promptIncluded > 0
       ? `Criar ${promptIncluded} ${promptIncluded === 1 ? 'tarefa' : 'tarefas'}`
       : 'Salvar'
@@ -681,7 +671,7 @@ export function CaptureSheet()
       loading={saving}
       onPress={onPrimary}
       disabled={!canSave()}
-      accessibilityLabel={kind === 'dump' && !dumpItems ? 'Revisar o que o app entendeu' : saveLabel}
+      accessibilityLabel={saveLabel}
       style={kind === 'dump' && dumpItems ? { flex: 2 } : undefined}
     />
   )
@@ -874,23 +864,7 @@ export function CaptureSheet()
             />
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text variant="section">Captura rápida</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Acalmar agora"
-                  onPress={() =>
-                  {
-                    resetAndClose()
-                    useCalmSheetStore.getState().setOpen(true)
-                  }}
-                  hitSlop={6}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 4 }}
-                >
-                  <Icon name="leaf-outline" size={18} color={colors.health} />
-                  <Text variant="label" color={colors.health}>Acalmar</Text>
-                </Pressable>
-                <CloseButton onPress={resetAndClose} label="Fechar captura" />
-              </View>
+              <CloseButton onPress={resetAndClose} label="Fechar captura" />
             </View>
             <PillTabs
               tabs={TABS}

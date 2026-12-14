@@ -1,0 +1,258 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Pressable, View } from 'react-native'
+import { useRouter } from 'expo-router'
+import
+{
+  billsDueOnIso,
+  formatBRL,
+  localTodayIso,
+  metaDaTarefa,
+  sortByDayTime,
+  tarefaNoDia,
+  type MobileTask,
+} from '@simply-life/shared'
+import { Text } from '../../ui'
+import { useTheme } from '../../theme/ThemeProvider'
+import { useAuthStore } from '../../store/authStore'
+import { useDataStore } from '../../store/dataStore'
+import { useDuePaidStore } from '../../store/duePaidStore'
+import { KanbanDateStrip, buildDayRange } from '../kanban/KanbanDateStrip'
+import { NotaDoDia, TimerToque } from './DiaExtras'
+
+type Modo = 'abertas' | 'concluidas'
+
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+function hhmm(min: number | null): string | null
+{
+  if (min == null) return null
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+}
+
+function diaCurto(iso: string): string
+{
+  const dia = Number(iso.slice(8, 10))
+  const mes = Number(iso.slice(5, 7)) - 1
+  return `${dia} ${MESES[mes] ?? ''}`
+}
+
+function hostCurto(url: string): string
+{
+  return url.replace(/^https?:\/\//i, '').replace(/^www\./i, '').split('/')[0] ?? url
+}
+
+export function TarefasCalma({
+  tasks,
+  mode,
+  onMode,
+}: {
+  tasks: MobileTask[]
+  mode: Modo
+  onMode: (mode: Modo) => void
+})
+{
+  const { colors, space } = useTheme()
+  const router = useRouter()
+  const isGuest = useAuthStore((s) => s.isGuest)
+  const toggleTaskDone = useDataStore((s) => s.toggleTaskDone)
+  const fixas = useDataStore((s) => s.contasFixas)
+  const bills = useDataStore((s) => s.contasAPagar)
+  const cards = useDataStore((s) => s.financeCards)
+  const settleBill = useDataStore((s) => s.settleBill)
+  const hydratePaid = useDuePaidStore((s) => s.hydrate)
+  const isPaid = useDuePaidStore((s) => s.isPaid)
+  const paidKeys = useDuePaidStore((s) => s.keys)
+  const today = localTodayIso()
+  const days = useMemo(() => buildDayRange(15, 15), [])
+  const [dayIso, setDayIso] = useState(today)
+
+  useEffect(() =>
+  {
+    hydratePaid()
+  }, [hydratePaid])
+
+  const doDia = useMemo(
+    () => tasks.filter((t) => tarefaNoDia(t, dayIso, today)).sort(sortByDayTime),
+    [tasks, dayIso, today],
+  )
+  const abertas = doDia.filter((t) => t.status !== 'done')
+  const concluidas = doDia.filter((t) => t.status === 'done')
+  const lista = mode === 'concluidas' ? concluidas : abertas
+  const contas = useMemo(
+    () => (mode === 'abertas' ? billsDueOnIso(dayIso, fixas, bills, cards, isPaid, today) : []),
+    [mode, dayIso, fixas, bills, cards, isPaid, today, paidKeys],
+  )
+
+  return (
+    <View style={{ gap: space.md }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          backgroundColor: colors.fill,
+          borderRadius: 12,
+          padding: 4,
+          gap: 4,
+        }}
+      >
+        {([
+          ['abertas', 'Abertas'],
+          ['concluidas', 'Concluídas'],
+        ] as const).map(([id, label]) =>
+        {
+          const ativo = mode === id
+          return (
+            <Pressable
+              key={id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: ativo }}
+              onPress={() => onMode(id)}
+              style={{
+                flex: 1,
+                minHeight: 44,
+                borderRadius: 10,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: ativo ? colors.brand : 'transparent',
+              }}
+            >
+              <Text variant="label" color={ativo ? colors.onBrand : colors.inkMuted}>
+                {label}
+              </Text>
+            </Pressable>
+          )
+        })}
+      </View>
+
+      <KanbanDateStrip days={days} selectedIso={dayIso} onSelect={setDayIso} />
+
+      {mode === 'abertas' && contas.length > 0 ? (
+        <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
+          <Text variant="caption" color={colors.inkMuted}>
+            Contas
+          </Text>
+          {contas.map((conta) =>
+          {
+            const perto = conta.daysLeft <= 3
+            return (
+              <Pressable
+                key={conta.key}
+                accessibilityRole="button"
+                accessibilityLabel={conta.titulo}
+                onPress={() => void settleBill(conta, isGuest)}
+                style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+              >
+                <View
+                  style={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: 11,
+                    borderWidth: 1.5,
+                    borderColor: colors.hairlineStrong,
+                  }}
+                />
+                <Text variant="body" numberOfLines={2} style={{ flex: 1 }}>
+                  {conta.titulo}
+                </Text>
+                <Text
+                  variant="caption"
+                  color={perto ? colors.attention : colors.inkMuted}
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {formatBRL(conta.valor)}
+                </Text>
+                <Text
+                  variant="caption"
+                  color={perto ? colors.attention : colors.inkMuted}
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {diaCurto(conta.dueIso)}
+                </Text>
+              </Pressable>
+            )
+          })}
+        </View>
+      ) : null}
+
+      <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
+        <Text variant="caption" color={colors.inkMuted}>
+          {dayIso === today ? 'Hoje' : diaCurto(dayIso)}
+        </Text>
+        {lista.length === 0 ? (
+          <Text variant="body" color={colors.inkMuted}>
+            {mode === 'concluidas' ? 'Nada concluído neste dia.' : 'Nada em aberto neste dia.'}
+          </Text>
+        ) : (
+          lista.map((task) =>
+          {
+            const hora = hhmm(task.horaMinutos)
+            const feita = task.status === 'done'
+            const meta = metaDaTarefa(task.anotacao)
+            return (
+              <View key={task.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48 }}>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: feita }}
+                  accessibilityLabel={feita ? 'Reabrir tarefa' : 'Concluir tarefa'}
+                  onPress={() => void toggleTaskDone(task.id, isGuest)}
+                  style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <View
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 11,
+                      borderWidth: 1.5,
+                      borderColor: feita ? colors.done : colors.hairlineStrong,
+                      backgroundColor: feita ? colors.done : 'transparent',
+                    }}
+                  />
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push(`/task/${task.id}`)}
+                  style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}
+                >
+                  <Text
+                    variant="body"
+                    numberOfLines={2}
+                    color={feita ? colors.inkMuted : colors.ink}
+                    style={feita ? { textDecorationLine: 'line-through' } : undefined}
+                  >
+                    {task.titulo}
+                  </Text>
+                  {meta.link ? (
+                    <Text variant="caption" color={colors.inkMuted} numberOfLines={1}>
+                      {meta.image ? 'Imagem' : hostCurto(meta.link)}
+                    </Text>
+                  ) : null}
+                </Pressable>
+                {!feita && meta.durationMin ? (
+                  <TimerToque taskId={task.id} minutes={meta.durationMin} />
+                ) : null}
+                {task.prioridade === 1 ? (
+                  <View
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: 4,
+                      backgroundColor: colors.axel,
+                    }}
+                  />
+                ) : null}
+                {hora ? (
+                  <Text variant="caption" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+                    {hora}
+                  </Text>
+                ) : null}
+              </View>
+            )
+          })
+        )}
+      </View>
+
+      <NotaDoDia dayIso={dayIso} />
+    </View>
+  )
+}

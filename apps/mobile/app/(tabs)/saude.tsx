@@ -5,6 +5,7 @@ import { Screen, SubNavTabs } from '../../src/ui'
 import { useDataStore } from '../../src/store/dataStore'
 import { useAuthStore } from '../../src/store/authStore'
 import { ScreenIntro } from '../../src/components/dashboard/ScreenIntro'
+import { HeaderPlus } from '../../src/components/captura/HeaderPlus'
 import { TabShell } from '../../src/components/dashboard/TabShell'
 import { HealthTodayTab } from '../../src/components/health/HealthTodayTab'
 import { HealthCuidadosTab } from '../../src/components/health/HealthCuidadosTab'
@@ -86,7 +87,7 @@ export default function SaudeScreen()
     >
       <TabShell>
         {/* Título fixo "Saúde": a aba interna já diz Diário/Hoje/Cuidados/Apoio. */}
-        <ScreenIntro title="Saúde" subtitle={intro.subtitle} />
+        <ScreenIntro title="Saúde" subtitle={intro.subtitle} right={<HeaderPlus kind="note" />} />
 
         {desk ? null : (
           <SubNavTabs

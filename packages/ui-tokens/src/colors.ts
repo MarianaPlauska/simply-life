@@ -1,19 +1,19 @@
-export const AXEL_PREMIUM_VERSION = '2026.09-petroleo-coral'
+export const AXEL_PREMIUM_VERSION = '2026.12-petroleo-coral'
 
 /**
- * Identidade "Petróleo & Coral" (regra 60-30-10):
- * 60% neutro (fundo), 30% petróleo (barra, títulos, destaques), 10% coral (só ações).
- * Erro e alerta têm cores próprias, longe do coral.
+ * Identidade petróleo e coral (60 / 30 / 10).
+ * Coral só em ação primária, dia ou aba ativos e atraso.
+ * Contrato completo: DESIGN.md na raiz.
  */
 export const BRAND = {
-  petroleo: '#1F3A3D',
-  menta: '#B9CFCA',
-  coral: '#E8734A',
-  /** Coral legível como texto no modo claro (5:1 no fundo) */
-  coralText: '#A84B27',
-  carvao: '#1E1C1A',
-  /** Creme: pétalas do logo SunFy e rosto do Axel (o mesmo tom do texto sobre petróleo) */
-  creme: '#EEF2F0',
+  /** Petróleo de preenchimento calmo (chip ativo no escuro usa um tom acima) */
+  petroleo: '#114B54',
+  menta: '#5EC2CE',
+  coral: '#E86A4A',
+  /** Coral do modo claro, com texto branco em AA */
+  coralText: '#C44528',
+  carvao: '#081214',
+  creme: '#EFF5F6',
 } as const
 
 /**
@@ -142,58 +142,50 @@ export type ColorTokens = {
 }
 
 export const COLOR_DARK: ColorTokens = {
-  /**
-   * Grafite com um fio de petróleo (o verde forte cansava).
-   * Superfícies só um degrau acima do fundo, como no claro: blocos direto na tela, sem caixa.
-   */
-  canvas: '#141B1C',
-  chrome: '#182122',
-  surface: '#182122',
-  elevated: '#1C2627',
-  fill: '#253032',
-  /** 14:1 no cartão */
-  ink: BRAND.creme,
-  /** 7,6:1 no cartão */
-  inkMuted: '#AEB8B6',
-  /** 5,3:1 no cartão */
-  inkFaint: '#8E9A98',
-  hairline: '#2B3537',
-  hairlineStrong: 'rgba(238, 242, 240, 0.22)',
-  cardRim: 'rgba(238, 242, 240, 0.07)',
-  brand: BRAND.petroleo,
-  brandInk: BRAND.menta,
-  onBrand: '#EEF2F0',
-  brandDeep: '#162224',
-  brandMuted: '#22302F',
-  /** Coral clareado: 7,8:1 no cartão */
-  axel: '#F6A48A',
-  axelFill: BRAND.coral,
+  /** Elevação tonal: fundo, barra, cartão, folha, controle. */
+  canvas: '#081214',
+  chrome: '#0D1B1E',
+  surface: '#122428',
+  elevated: '#172D32',
+  fill: '#1E383E',
+  ink: '#EFF5F6',
+  inkMuted: '#A3B7BC',
+  inkFaint: '#7F979D',
+  hairline: '#1E353B',
+  hairlineStrong: '#5B7A82',
+  cardRim: '#1E353B',
+  brand: '#1B5E68',
+  brandInk: '#5EC2CE',
+  onBrand: '#EFF5F6',
+  brandDeep: '#0D1B1E',
+  brandMuted: '#1E383E',
+  /** Coral de texto sobre superfície escura */
+  axel: '#F38D72',
+  axelFill: '#E86A4A',
   axelHover: '#C45A32',
-  axelMuted: 'rgba(232, 115, 74, 0.18)',
-  /** Branco no coral dá 3:1 (reprova AA); carvão dá 5,7:1 */
-  axelOnFill: BRAND.carvao,
-  health: '#6CC79B',
-  healthMuted: 'rgba(108, 199, 155, 0.16)',
-  finance: '#D7B793',
-  financeMuted: 'rgba(215, 183, 147, 0.16)',
-  tasks: '#8DB2D6',
-  tasksMuted: 'rgba(141, 178, 214, 0.16)',
-  /** Rosa-vermelho: erro não pode parecer botão (5,2:1 no cartão petróleo) */
-  danger: '#F48A9B',
-  attention: '#E8B04B',
-  dangerMuted: 'rgba(244, 138, 155, 0.16)',
-  attentionMuted: 'rgba(232, 176, 75, 0.16)',
-  done: '#6CC79B',
+  axelMuted: '#3A2A28',
+  /** Tinta petróleo no botão coral. Branco puro no coral fica abaixo de 4,5:1. */
+  axelOnFill: '#081214',
+  health: '#62BD91',
+  healthMuted: '#1A3330',
+  finance: '#DFA953',
+  financeMuted: '#3A3224',
+  tasks: '#5EC2CE',
+  tasksMuted: '#1A3338',
+  danger: '#F06B6B',
+  attention: '#DFA953',
+  dangerMuted: '#3A2428',
+  attentionMuted: '#3A3224',
+  done: '#62BD91',
   overlay: 'rgba(6, 10, 10, 0.66)',
   glyphInk: '#141B1C',
   /** Barra de abas no tom do fundo, separada por um fio (como no claro) */
-  navBg: '#182122',
-  navBorder: '#2B3537',
-  navInk: '#9AA6A4',
-  /** Sem caixa: a aba ativa é ícone cheio em cobre, rótulo em negrito e o pontinho */
+  navBg: '#0D1B1E',
+  navBorder: '#1E353B',
+  navInk: '#A3B7BC',
   navActiveBg: 'transparent',
-  navActiveInk: '#F08A65',
-  navActiveDot: BRAND.coral,
+  navActiveInk: '#F38D72',
+  navActiveDot: '#E86A4A',
   dismiss: '#C889BD',
   dismissMuted: 'rgba(200, 137, 189, 0.16)',
   featureBg: '#1C2627',
@@ -209,27 +201,28 @@ export const COLOR_DARK: ColorTokens = {
 }
 
 export const COLOR_LIGHT: ColorTokens = {
-  canvas: '#F4F3F0',
+  canvas: '#F5F7F7',
   chrome: '#FFFFFF',
-  surface: '#F7F6F3',
+  surface: '#FFFFFF',
   elevated: '#FFFFFF',
-  fill: '#EEF0EE',
-  ink: '#1F2A2A',
-  inkMuted: '#5E6B69',
-  inkFaint: '#7D8987',
-  hairline: '#E3E6E3',
-  hairlineStrong: 'rgba(31, 58, 61, 0.28)',
-  cardRim: 'rgba(31, 58, 61, 0.08)',
-  brand: BRAND.petroleo,
-  brandInk: BRAND.menta,
-  onBrand: '#EEF2F0',
-  brandDeep: '#152B2D',
-  brandMuted: '#E3ECE9',
-  axel: BRAND.coralText,
-  axelFill: BRAND.coral,
+  fill: '#E8EFEF',
+  ink: '#0B252A',
+  inkMuted: '#425E64',
+  inkFaint: '#6A848A',
+  hairline: '#D7E2E4',
+  hairlineStrong: '#6A848A',
+  cardRim: '#D7E2E4',
+  brand: '#114B54',
+  brandInk: '#114B54',
+  onBrand: '#FFFFFF',
+  brandDeep: '#0B252A',
+  brandMuted: '#E8EFEF',
+  axel: '#C44528',
+  axelFill: '#C44528',
   axelHover: '#8E3E1F',
-  axelMuted: 'rgba(232, 115, 74, 0.16)',
-  axelOnFill: BRAND.carvao,
+  axelMuted: '#F3E4DE',
+  /** Texto branco no coral terracota passa AA. */
+  axelOnFill: '#FFFFFF',
   health: '#2B7454',
   healthMuted: 'rgba(43, 116, 84, 0.12)',
   finance: '#7F6134',
@@ -245,14 +238,11 @@ export const COLOR_LIGHT: ColorTokens = {
   glyphInk: '#FFFFFF',
   /** Claro: barra branca com contorno fino, nada de bloco petróleo */
   navBg: '#FFFFFF',
-  navBorder: 'rgba(31, 58, 61, 0.10)',
-  /** 5,6:1 no branco */
-  navInk: '#5E6B69',
-  /** Sem caixa, igual ao escuro: ícone cheio, rótulo em negrito e o pontinho coral */
+  navBorder: '#D7E2E4',
+  navInk: '#425E64',
   navActiveBg: 'transparent',
-  /** 10,1:1 no navActiveBg */
-  navActiveInk: BRAND.petroleo,
-  navActiveDot: BRAND.coral,
+  navActiveInk: '#C44528',
+  navActiveDot: '#C44528',
   dismiss: '#832E65',
   dismissMuted: 'rgba(131, 46, 101, 0.10)',
   featureBg: '#FFFFFF',
