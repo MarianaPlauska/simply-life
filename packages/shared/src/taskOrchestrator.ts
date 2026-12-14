@@ -6,7 +6,7 @@
  */
 import type { ContaFixa } from './financeAccounts'
 import { formatBRL } from './finance'
-import type { MobileTask, TaskStatus } from './tasks'
+import { minutosDaTarefa, type MobileTask, type TaskStatus } from './tasks'
 import { localTodayIso, addDaysIso } from './dates'
 import { suggestTaskSteps } from './taskBreakdown'
 import { learnedFactorFor, type TimeLearning } from './timeLearning'
@@ -196,7 +196,7 @@ export function buildDayLoad(
     const day = t.dataVencimento.slice(0, 10) < today ? today : t.dataVencimento.slice(0, 10)
     if (!(day in load)) continue
     const factor = typeof estimateFactor === 'function' ? estimateFactor(t) : estimateFactor
-    const remaining = Math.max(0, (t.estimativaMinutos || 30) * (1 - (t.progresso || 0)) * factor)
+    const remaining = Math.max(0, minutosDaTarefa(t) * (1 - (t.progresso || 0)) * factor)
     load[day] += remaining
   }
   return load

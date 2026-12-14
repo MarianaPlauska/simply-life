@@ -91,6 +91,11 @@ function BoardCard({ task, onToggle, onMove }: { task: MobileTask; onToggle: () 
               <Text numberOfLines={1} style={[LEX.regular, { fontSize: 13, lineHeight: 18, color: late ? colors.danger : colors.inkMuted }]}>{when}</Text>
             ) : null}
             {pri ? <Text style={[LEX.medium, { fontSize: 13, lineHeight: 18, color: pri.color }]}>{pri.label}</Text> : null}
+            {task.checklist.length > 0 ? (
+              <Text style={[LEX.regular, { fontSize: 13, lineHeight: 18, color: colors.inkMuted, fontVariant: ['tabular-nums'] }]}>
+                {task.checklist.filter((c) => c.feito).length}/{task.checklist.length} passos
+              </Text>
+            ) : null}
             {task.progresso > 0 && task.progresso < 1 ? (
               <Text style={[LEX.regular, { fontSize: 13, lineHeight: 18, color: colors.inkMuted }]}>{Math.round(task.progresso * 100)}%</Text>
             ) : null}

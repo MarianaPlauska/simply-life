@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { View } from 'react-native'
+import { View, useWindowDimensions } from 'react-native'
 import { usePathname, useRouter } from 'expo-router'
 import { useModules } from '../../hooks/useModules'
 import { Icon } from '../../ui/Icon'
@@ -24,7 +24,7 @@ const NAV: { href: string; match: string; exact?: boolean; label: string; icon: 
   { href: '/(tabs)', match: '/(tabs)', exact: true, label: 'Início', icon: 'home-outline' },
   { href: '/(tabs)/kanban', match: 'kanban', label: 'Tarefas', icon: 'list-outline', area: 'kanban' },
   { href: '/(tabs)/saude', match: 'saude', label: 'Saúde', icon: 'heart-outline', area: 'saude' },
-  { href: '/(tabs)/financeiro', match: 'financeiro', label: 'Finanças', icon: 'wallet-outline', area: 'financeiro' },
+  { href: '/(tabs)/financeiro', match: 'financeiro', label: 'Carteira', icon: 'wallet-outline', area: 'financeiro' },
 ]
 
 /**
@@ -64,6 +64,8 @@ export function WebTopNav()
   useEffect(() => setOpen(null), [pathname])
 
   const capture = captureForTab(pathname)
+  // tablet e janela estreita: o botão vira só o +, e o nome sai, para o menu não ficar por baixo
+  const estreita = useWindowDimensions().width < 1100
 
   return (
     // a faixa vai de ponta a ponta; o conteúdo fica na mesma coluna centralizada das páginas
@@ -125,14 +127,16 @@ export function WebTopNav()
           alignItems: 'center',
           gap: 8,
           height: 40,
-          paddingHorizontal: 16,
+          minWidth: 40,
+          justifyContent: 'center',
+          paddingHorizontal: estreita ? 0 : 16,
           borderRadius: 999,
           backgroundColor: hovered ? colors.axelHover : colors.axelFill,
           cursor: 'pointer',
         })}
       >
-        <Icon name="add" size={16} color={colors.axelOnFill} />
-        <Text style={{ fontSize: 14, fontFamily: 'Lexend_600SemiBold', color: colors.axelOnFill }}>Capturar</Text>
+        <Icon name="add" size={estreita ? 20 : 16} color={colors.axelOnFill} />
+        {estreita ? null : <Text style={{ fontSize: 14, fontFamily: 'Lexend_600SemiBold', color: colors.axelOnFill }}>Capturar</Text>}
       </WebHoverable>
 
       <WebHoverable
@@ -152,7 +156,7 @@ export function WebTopNav()
         >
           <Text style={{ fontFamily: 'Lexend_700Bold', color: cream, fontSize: 14 }}>{name.slice(0, 1).toUpperCase()}</Text>
         </View>
-        <View style={{ maxWidth: 140 }}>
+        <View style={{ maxWidth: 140, display: estreita ? 'none' : 'flex' }}>
           <Text numberOfLines={1} style={{ fontSize: 14, lineHeight: 20, fontFamily: 'Lexend_600SemiBold', color: cream }}>
             {name}
           </Text>

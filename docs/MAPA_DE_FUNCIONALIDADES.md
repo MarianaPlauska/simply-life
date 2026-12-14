@@ -1,0 +1,230 @@
+# Mapa de funcionalidades
+
+Inventário do que existe no código do SunFy e onde cada coisa aparece. Serve para nada ficar órfão: se uma função sai de uma tela, ela continua listada aqui com o caminho que sobrou.
+
+Legenda da coluna "Visível":
+
+- **Aba**: está numa das quatro abas (Início, Tarefas, Saúde, Carteira).
+- **Menu**: abre pelo avatar da Início (menu Conta) ou pela barra lateral no computador.
+- **Dentro**: só se chega a partir de outra tela (link, botão ou aviso).
+- **Escondida**: o código existe, mas nenhuma tela leva até ela hoje.
+
+Rotas são as de `apps/mobile/app`. Componentes ficam em `apps/mobile/src/components`. Lógica pura fica em `packages/shared/src`.
+
+---
+
+## Abas
+
+| Aba | Rota | Componente principal |
+| --- | --- | --- |
+| Início | `/(tabs)` | `inicio/InicioScreen.tsx` |
+| Tarefas | `/(tabs)/kanban` | `app/(tabs)/kanban.tsx` |
+| Saúde | `/(tabs)/saude` | `app/(tabs)/saude.tsx` |
+| Carteira | `/(tabs)/financeiro` | `app/(tabs)/financeiro.tsx` |
+
+Celular: barra inferior com as quatro abas (`TabBarWithFab.tsx`, sem `+` no meio). Tablet e computador: barra lateral (`layout/DesktopSidebar.tsx`). No navegador do computador, o topo é `layout/WebTopNav.tsx`.
+
+---
+
+## Início
+
+| Função | Onde | Visível |
+| --- | --- | --- |
+| Data, saudação, avatar (menu Conta) e `+` | `InicioScreen.tsx` | Aba |
+| AXEL: rosto do dia e uma fala curta | `inicio/InicioExtras.tsx` (`AxelLinha`), fala em `shared/axelFala.ts` (`falaDoAxel`), rosto em `play/AxelFaceSun.tsx` | Aba. Toque abre `/seu-axel` |
+| Planejar amanhã (a partir das 21h) | `InicioExtras.tsx` (`PlanoDaNoite`) | Aba, só depois da hora do lembrete da noite (`planLogStore.reminder.hour`, padrão 21) |
+| Atrasado | `InicioScreen.tsx` | Aba, só quando há atraso |
+| Hoje `feitas/total` e as 3 próximas | `InicioScreen.tsx` | Aba |
+| Check-in de 1 a 5 | `InicioScreen.tsx` | Aba, até registrar o do dia |
+| Água: copos do dia e `+1 copo` | `InicioExtras.tsx` (`AguaRapida`) | Aba, com o módulo Água ligado |
+| Elo, nível e prêmios | `InicioExtras.tsx` (`EloResumo`) | Aba. Abre `/ofensiva`, `/desbloqueios` e `/colecao` |
+| Semana (carga), Nota de hoje, De fora | `inicio/LadoDoDia.tsx` | Aba, só em tela larga (tablet e computador) |
+| Lembrete local do check-in da manhã | `InicioScreen.tsx` chama `syncMorningCheckInReminder` | Sem tela própria |
+
+Menu Conta (avatar): Apoio do dia, Perfil, Configurações, Seu AXEL, Mais do dia, Histórico AXEL, Personalizar Início, Preferências, Relatórios, Meu Mundo, Sua semana, Anotações, Elo, Relatório (PDF), Modo foco, Hábitos, Metas importantes, Saúde, Carteira, tema claro ou escuro e sair.
+
+---
+
+## AXEL
+
+| Função | Onde | Visível |
+| --- | --- | --- |
+| Girassol (formas, humor do rosto, acessório) | `AxelSun.tsx`, `play/AxelFaceSun.tsx` | Início, Saúde, Login (prévia) e Seu AXEL |
+| Fala curta da Início | `shared/axelFala.ts` | Aba (Início) |
+| Seu AXEL: forma, acessório, como te chama | `/seu-axel` | Menu e toque no AXEL da Início |
+| Guarda-roupa do AXEL | `play/AxelWardrobe.tsx` | Dentro de `/seu-axel` |
+| Histórico de briefings e decisões | `/axel/historico` | Menu |
+| Faixa do AXEL em Saúde | `health/HealthAxelStrip.tsx` | Aba (Saúde) |
+| "Ajeitar" do quadro (replanejamento) | `kanban/KanbanOrchestratorBar.tsx`, `shared/boardReplanner.ts` | Tarefas, em Mais |
+| Histórico de decisões do quadro | `kanban/KanbanDecisionLogSheet.tsx` | Tarefas, Mais, Relatórios |
+| Desfazer replanejamento | `kanban/BoardReplanToast.tsx` | Aviso depois de ajeitar |
+
+O AXEL não usa modelo na Início, na captura nem no `ingest`. Telas antigas que ainda falam com servidor de IA (Gmail, orquestrador do quadro no servidor) ficam fora desse caminho.
+
+---
+
+## Saúde
+
+| Função | Onde | Visível |
+| --- | --- | --- |
+| Diário, Hoje, Cuidados, Apoio | `health/healthNav.ts`, `app/(tabs)/saude.tsx` | Aba |
+| Água: meta, copos, semana | Saúde > Cuidados > Hidratação (`/cuidado/hidratacao` no celular) | Aba e atalho da Início |
+| Alimentação, Sono, Academia, Medicamentos | `/cuidado/[tab]`, `/comida`, `/treino`, `/treino/rotina`, `/treino/sessao`, `/treino/historico`, `/academia/sessao` | Dentro de Saúde |
+| Acalmar e exercícios | `/calm/box-breathing`, `/calm/grounding` | Dentro de Saúde > Apoio |
+| TCC | `/tcc/thought-record`, `/tcc/behavioral-activation`, `/tcc/gradual-exposure` | Dentro de Saúde > Apoio |
+| Protocolo de sobrecarga | `/sobrecarga`, `shared/overloadProtocol.ts` | Dentro de `/apoio` |
+| Apoio do dia: energia, burnout, lugares | `/apoio`, `care/CareHomeStrip.tsx` | Menu |
+| Modo foco | `/foco` | Menu e `/apoio` |
+| Meu jeito (ajustes de neurodivergência) | `/meu-jeito` | Dentro de Saúde (foco) e do dia visual |
+| Padrões do humor | `/padroes` | Dentro de `/mais-do-dia` (`dashboard/LifePatternCard.tsx`) |
+| Lugares | `/lugares` | Dentro de `/apoio` |
+| Aviso de remédio e check-in | `GET /api/cron/push-health` | Push |
+
+---
+
+## Tarefas
+
+Seletor de primeiro nível no celular e no tablet: **Dia**, **Kanban**, **Meu Mundo**. No computador as mesmas vistas são subitens de Tarefas na barra lateral. O resto fica em **Mais**.
+
+| Função | Onde | Visível |
+| --- | --- | --- |
+| `+` no cabeçalho (nova tarefa) | `captura/HeaderPlus.tsx` (`destaque`, coral) | Aba. Computador: botão "Nova tarefa" em `kanban/web/WebKanbanHeader.tsx` |
+| Dia: régua de dias, Abertas e Concluídas | `tarefas/TarefasCalma.tsx`, `kanban/KanbanDateStrip.tsx` | Aba (Dia) |
+| Contas a vencer no dia | `TarefasCalma.tsx`, `shared/billsDueOnIso` | Aba (Dia) |
+| Recorrência semanal (`RRULE`) | `shared/taskOccurrence.ts` | Aba (Dia) |
+| Timer `mm:ss` (`DUR:`) | `tarefas/DiaExtras.tsx` (`TimerToque`) | Aba (Dia) |
+| Nota deste dia | `DiaExtras.tsx` (`NotaDoDia`) | Aba (Dia) |
+| Link ou imagem do item | `tarefas/ContextoDoItem.tsx` | Detalhe e painel lateral |
+| Checklist: progresso `2/4` | `TarefasCalma.tsx`, `kanban/KanbanTaskRow.tsx`, `kanban/web/WebBoardColumns.tsx` | Aba (Dia e Kanban) |
+| Checklist: marcar passos | Toque no `2/4` abre os passos na própria linha (`TarefasCalma.tsx`). Também no painel lateral (`TarefaPainel.tsx`) e no detalhe (`kanban/TaskDetailEditor.tsx`) | Aba e detalhe |
+| Lista com detalhe ao lado | `TarefaPainel.tsx`, regra em `shared/screenLayout.ts` | Tablet deitado e computador |
+| Kanban: colunas por prazo, status (A fazer, Fazendo, Feito) ou agenda | `kanban/DueBucketColumns.tsx`, `kanban/web/WebBoardColumns.tsx` | Aba (Kanban) |
+| Carga da agenda no Kanban | `kanban/reports/AgendaLoadPane.tsx`, `shared/workReports.ts` (`agendaLoad`) | Aba (Kanban, modo agenda) |
+| Mover de coluna ou de dia | `kanban/MoveStatusSheet.tsx`, `kanban/MoveTaskSheet.tsx` | Toque longo no Kanban |
+| Evoluir tarefa (passos, espera, timer, pessoas) | `kanban/TaskEvolveSheet.tsx`, `TaskWaitPanel.tsx`, `TaskTimerPanel.tsx`, `TaskPeopleEditor.tsx` | Toque no cartão do Kanban |
+| Detalhe da tarefa | `/task/[id]` | Toque no título (celular) |
+| Meu Mundo: blocos, rotinas, agendas de fora, conflito, Ajeitar | `mundo/MeuMundoPane.tsx`, `shared/meuMundo.ts` | Aba (Meu Mundo). Rota antiga `/calendario` |
+| Concluídas | `TarefasCalma.tsx` (modo concluídas) | Aba (Dia) e Mais |
+| Gantt | `kanban/KanbanGanttPane.tsx` | Mais |
+| Pastas | `kanban/KanbanFoldersPane.tsx`, `/pasta/[id]` | Mais |
+| Filtros | `kanban/KanbanListPane.tsx` | Mais |
+| Relatórios: Semana, Esperas, Desempenho, Visão geral, Timeline, Ritmo | `kanban/reports/*`, `KanbanReportsPane.tsx`, `KanbanOverviewPane.tsx`, `KanbanTimelinePane.tsx` | Mais |
+| Carga da semana (Tranquila, Pede atenção, Pesada) | `/relatorios`, `shared/integrations/parceiros.ts` (`cargaDaSemana`) | Menu e Início (tela larga) |
+| Hábitos | `/habitos` | Menu |
+| Ritmo e dia visual | `/ritmo`, `rhythm/VisualDayCard.tsx` | Dentro (plano de hoje) |
+| Sua semana | `/semana` | Menu |
+| Anotações | `/anotacoes` | Menu |
+| Relatório em PDF | `/relatorio` | Menu |
+
+### Duração de tarefa
+
+Toda conta de tempo usa `minutosDaTarefa` (`shared/tasks.ts`): a estimativa da tarefa quando existe e 30 minutos só quando não há estimativa. Isso vale para o Meu Mundo (`tarefaComoBloco`), a carga do dia (`agendaLoad`), o plano da noite (`eveningPlan.ts`), o replanejador (`boardReplanner.ts`), o dia visual (`visualDay.ts`), o orquestrador local (`taskOrchestrator.ts`) e o "De fora" (`parceiros.ts`). Teste em `__tests__/duracaoTarefa.test.ts`.
+
+---
+
+## Planejamento das 21h
+
+| Função | Onde | Visível |
+| --- | --- | --- |
+| Pergunta "O que entra amanhã?" com quantas já estão marcadas | `InicioExtras.tsx` (`PlanoDaNoite`) | Início, a partir da hora do lembrete (padrão 21h). "Agora não" esconde até o dia seguinte |
+| Roteiro de amanhã: modo do dia, essenciais, preocupação estacionada | `/planejar-amanha`, `plan/TomorrowPlanEditor.tsx`, `shared/eveningPlan.ts` | Início (21h) e Mais do dia |
+| Lembrete da noite no aparelho | `planLogStore.reminder`, `scheduleEveningPlanReminder` em `lib/pushNotifications.native.ts` | Ligado em `/planejar-amanha` |
+| Plano de hoje (essenciais e primeiro passo) | `rhythm/DayPlanHomeCard.tsx` | Dentro de `/mais-do-dia` |
+
+---
+
+## ELO, níveis, prêmios, ofensiva e burnout
+
+| Função | Onde | Visível |
+| --- | --- | --- |
+| Resumo: Elo (dias), Nível, Prêmios (moedas) | `InicioExtras.tsx` (`EloResumo`) | Aba (Início) |
+| Elo: semana, histórico, recorde, descanso | `/ofensiva`, `hooks/useElo.ts`, `shared/elo.ts` | Início e Menu |
+| Níveis e desbloqueios | `/desbloqueios`, `shared` (`UNLOCKS`, `unlocksAtLevel`) | Início (Nível) |
+| Álbum e prêmios | `/colecao` | Início (Prêmios) |
+| Cartas | `/cartas` | Dentro de `play/HomePlay.tsx` (escondida, ver abaixo) e push |
+| XP e moedas | `store/gamificationStore.ts` | Somam sozinhos ao concluir |
+| Recompensa ao concluir | `rewards/TaskRewardToast.tsx` | Aviso |
+| Ligas | `/ligas`, `/ligas/[id]`, `/liga/[code]` | Dentro de `/juntos` |
+| Metas compartilhadas | `/metas`, `/metas/[id]`, `/metas/nova`, `/meta/[code]` | Dentro de `/ofensiva` e `/juntos` |
+| Juntos e amigos | `/juntos`, `/amigos`, `/parceiro/[code]`, `/join/[code]` | Dentro de `/apoio` |
+| Modo burnout (3 ou 7 dias que não quebram o Elo) | `shared/burnoutMode.ts`, `care/CareHomeStrip.tsx`, `store/careExtrasStore.ts` | Dentro de `/apoio` |
+
+---
+
+## Carteira
+
+| Função | Onde | Visível |
+| --- | --- | --- |
+| Carteira, Extrato, Contas, Análise | `finance/financeNav.ts`, `app/(tabs)/financeiro.tsx` | Aba |
+| Extrato: Hoje, Lista, Planilha, Pastas | `MOVIMENTOS_SUB_TABS` | Aba |
+| Contas: conta, cartões, a pagar, fixas | `CONTAS_SUB_TABS`, `/financas/[secao]` | Aba |
+| Metas de guardar | Análise > Metas | Aba, com o módulo Metas |
+| Contas a vencer no dia | Tarefas > Dia, seção Contas | Aba (Tarefas) |
+| Aviso de boleto | `GET /api/cron/push-bills` | Push |
+
+---
+
+## Captura (`+`)
+
+| Função | Onde | Visível |
+| --- | --- | --- |
+| Folha única: Tarefa, Gasto ou Nota | `captura/NovaEntradaSheet.tsx`, `shared/entryParse.ts` | `+` da Início e de Tarefas. Tablet: centralizada |
+| Leitura do texto (hora, data, recorrência, valor, link) | `shared/entryParse.ts` | Sem modelo |
+| Estúdio de tarefa (formulário longo) | `CaptureSheet.tsx`, `CaptureTaskForm.tsx` | Botão "Nova tarefa" no computador |
+| Lembrete "lembrar às 18h" | `lib/pushNotifications.native.ts` | Aviso local |
+
+---
+
+## Integrações externas
+
+| Função | Onde | Visível |
+| --- | --- | --- |
+| Vínculo: status, segredo (aparece uma vez), origens | `/configuracoes`, aba Apps | Menu |
+| Entrada de parceiros (Orbis e outros) | `POST /api/webhooks/ingest`, `api/_lib/entradaExterna.js`, `api/_lib/projectTag.js` | Sem tela. Tarefas aparecem no Dia, no Kanban e em De fora |
+| Fila sem data | `POST /api/webhooks/m2m` | Sem tela |
+| Origens conhecidas e resumo por origem | `shared/integrations/parceiros.ts` | Configurações e Início (tela larga) |
+| Gmail | Tarefas > Mais > Relatórios > Sincronizar Gmail | Mais (só com conta) |
+| Agendas de fora (Google, iCal, celular) | `/agenda`, `store/calendarStore.ts` | Dentro de Configurações, Kanban (modo agenda), Saúde > Diário e Meu jeito |
+| Detalhes do contrato | `O SUNFY-ORBIS.md`, `docs/SISTEMA_E_INTEGRACOES.md` | Documentação |
+
+O `ingest` e tudo o que ele importa não chama modelo. `npm run lint:design` segue os imports do `ingest` e falha se algum arquivo do caminho citar Groq, Gemini, OpenAI ou Anthropic.
+
+---
+
+## Conta e sistema
+
+| Função | Onde | Visível |
+| --- | --- | --- |
+| Login, cadastro, convidado | `/login`, `auth/LoginForm.tsx`, `auth/LoginBrandPanel.tsx` | Entrada |
+| Recuperar senha, MFA | `/reset-password`, `auth/MfaEnrollPanel.tsx` | Dentro do login |
+| Primeira configuração | `/setup` | Primeira entrada |
+| Perfil | `/perfil` | Menu |
+| Preferências (módulos, metas, alertas) | `/preferencias` | Menu |
+| Personalizar Início | `/personalizar-inicio` | Menu |
+| Privacidade e termos | `/privacidade`, `/termos` | Dentro do login |
+| Prévia de tokens | `/tokens-preview` | Escondida (ferramenta de design) |
+| Inteligência | `/inteligencia` | Escondida: nenhuma tela leva até ela |
+
+---
+
+## Fora da tela (código guardado)
+
+Componentes que nenhuma rota usa desde que a Início nova entrou. O que faziam foi para outro lugar, conforme a coluna da direita.
+
+| Componente | O que fazia | Onde a função está hoje |
+| --- | --- | --- |
+| `dashboard/HomeWaterProgressCard.tsx`, `WaterBottleMark.tsx` | Card de água na Home antiga | `AguaRapida` na Início e Saúde > Hidratação |
+| `play/HomeXpBar.tsx` | Nível e barra de XP ao lado do avatar | `EloResumo` na Início e `/desbloqueios` |
+| `play/HomePlay.tsx` | Gaveta com carta, coleção, missões, baú | `/colecao`, `/cartas` (sem atalho direto) |
+| `play/HabitQuest.tsx`, `AdventureHud.tsx`, `AdventureStage.tsx` | Missões e caminho do dia | `/habitos` |
+| `dashboard/HomeMorningRitual.tsx` | Ritual da manhã | Check-in da Início e lembrete da manhã |
+| `dashboard/HomeNowCard.tsx`, `HomeDayList.tsx`, `HomeTodayDashboard.tsx`, `HomeKpiSquares.tsx` | Agora, lista do dia e números da Home antiga | Hoje `feitas/total` e Atrasado na Início |
+| `dashboard/HomeQuickActions.tsx`, `HomeMetricShortcuts.tsx` | Atalhos na Home | Menu Conta |
+| `dashboard/HomeSearchBar.tsx`, `HomeSearchButton.tsx` | Busca da Home | Sem substituto |
+| `dashboard/HomeWeatherChip.tsx` | Clima | Sem substituto |
+| `dashboard/HomeFitnessHero.tsx`, `HomeDesktopStage.tsx`, `web/WebHomeDash.tsx`, `web/WebHomeBlocks.tsx` | Home antiga no computador | `InicioScreen` em duas colunas |
+| `dashboard/MoodWeekReportCard.tsx` | Relatório de humor de domingo | Saúde > Diário |
+| `kanban/KanbanDonePane.tsx`, `web/WebDonePane.tsx` | Aba Feitas antiga | Dia > Concluídas |
+| `social/CircleCornerButton.tsx` | Atalho Juntos ao lado do perfil | `/apoio` > Juntos |
+
+Para conferir de novo: um componente está aqui se nenhum arquivo alcançável a partir de `apps/mobile/app` o importa.

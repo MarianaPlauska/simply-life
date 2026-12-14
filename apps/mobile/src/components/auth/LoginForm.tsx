@@ -179,10 +179,7 @@ export function LoginForm({
   )
 
   const title = mode === 'login' ? 'Entrar' : 'Criar conta'
-  const subtitle =
-    mode === 'login'
-      ? 'Que bom ter você de volta.'
-      : 'Leva menos de um minuto e funciona em todos os seus aparelhos.'
+  const subtitle = mode === 'login' ? null : 'Leva menos de um minuto.'
 
   const fieldGap = compact ? 10 : space.md
 
@@ -510,13 +507,15 @@ export function LoginForm({
           >
             {title}
           </Text>
-          <Text
-            variant="body"
-            muted
-            style={compact ? { fontSize: 14, lineHeight: 20 } : undefined}
-          >
-            {subtitle}
-          </Text>
+          {subtitle ? (
+            <Text
+              variant="body"
+              muted
+              style={compact ? { fontSize: 14, lineHeight: 20 } : undefined}
+            >
+              {subtitle}
+            </Text>
+          ) : null}
         </View>
       ) : null}
 

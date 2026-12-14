@@ -42,6 +42,7 @@ const localOnly = [
   'packages/shared/src/integrations/parceiros.ts',
   'api/_lib/entradaExterna.js',
   'api/_lib/handlers/webhooks/ingest.js',
+  'api/_lib/projectTag.js',
 ]
 const remote = /\bfetch\s*\(|groq|gemini|openai|anthropic|orchestrateIngestPayload/i
 
@@ -59,6 +60,25 @@ for (const rel of localOnly)
     if (trimmed.startsWith('//') || trimmed.startsWith('*')) return
     if (remote.test(line)) errors.push(`${rel}:${i + 1} rede ou modelo na leitura local`)
   })
+}
+
+// o ingest inteiro, seguindo os imports relativos, não encosta em modelo
+const modelo = /groq|gemini|openai|anthropic|orchestrateIngestPayload/i
+const fila = [path.join(root, 'api/_lib/handlers/webhooks/ingest.js')]
+const visto = new Set()
+while (fila.length)
+{
+  const file = fila.pop()
+  if (visto.has(file) || !fs.existsSync(file)) continue
+  visto.add(file)
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/))
+  {
+    const trimmed = line.trim()
+    if (trimmed.startsWith('//') || trimmed.startsWith('*')) continue
+    if (modelo.test(line)) errors.push(`${path.relative(root, file)}: o ingest depende de modelo (${trimmed.slice(0, 60)})`)
+    const dep = line.match(/^\s*(?:import|export)\b[^'"]*from\s+['"](\.[^'"]+)['"]/)
+    if (dep) fila.push(path.resolve(path.dirname(file), dep[1]))
+  }
 }
 
 for (const folder of ['apps', 'packages', 'api', 'scripts'])

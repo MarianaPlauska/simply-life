@@ -10,12 +10,12 @@ type Props = {
   compact?: boolean
 }
 
-/** Landing desktop: petróleo, o Axel girassol, manifesto SunFy e mock do produto. */
+/** Landing desktop: petróleo, marca, uma frase e o mock do produto. */
 export function LoginBrandPanel({ compact = false }: Props)
 {
   const { space, colors } = useTheme()
-  const heroSize = compact ? 36 : 44
-  const heroLine = compact ? 40 : 48
+  const heroSize = compact ? 26 : 30
+  const heroLine = compact ? 32 : 38
 
   return (
     <View style={{ flex: 1, overflow: 'hidden', backgroundColor: colors.brandDeep }}>
@@ -64,54 +64,16 @@ export function LoginBrandPanel({ compact = false }: Props)
               }}
             />
           </View>
-          <View
-            style={{
-              alignSelf: 'flex-start',
-              paddingHorizontal: compact ? 10 : 12,
-              minHeight: compact ? 28 : 32,
-              borderRadius: 999,
-              borderWidth: 1,
-              borderColor: `${colors.brandInk}73`,
-              backgroundColor: `${colors.brandInk}1F`,
-              justifyContent: 'center',
-            }}
-          >
-            <Text variant="caption" style={{ color: colors.onBrand, fontWeight: '700' }}>
-              Um girassol pra você
-            </Text>
-          </View>
           <Text
             variant="hero"
             style={{
               color: colors.onBrand,
               fontSize: heroSize,
               lineHeight: heroLine,
-              letterSpacing: compact ? -1.2 : -1.5,
+              letterSpacing: compact ? -0.8 : -1,
             }}
           >
-            {'Passos pequenos.\nSem pressa.\n'}
-            <Text
-              variant="hero"
-              style={{
-                color: colors.axelFill,
-                fontSize: heroSize,
-                lineHeight: heroLine,
-                letterSpacing: compact ? -1.2 : -1.5,
-              }}
-            >
-              Nunca sozinho.
-            </Text>
-          </Text>
-          <Text
-            variant="body"
-            style={{
-              color: `${colors.onBrand}C7`,
-              maxWidth: 440,
-              fontSize: compact ? 14 : 16,
-              lineHeight: compact ? 20 : 24,
-            }}
-          >
-            {'Nos dias nublados, os girassóis se viram uns para os outros.\nO SunFy é esse girassol pra você.'}
+            Seu dia, suas tarefas e sua rotina num lugar só.
           </Text>
           <LoginProductPreview compact={compact} />
         </View>

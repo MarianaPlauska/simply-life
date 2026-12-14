@@ -5,7 +5,7 @@ import { useCaptureStore, type CaptureKind } from '../../store/captureStore'
 import { hapticLight } from '../../lib/haptics'
 
 /** Ação nova no cabeçalho. A barra inferior fica só com as abas. */
-export function HeaderPlus({ kind }: { kind: CaptureKind })
+export function HeaderPlus({ kind, destaque = false }: { kind: CaptureKind; destaque?: boolean })
 {
   const { colors } = useTheme()
   const openCapture = useCaptureStore((s) => s.openCapture)
@@ -13,7 +13,7 @@ export function HeaderPlus({ kind }: { kind: CaptureKind })
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Nova entrada"
+      accessibilityLabel={kind === 'task' ? 'Nova tarefa' : 'Nova entrada'}
       onPress={() =>
       {
         hapticLight()
@@ -24,9 +24,11 @@ export function HeaderPlus({ kind }: { kind: CaptureKind })
         minHeight: 44,
         alignItems: 'center',
         justifyContent: 'center',
+        borderRadius: 22,
+        backgroundColor: destaque ? colors.axelFill : 'transparent',
       }}
     >
-      <Icon name="add" size={26} color={colors.ink} />
+      <Icon name="add" size={26} color={destaque ? colors.axelOnFill : colors.ink} />
     </Pressable>
   )
 }

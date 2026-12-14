@@ -9,7 +9,7 @@
  * dependência nunca fica antes da tarefa de que depende.
  * Determinístico e idempotente: rodar de novo sobre o resultado não gera novos movimentos.
  */
-import type { MobileTask } from './tasks'
+import { minutosDaTarefa, type MobileTask } from './tasks'
 import { localTodayIso, addDaysIso } from './dates'
 import { taskDependsOnId } from './lifeCategories'
 import { diffDaysIso, isTaskDeadlineRigid, parseTaskEnergy, type TaskEnergy } from './taskPrompt'
@@ -71,7 +71,7 @@ type Item = {
 
 function remainingMinutes(t: MobileTask, factor = 1): number
 {
-  return Math.max(5, Math.round((t.estimativaMinutos || 30) * (1 - (t.progresso || 0)) * factor))
+  return Math.max(5, Math.round(minutosDaTarefa(t) * (1 - (t.progresso || 0)) * factor))
 }
 
 function energyOf(t: MobileTask): TaskEnergy

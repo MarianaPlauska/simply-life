@@ -127,13 +127,13 @@ export default function KanbanScreen()
     ? [...remoteEvents, ...localEvents]
     : [...localBatchEvents, ...localEvents]
 
-  // Prazos (kanban) e Gantt são o centro das tarefas; Meu Mundo é a agenda (blocos, rotinas, tarefas com data e agenda do celular)
+  // Dia, Kanban e Meu Mundo no primeiro nível; o resto em Mais
   const [maisAberto, setMaisAberto] = useState(false)
   const hubTabs = ([
-    { id: 'lista', label: 'Abertas' },
-    { id: 'feitas', label: 'Concluídas', count: doneCount },
+    { id: 'lista', label: 'Dia' },
+    { id: 'board', label: 'Kanban', count: openCount },
     { id: 'mundo', label: 'Meu Mundo' },
-    { id: 'board', label: 'Prazos', count: openCount },
+    { id: 'feitas', label: 'Concluídas', count: doneCount },
     { id: 'gantt', label: 'Gantt' },
     { id: 'pastas', label: 'Pastas' },
     { id: 'filtros', label: 'Filtros' },
@@ -142,6 +142,7 @@ export default function KanbanScreen()
     t.id === 'mundo' ? modules.on('routine') || modules.on('tasks') : modules.on('tasks'))
   // computador: as abas principais ficam na barra lateral, como subitens de Tarefas
   usePublishSectionTabs('kanban', hubTabs)
+  const primeiros = hubTabs.filter((t) => t.id === 'lista' || t.id === 'board' || t.id === 'mundo').map(({ id, label }) => ({ id, label }))
   const hubShown = hubTabs.some((t) => t.id === hub) ? hub : (hubTabs[0]?.id ?? hub)
   useEffect(() =>
   {
@@ -168,6 +169,7 @@ export default function KanbanScreen()
             <WebKanbanHeader
               actions={hub === 'board' || hub === 'lista' || hub === 'pastas' ? <WebBoardActions /> : null}
             />
+            <WebKanbanTabs tabs={hubTabs} value={hubShown} onChange={setHub} />
           </>
         ) : (
           <>
@@ -183,19 +185,18 @@ export default function KanbanScreen()
                   >
                     <Text variant="label" color={colors.inkMuted}>Mais</Text>
                   </Pressable>
-                  <HeaderPlus kind="task" />
+                  <HeaderPlus kind="task" destaque />
                 </View>
               )}
             />
-            {hubShown === 'lista' || hubShown === 'feitas' ? null : (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setHub('lista')}
-                style={{ minHeight: 44, justifyContent: 'center' }}
-              >
-                <Text variant="label" color={colors.axel}>Dia</Text>
-              </Pressable>
-            )}
+            {primeiros.length > 1 ? (
+              <SubNavTabs
+                accent="axel"
+                tabs={primeiros}
+                value={hubShown === 'feitas' ? 'lista' : (primeiros.some((t) => t.id === hubShown) ? hubShown : primeiros[0]!.id)}
+                onChange={setHub}
+              />
+            ) : null}
           </>
         )}
 
@@ -315,7 +316,7 @@ export default function KanbanScreen()
           >
             <Text variant="section">Vistas</Text>
             {hubTabs
-              .filter((t) => t.id !== 'lista' && t.id !== 'feitas')
+              .filter((t) => !['lista', 'feitas', 'board', 'mundo'].includes(t.id))
               .map((t) => (
                 <Pressable
                   key={t.id}

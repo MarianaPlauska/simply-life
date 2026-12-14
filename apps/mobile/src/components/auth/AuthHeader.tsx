@@ -17,7 +17,7 @@ type Props = {
  * no modo claro (sem bloco escuro) e petróleo no escuro.
  */
 export function AuthHeader({
-  welcomeLabel = 'Passos pequenos.\nSem pressa.\nFeito pra você.',
+  welcomeLabel = 'Seu dia, suas tarefas e sua rotina num lugar só.',
   compact,
   width: widthProp,
   contentMaxWidth = 560,
@@ -27,9 +27,9 @@ export function AuthHeader({
   const insets = useSafeAreaInsets()
   const { width: vw } = useWindowDimensions()
   const width = widthProp ?? vw
-  const brandH = (compact ? 196 : 228) + insets.top
+  const brandH = (compact ? 168 : 188) + insets.top
   const dark = mode === 'dark'
-  const titleSize = compact ? 28 : 32
+  const titleSize = compact ? 22 : 24
 
   return (
     <View style={{ height: brandH, backgroundColor: colors.heroBgDeep }}>
@@ -72,25 +72,9 @@ export function AuthHeader({
           </View>
           <Text
             variant="hero"
-            style={{ color: colors.heroInk, fontSize: titleSize, letterSpacing: -1, lineHeight: titleSize + 4 }}
+            style={{ color: colors.heroInk, fontSize: titleSize, letterSpacing: -0.5, lineHeight: titleSize + 6 }}
           >
-            {welcomeLabel.split('\n').map((line, i, all) => (
-              <Text
-                key={line}
-                variant="hero"
-                style={{
-                  color: i === all.length - 1 ? colors.axel : colors.heroInk,
-                  fontSize: titleSize,
-                  letterSpacing: -1,
-                  lineHeight: titleSize + 4,
-                }}
-              >
-                {i === 0 ? line : `\n${line}`}
-              </Text>
-            ))}
-          </Text>
-          <Text variant="body" style={{ color: colors.heroMuted, maxWidth: 380, fontSize: 16, lineHeight: 22 }}>
-            Nos dias nublados, a gente se vira um pro outro.
+            {welcomeLabel}
           </Text>
         </View>
       </View>

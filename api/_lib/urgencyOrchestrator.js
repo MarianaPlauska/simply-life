@@ -4,26 +4,9 @@ import { stripDashes } from './noDashes.js';
 import { calculateUrgency } from './relevanceEngine.js';
 import { parseEmailWithAI, heuristicEmailParse } from './emailGroqParser.js';
 import { geminiUrl } from './geminiModel.js'
+import { detectProjectTag } from './projectTag.js';
 
-const PROJECT_TAGS = ['SST', 'FINALLY', 'HUB', 'CORE'];
-
-/**
- * Detecta tag de projeto no título/conteúdo.
- * @param {string} title
- * @param {string} content
- */
-export function detectProjectTag(title, content)
-{
-  const text = `${title} ${content}`.toUpperCase();
-
-  for (const tag of PROJECT_TAGS)
-  {
-    if (text.includes(`[${tag}]`) || text.includes(tag)) return tag;
-  }
-
-  const bracket = text.match(/\[(FINALLY|SST|HUB|CORE)\]/);
-  return bracket ? bracket[1] : null;
-}
+export { detectProjectTag };
 
 /**
  * Score heurístico 0-100 para payload de ingestão (fallback + base para IA).

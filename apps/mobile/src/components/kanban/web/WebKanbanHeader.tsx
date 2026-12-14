@@ -17,7 +17,7 @@ export function WebKanbanHeader({ actions }: { actions?: ReactNode })
   const openCapture = useCaptureStore((s) => s.openCapture)
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 16 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', gap: 16 }}>
       <View style={{ flex: 1, minWidth: 240, gap: 4 }}>
         <Text style={{ fontFamily: WEB_DISPLAY_FONT, fontSize: 32, lineHeight: 42, color: colors.ink }}>Tarefas</Text>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>

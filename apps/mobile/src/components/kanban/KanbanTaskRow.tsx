@@ -35,10 +35,12 @@ export function KanbanTaskRow({ task, onToggle, onLongPress }: Props)
   const cat = inferLifeCategory(task)
   const accent = taskMarkColor(task, lists, colors.danger, chart)
   const icon = CAT_ICON[cat] ?? 'checkbox-outline'
-  const detail =
+  const quando =
     task.horaMinutos != null
       ? minutesToLabel(task.horaMinutos)
       : task.dataVencimento ?? undefined
+  const passos = task.checklist.length
+  const passosOk = task.checklist.filter((c) => c.feito).length
 
   return (
     <SwipeRow left={{ label: done ? 'Reabrir' : 'Feita', icon: 'checkmark', color: colors.health, onPress: onToggle }}>
@@ -88,10 +90,24 @@ export function KanbanTaskRow({ task, onToggle, onLongPress }: Props)
           >
             {task.titulo}
           </Text>
-          {detail ? (
-            <Text variant='caption' muted numberOfLines={1}>
-              {detail}
-            </Text>
+          {quando || passos > 0 ? (
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              {quando ? (
+                <Text variant='caption' muted numberOfLines={1}>
+                  {quando}
+                </Text>
+              ) : null}
+              {passos > 0 ? (
+                <Text
+                  variant='caption'
+                  color={passosOk === passos ? colors.done : colors.inkMuted}
+                  style={{ fontVariant: ['tabular-nums'] }}
+                  accessibilityLabel={`Passos ${passosOk} de ${passos}`}
+                >
+                  {passosOk}/{passos} passos
+                </Text>
+              ) : null}
+            </View>
           ) : null}
           <TaskWaitBadge task={task} />
         </View>

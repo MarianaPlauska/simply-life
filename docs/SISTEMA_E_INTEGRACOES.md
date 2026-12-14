@@ -13,8 +13,8 @@ Quatro abas:
 
 | Aba | O que a pessoa faz |
 | --- | --- |
-| Início | Data, saudação, atrasados, o dia (`feitas/total`) e check-in de 1 a 5. O restante abre no avatar. |
-| Tarefas | Abertas e concluídas no dia escolhido, contas a vencer, e em Mais: Meu Mundo, prazos, Gantt, pastas, filtros e relatórios. |
+| Início | Data, saudação, AXEL, atrasados, o dia (`feitas/total`), check-in de 1 a 5, água, Elo/nível/prêmios e, a partir das 21h, o plano de amanhã. O restante abre no avatar. |
+| Tarefas | Dia, Kanban e Meu Mundo no primeiro nível. No Dia, abertas e concluídas, contas a vencer e o progresso dos passos. Em Mais: Gantt, pastas, filtros e relatórios. |
 | Saúde | Hoje, cuidados (hidratação, alimentação, academia, medicamentos), diário e apoio, inclusive os guias de acalmar. |
 | Carteira | Saldo, movimentos, contas, cartões, a pagar e fixas. |
 

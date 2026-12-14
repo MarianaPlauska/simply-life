@@ -62,7 +62,7 @@ export default function TabsLayout()
           <Tabs.Screen name="index" options={{ title: 'Início' }} />
           <Tabs.Screen name="kanban" options={{ title: 'Tarefas' }} />
           <Tabs.Screen name="saude" options={{ title: 'Saúde' }} />
-          <Tabs.Screen name="financeiro" options={{ title: 'Finanças' }} />
+          <Tabs.Screen name="financeiro" options={{ title: 'Carteira' }} />
         </Tabs>
         {showRail ? null : <CalmQuickFab />}
         <BoardReplanToast />

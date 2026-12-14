@@ -1,5 +1,5 @@
 import { metaDaTarefa } from '../taskOccurrence'
-import type { MobileTask } from '../tasks'
+import { minutosDaTarefa, type MobileTask } from '../tasks'
 
 /**
  * Contrato de entrada para qualquer app parceiro (Orbis e os próximos).
@@ -80,7 +80,7 @@ export function resumoPorOrigem(tasks: MobileTask[], hoje: string): ResumoDaOrig
     if (due === hoje)
     {
       const dur = metaDaTarefa(t.anotacao).durationMin
-      r.minutosHoje += dur ?? (t.estimativaMinutos > 0 ? t.estimativaMinutos : 30)
+      r.minutosHoje += dur ?? minutosDaTarefa(t)
     }
     mapa.set(source, r)
   }

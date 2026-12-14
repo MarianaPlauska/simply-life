@@ -149,7 +149,6 @@ export default function LoginScreen()
       >
         <View style={{ position: 'relative' }}>
           <AuthHeader
-            welcomeLabel={authMode === 'register' ? 'Chega mais.\nAqui você\nnão está só.' : 'Passos pequenos.\nSem pressa.\nFeito pra você.'}
             compact={authMode === 'register'}
             width={vw}
             contentMaxWidth={WAVE_MAX_WIDTH}

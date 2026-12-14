@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
@@ -14,9 +15,12 @@ import { WEB_DISPLAY_FONT } from './web/webTypography'
 export function ScreenIntro({
   title,
   subtitle,
+  right,
 }: {
   title: string
   subtitle?: string
+  /** ícones de ação na linha do título */
+  right?: ReactNode
 })
 {
   const { space } = useTheme()
@@ -24,15 +28,18 @@ export function ScreenIntro({
 
   return (
     <View style={{ gap: space.sm }}>
-      {showRail ? (
-        <Text style={{ fontFamily: WEB_DISPLAY_FONT, fontSize: 28, lineHeight: 38, letterSpacing: -0.4 }}>
-          {title}
-        </Text>
-      ) : (
-        <Text variant="section" style={{ fontSize: 28, lineHeight: 34 }}>
-          {title}
-        </Text>
-      )}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 }}>
+        {showRail ? (
+          <Text numberOfLines={1} style={{ flex: 1, fontFamily: WEB_DISPLAY_FONT, fontSize: 28, lineHeight: 38, letterSpacing: -0.4 }}>
+            {title}
+          </Text>
+        ) : (
+          <Text variant="section" numberOfLines={1} style={{ flex: 1, fontSize: 28, lineHeight: 34 }}>
+            {title}
+          </Text>
+        )}
+        {right}
+      </View>
       {subtitle ? (
         <Text variant="caption" muted style={{ maxWidth: 600 }}>
           {subtitle}

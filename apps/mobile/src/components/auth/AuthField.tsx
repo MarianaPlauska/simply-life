@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { TextInput, View, type TextInputProps } from 'react-native'
+import { TextInput, View, type TextInputProps, type TextStyle } from 'react-native'
 import { Icon } from '../../ui/Icon'
 import { Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
@@ -79,8 +79,11 @@ export function AuthField({
               fontSize: compact ? 15 : 16,
               fontFamily: 'Lexend_400Regular',
               color: colors.ink,
+              // web: o preenchimento automático do navegador pinta o texto de preto
+              WebkitTextFillColor: colors.ink,
+              caretColor: colors.ink,
               paddingVertical: 0,
-            },
+            } as TextStyle,
             style,
           ]}
           {...rest}

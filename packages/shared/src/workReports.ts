@@ -3,7 +3,7 @@
  * revisão da semana, carga da agenda, prazos em risco, melhor horário,
  * energia e entrega. Funções puras: a tela só junta os dados e desenha.
  */
-import type { MobileTask } from './tasks'
+import { MINUTOS_SEM_ESTIMATIVA, minutosDaTarefa, type MobileTask } from './tasks'
 import type { CalendarEvent } from './icsCalendar'
 import type { FocusSessionLog } from './timeLearning'
 import type { CompletionEntry, PlanRecord } from './planInsights'
@@ -12,7 +12,7 @@ import { isDemoHumorRow } from './mood'
 import { localTodayIso, addDaysIso } from './dates'
 
 /** Tarefa sem estimativa conta como meia hora: melhor avisar cedo do que tarde. */
-export const DEFAULT_TASK_MINUTES = 30
+export const DEFAULT_TASK_MINUTES = MINUTOS_SEM_ESTIMATIVA
 /** Janela de trabalho usada para a carga do dia (8h às 18h). */
 export const WORKDAY_START_MIN = 8 * 60
 export const WORKDAY_END_MIN = 18 * 60
@@ -21,7 +21,7 @@ export const FOCUS_BLOCK_MIN = 60
 
 function taskMinutes(t: MobileTask): number
 {
-  return t.estimativaMinutos > 0 ? t.estimativaMinutos : DEFAULT_TASK_MINUTES
+  return minutosDaTarefa(t)
 }
 
 function isoOf(d: Date): string

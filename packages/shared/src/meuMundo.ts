@@ -1,5 +1,5 @@
 import { freeSlots, type CalendarEvent } from './icsCalendar'
-import type { MobileTask } from './tasks'
+import { minutosDaTarefa, type MobileTask } from './tasks'
 import type { RoutineHabit } from './routines'
 import { addDaysIso, horaCurtaPt } from './dates'
 
@@ -381,7 +381,7 @@ export function tarefaComoBloco(t: MobileTask): Bloco
     tipo: t.horaMinutos == null ? 'flexivel' : 'fixo',
     dataInicio: (t.dataVencimento ?? '').slice(0, 10),
     horaMinutos: t.horaMinutos,
-    duracaoMinutos: t.estimativaMinutos > 0 ? t.estimativaMinutos : 30,
+    duracaoMinutos: minutosDaTarefa(t),
     repete: 'nao',
     diasSemana: [],
     intervaloSemanas: 1,

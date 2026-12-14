@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import
 {
+  falaDoAxel,
   humorDoDia,
   isoDaysAgo,
   localTodayIso,
@@ -16,6 +17,7 @@ import { TabShell } from '../dashboard/TabShell'
 import { MoreMenuExit } from '../dashboard/MoreMenuExit'
 import { HeaderPlus } from '../captura/HeaderPlus'
 import { LadoDoDia } from './LadoDoDia'
+import { AguaRapida, AxelLinha, EloResumo, PlanoDaNoite } from './InicioExtras'
 import { useWorkspace } from '../../layout/useWorkspace'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAuthStore } from '../../store/authStore'
@@ -154,6 +156,17 @@ export function InicioScreen()
   const total = noHoje.length
   const proximas = noHoje.filter((t) => t.status !== 'done').slice(0, 3)
   const humorHoje = humorDoDia(humor)?.humor
+  const agoraMin = agora.getHours() * 60 + agora.getMinutes()
+  const proximaHora = noHoje
+    .filter((t) => t.status !== 'done' && t.horaMinutos != null && t.horaMinutos >= agoraMin)
+    .sort((a, b) => (a.horaMinutos ?? 0) - (b.horaMinutos ?? 0))[0]
+  const fala = falaDoAxel({
+    atrasadas: atrasadas.length,
+    feitas,
+    total,
+    humor: humorHoje ?? null,
+    proxima: proximaHora ? { titulo: proximaHora.titulo, horaMinutos: proximaHora.horaMinutos } : null,
+  })
 
   useEffect(() =>
   {
@@ -198,9 +211,11 @@ export function InicioScreen()
           <Text variant="section" style={{ fontSize: 28, lineHeight: 34 }}>
             {nome ? `${saudacao(agora.getHours())}, ${nome}` : saudacao(agora.getHours())}
           </Text>
+          <AxelLinha fala={fala} />
 
           <View style={duas ? { flexDirection: 'row', gap: space.xl, alignItems: 'flex-start' } : { gap: space.lg }}>
           <View style={{ flex: duas ? 3 : undefined, minWidth: 0, gap: space.lg }}>
+          <PlanoDaNoite tasks={tasks} hoje={hoje} />
           {atrasadas.length > 0 ? (
             <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
               <Text variant="caption" color={colors.axel}>
@@ -332,6 +347,8 @@ export function InicioScreen()
               ) : null}
             </View>
           ) : null}
+          <AguaRapida />
+          <EloResumo />
           </View>
           {duas ? <LadoDoDia tasks={tasks} humores={humor.map((h) => h.humor)} hoje={hoje} /> : null}
           </View>

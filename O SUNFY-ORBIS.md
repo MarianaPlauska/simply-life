@@ -12,9 +12,9 @@ O outro site não está neste repositório. O vínculo é o SunFy receber o trab
 
 Quatro abas: Início, Tarefas, Saúde e Carteira.
 
-O Início mostra a data, a saudação, o que atrasou, o progresso de hoje (`feitas/total`) e o check-in de 1 a 5. O restante abre no avatar.
+O Início mostra a data, a saudação, uma linha do AXEL, o que atrasou, o progresso de hoje (`feitas/total`), o check-in de 1 a 5, a água do dia e o resumo de Elo, nível e prêmios. A partir das 21h, pergunta o que entra amanhã. O restante abre no avatar. O inventário completo está em `docs/MAPA_DE_FUNCIONALIDADES.md`.
 
-Tarefas lista o dia escolhido (abertas e concluídas), contas a vencer e, em Mais, o Meu Mundo, prazos, Gantt, pastas, filtros e relatórios.
+Tarefas abre em Dia, Kanban ou Meu Mundo. O Dia lista o dia escolhido (abertas e concluídas) e as contas a vencer. Em Mais ficam Gantt, pastas, filtros e relatórios.
 
 A captura do `+` é uma folha só: Tarefa, Gasto ou Nota. O texto é lido no aparelho, sem modelo. `academia seg qua sex 7h` vira hora e recorrência. `lanche 8,00` vira gasto em centavos. Um link `https://` vira contexto do item. Se o caminho termina em png, jpg, webp ou gif, o chip é Imagem.
 
@@ -101,7 +101,7 @@ No detalhe da tarefa a pessoa adiciona uma linha e marca feito. É o "to-do" de 
 
 O webhook do Orbis grava a tarefa. Ele não cria os passos do checklist. O texto longo pode ir no campo `content` da tarefa. Os passos continuam sendo editados no SunFy, na tarefa aberta.
 
-Pastas, Gantt, prazos e relatórios continuam em Mais. Nada disso some quando a lista do dia está na frente.
+Kanban e Meu Mundo ficam ao lado do Dia, no primeiro nível. Pastas, Gantt e relatórios continuam em Mais.
 
 ---
 

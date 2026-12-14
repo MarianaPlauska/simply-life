@@ -45,8 +45,9 @@ No claro, o coral de botão é `#C44528` com texto branco.
 
 ## Densidade
 
-- Início: no máximo data, conta e `+` no topo. No máximo três blocos: Atrasado (se houver), Hoje, Check-in (se ainda não houve).
-- Tarefas: Abertas e Concluídas, régua de dias, a mesma caixa circular na lista. Prioridade média não ganha selo. Prioridade alta é um ponto coral.
+- Início: no topo, data, conta e `+`. Depois da saudação, uma linha do AXEL (rosto do dia e uma frase fixa de `falaDoAxel`, sem modelo). Blocos, nesta ordem: Amanhã (só a partir das 21h), Atrasado (se houver), Hoje, Check-in (se ainda não houve), Água (uma linha com `+1 copo`) e o resumo Elo, Nível e Prêmios (três números que abrem as telas deles). Nada de selo, badge ou frase motivacional.
+- Tarefas: `+` coral no cabeçalho. Seletor de primeiro nível com Dia, Kanban e Meu Mundo; o resto fica em Mais. No Dia, Abertas e Concluídas, régua de dias, a mesma caixa circular na lista. Prioridade média não ganha selo. Prioridade alta é um ponto coral. Tarefa com passos mostra `feitos/total` em `tabular-nums`; no Dia, tocar nesse número abre os passos na própria linha.
+- Login: marca, uma frase ("Seu dia, suas tarefas e sua rotina num lugar só.") e o formulário. A imagem do produto fica no computador. Texto do campo sempre em `ink`, também no preenchimento automático do navegador.
 - Captura: Tarefa, Gasto, Nota. Um campo. Chips do que o parser leu (data, hora, repetição, valor, link ou imagem). Data, horário, duração, repetir e contexto só abrem quando tocados.
 - Tarefas: recorrência semanal aparece em cada dia marcado, a partir da primeira data. Timer só no item que tem duração. Uma nota por dia, na própria lista.
 

@@ -4,7 +4,7 @@
  * as tarefas flexíveis nas janelas livres — essenciais primeiro, com pausas entre elas.
  * Também dá o "agora / depois" e os avisos de transição (autismo/TDAH).
  */
-import type { MobileTask } from './tasks'
+import { minutosDaTarefa, type MobileTask } from './tasks'
 import { localTodayIso } from './dates'
 import { freeSlots, type CalendarEvent } from './icsCalendar'
 
@@ -196,7 +196,7 @@ export function buildVisualDay(input: VisualDayInput): VisualDay
       const eb = essentials.indexOf(b.id)
       if (ea !== eb) return (ea === -1 ? 99 : ea) - (eb === -1 ? 99 : eb)
       if (a.prioridade !== b.prioridade) return a.prioridade - b.prioridade
-      return (a.estimativaMinutos || 30) - (b.estimativaMinutos || 30)
+      return minutosDaTarefa(a) - minutosDaTarefa(b)
     })
 
   const unplaced: VisualDay['unplaced'] = []
@@ -213,7 +213,7 @@ export function buildVisualDay(input: VisualDayInput): VisualDay
   for (const t of flexible)
   {
     const f = input.factorFor ? input.factorFor(t.titulo) : factor
-    const minutos = round5(Math.max(10, (t.estimativaMinutos || 30) * (1 - (t.progresso || 0)) * f))
+    const minutos = round5(Math.max(10, minutosDaTarefa(t) * (1 - (t.progresso || 0)) * f))
     // blocos longos cansam e travam o começo: no máximo MAX_BLOCK por vez
     const parts = Math.ceil(minutos / MAX_BLOCK)
     const partMin = round5(minutos / parts)

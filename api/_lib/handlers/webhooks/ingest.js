@@ -2,7 +2,7 @@
 
 import { getSupabaseAdmin } from '../../supabaseAdmin.js';
 import { resolveWebhookPlainSecret } from '../../resolveWebhookAuth.js';
-import { detectProjectTag } from '../../urgencyOrchestrator.js';
+import { detectProjectTag } from '../../projectTag.js';
 import { ensureProjectLabel, linkLabelToTask } from '../../projectLabels.js';
 import { agoraNoFuso, itensDoCorpo, normalizarEntradaExterna } from '../../entradaExterna.js';
 import { enforceRateLimit, sendRateLimited } from '../../rateLimit.js';

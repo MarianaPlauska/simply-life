@@ -23,6 +23,15 @@ export interface MobileTask
   origem?: string | null
 }
 
+/** Tarefa sem estimativa conta meia hora. */
+export const MINUTOS_SEM_ESTIMATIVA = 30
+
+/** Minutos de uma tarefa: a estimativa dela, ou 30 quando não tem. */
+export function minutosDaTarefa(t: Pick<MobileTask, 'estimativaMinutos'>): number
+{
+  return t.estimativaMinutos > 0 ? t.estimativaMinutos : MINUTOS_SEM_ESTIMATIVA
+}
+
 export type DueBucket = 'vencido' | 'hoje' | 'esta_semana' | 'proxima_semana' | 'sem_prazo' | 'concluido'
 
 export const DUE_BUCKET_LABELS: Record<DueBucket, string> = {

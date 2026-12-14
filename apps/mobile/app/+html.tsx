@@ -33,7 +33,6 @@ const webInputStyles = `
   input:focus, textarea:focus { outline: none; }
   /* preenchimento automático do navegador: sem o fundo amarelo dele */
   input:-webkit-autofill, textarea:-webkit-autofill {
-    -webkit-text-fill-color: inherit;
     transition: background-color 9999s ease-out 0s;
   }
   ::selection {

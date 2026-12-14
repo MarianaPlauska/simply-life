@@ -59,6 +59,8 @@ export function TarefasCalma({
   const router = useRouter()
   const isGuest = useAuthStore((s) => s.isGuest)
   const toggleTaskDone = useDataStore((s) => s.toggleTaskDone)
+  const toggleTaskCheck = useDataStore((s) => s.toggleTaskCheck)
+  const [passosDe, setPassosDe] = useState<string | null>(null)
   const fixas = useDataStore((s) => s.contasFixas)
   const bills = useDataStore((s) => s.contasAPagar)
   const cards = useDataStore((s) => s.financeCards)
@@ -195,9 +197,12 @@ export function TarefasCalma({
             const hora = hhmm(task.horaMinutos)
             const feita = task.status === 'done'
             const meta = metaDaTarefa(task.anotacao)
+            const passos = task.checklist.length
+            const passosOk = task.checklist.filter((c) => c.feito).length
+            const abertos = passosDe === task.id && !lado
             return (
+              <View key={task.id}>
               <View
-                key={task.id}
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
@@ -259,11 +264,60 @@ export function TarefasCalma({
                     }}
                   />
                 ) : null}
+                {passos > 0 ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Passos ${passosOk} de ${passos}`}
+                    accessibilityState={{ expanded: abertos }}
+                    onPress={() => (lado ? setSelId(task.id) : setPassosDe(abertos ? null : task.id))}
+                    style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <Text
+                      variant="caption"
+                      color={passosOk === passos ? colors.done : colors.inkMuted}
+                      style={{ fontVariant: ['tabular-nums'] }}
+                    >
+                      {passosOk}/{passos}
+                    </Text>
+                  </Pressable>
+                ) : null}
                 {hora ? (
                   <Text variant="caption" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
                     {hora}
                   </Text>
                 ) : null}
+              </View>
+              {abertos ? (
+                <View style={{ paddingLeft: 48, paddingBottom: 4 }}>
+                  {task.checklist.map((c) => (
+                    <Pressable
+                      key={c.id}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: c.feito }}
+                      onPress={() => void toggleTaskCheck(task.id, c.id, !c.feito, isGuest)}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}
+                    >
+                      <View
+                        style={{
+                          width: 18,
+                          height: 18,
+                          borderRadius: 5,
+                          borderWidth: 1.5,
+                          borderColor: c.feito ? colors.done : colors.hairlineStrong,
+                          backgroundColor: c.feito ? colors.done : 'transparent',
+                        }}
+                      />
+                      <Text
+                        variant="body"
+                        color={c.feito ? colors.inkMuted : colors.ink}
+                        style={{ flex: 1, textDecorationLine: c.feito ? 'line-through' : 'none' }}
+                      >
+                        {c.texto}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
               </View>
             )
           })

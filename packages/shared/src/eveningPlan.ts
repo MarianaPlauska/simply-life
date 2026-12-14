@@ -9,7 +9,7 @@
  *  - nada some: "soltar" guarda em Intenções, não apaga
  * Linguagem: nunca "atrasada", "você precisa", "falhou". Não é ferramenta clínica.
  */
-import type { MobileTask } from './tasks'
+import { MINUTOS_SEM_ESTIMATIVA, minutosDaTarefa, type MobileTask } from './tasks'
 import { localTodayIso, addDaysIso } from './dates'
 import { foldText, isTaskDeadlineRigid, parseTaskEnergy, type TaskEnergy, type TaskPromptDraft } from './taskPrompt'
 import { buildDayLoad, describeDayPt, formatMinutesPt, taskEstimateFactor, type OrchestratorContext } from './taskOrchestrator'
@@ -193,8 +193,7 @@ export function firstTinyStep(titulo: string, checklist: { texto: string; feito:
 
 function fromTask(t: MobileTask, source: PlanItemSource): PlanItem
 {
-  const minutosCheios = Math.max(5, Math.round((t.estimativaMinutos || 30) * (1 - (t.progresso || 0))))
-  const minutos = t.horaMinutos != null ? 30 : minutosCheios
+  const minutos = Math.max(5, Math.round(minutosDaTarefa(t) * (1 - (t.progresso || 0))))
   return {
     key: `t:${t.id}`,
     taskId: t.id,
@@ -218,7 +217,7 @@ function fromDraft(d: TaskPromptDraft): PlanItem
     taskId: null,
     draftKey: d.key,
     titulo: d.titulo,
-    minutos: d.horaMinutos != null ? 30 : d.estimativaMinutos,
+    minutos: d.estimativaMinutos > 0 ? d.estimativaMinutos : MINUTOS_SEM_ESTIMATIVA,
     prioridade: d.prioridade,
     rigid: d.prazoRigido,
     hora: d.horaMinutos,
