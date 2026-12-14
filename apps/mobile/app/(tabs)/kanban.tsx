@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, ScrollView, View } from 'react-native'
+import { Modal } from '../../src/ui/Modal'
 import { useLocalSearchParams } from 'expo-router'
 import { syncGmailNow, type AxelDecisionEvent } from '@simply-life/shared'
 import {
   Screen,
   PrimaryButton,
   SubNavTabs,
+  Text,
 } from '../../src/ui'
 import { useTheme } from '../../src/theme/ThemeProvider'
 import { useModules } from '../../src/hooks/useModules'
@@ -13,11 +15,12 @@ import { useDataStore } from '../../src/store/dataStore'
 import { useAuthStore } from '../../src/store/authStore'
 import { useGamificationStore } from '../../src/store/gamificationStore'
 import { ScreenIntro } from '../../src/components/dashboard/ScreenIntro'
+import { HeaderPlus } from '../../src/components/captura/HeaderPlus'
+import { TarefasCalma } from '../../src/components/tarefas/TarefasCalma'
 import { TabShell } from '../../src/components/dashboard/TabShell'
 import { DueBucketColumns } from '../../src/components/kanban/DueBucketColumns'
 import { KanbanGanttPane } from '../../src/components/kanban/KanbanGanttPane'
 import { KanbanListPane } from '../../src/components/kanban/KanbanListPane'
-import { KanbanDonePane } from '../../src/components/kanban/KanbanDonePane'
 import { KanbanTimelinePane } from '../../src/components/kanban/KanbanTimelinePane'
 import { KanbanOrchestratorBar } from '../../src/components/kanban/KanbanOrchestratorBar'
 import { KanbanDecisionLogSheet } from '../../src/components/kanban/KanbanDecisionLogSheet'
@@ -40,7 +43,7 @@ import { WebBoardActions } from '../../src/components/kanban/web/WebBoardActions
 import { useSectionState, usePublishSectionTabs } from '../../src/store/sectionNavStore'
 import { friendlyError } from '../../src/lib/friendlyError'
 
-type Hub = 'mundo' | 'board' | 'lista' | 'feitas' | 'pastas' | 'gantt' | 'relatorios'
+type Hub = 'mundo' | 'board' | 'lista' | 'feitas' | 'pastas' | 'gantt' | 'relatorios' | 'filtros'
 type ReportMode = 'semana' | 'esperas' | 'desempenho' | 'overview' | 'timeline' | 'ritmo'
 
 const REPORT_TABS: { id: ReportMode; label: string }[] = [
@@ -55,7 +58,7 @@ const REPORT_TABS: { id: ReportMode; label: string }[] = [
 export default function KanbanScreen()
 {
   const { relatorio, hub: hubParam, dia: diaParam } = useLocalSearchParams<{ relatorio?: string; hub?: string; dia?: string }>()
-  const { space } = useTheme()
+  const { space, colors } = useTheme()
   // computador: cabeçalho e barra de abas de site; celular segue igual
   const desk = useWebDesk()
   const modules = useModules()
@@ -125,13 +128,15 @@ export default function KanbanScreen()
     : [...localBatchEvents, ...localEvents]
 
   // Prazos (kanban) e Gantt são o centro das tarefas; Meu Mundo é a agenda (blocos, rotinas, tarefas com data e agenda do celular)
+  const [maisAberto, setMaisAberto] = useState(false)
   const hubTabs = ([
-    { id: 'lista', label: 'Lista' },
+    { id: 'lista', label: 'Abertas' },
+    { id: 'feitas', label: 'Concluídas', count: doneCount },
     { id: 'mundo', label: 'Meu Mundo' },
-    { id: 'feitas', label: 'Feitas', count: doneCount },
     { id: 'board', label: 'Prazos', count: openCount },
     { id: 'gantt', label: 'Gantt' },
     { id: 'pastas', label: 'Pastas' },
+    { id: 'filtros', label: 'Filtros' },
     { id: 'relatorios', label: 'Relatórios' },
   ] as { id: Hub; label: string; count?: number }[]).filter((t) =>
     t.id === 'mundo' ? modules.on('routine') || modules.on('tasks') : modules.on('tasks'))
@@ -168,17 +173,29 @@ export default function KanbanScreen()
           <>
             <ScreenIntro
               title="Tarefas"
-              right={hub === 'board' || hub === 'lista' || hub === 'pastas' ? <KanbanOrchestratorBar tasks={tasks} /> : null}
+              right={(
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Mais vistas"
+                    onPress={() => setMaisAberto(true)}
+                    style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
+                  >
+                    <Text variant="label" color={colors.inkMuted}>Mais</Text>
+                  </Pressable>
+                  <HeaderPlus kind="task" />
+                </View>
+              )}
             />
-
-            <View style={{ marginTop: -12 }}>
-              <SubNavTabs
-                accent="axel"
-                tabs={hubTabs}
-                value={hub}
-                onChange={setHub}
-              />
-            </View>
+            {hubShown === 'lista' || hubShown === 'feitas' ? null : (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setHub('lista')}
+                style={{ minHeight: 44, justifyContent: 'center' }}
+              >
+                <Text variant="label" color={colors.axel}>Dia</Text>
+              </Pressable>
+            )}
           </>
         )}
 
@@ -253,10 +270,16 @@ export default function KanbanScreen()
         ) : null}
 
         <View style={{ marginTop: desk ? 4 : space.sm }}>
-          {hub === 'lista' ? (
+          {hub === 'lista' || hub === 'feitas' ? (
+            <TarefasCalma
+              tasks={tasks}
+              mode={hub === 'feitas' ? 'concluidas' : 'abertas'}
+              onMode={(modo) => setHub(modo === 'concluidas' ? 'feitas' : 'lista')}
+            />
+          ) : null}
+          {hub === 'filtros' ? (
             <KanbanListPane tasks={tasks} onSeeDone={() => setHub('feitas')} />
           ) : null}
-          {hub === 'feitas' ? <KanbanDonePane tasks={tasks} /> : null}
           {hub === 'mundo' ? <MeuMundoPane initialDia={typeof diaParam === 'string' ? diaParam : undefined} /> : null}
           {hub === 'pastas' ? <KanbanFoldersPane tasks={tasks} /> : null}
           {hub === 'board' ? <DueBucketColumns tasks={tasks} /> : null}
@@ -274,6 +297,43 @@ export default function KanbanScreen()
           ) : null}
         </View>
       </TabShell>
+      <Modal visible={maisAberto} transparent animationType="fade" onRequestClose={() => setMaisAberto(false)}>
+        <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' }}>
+          <Pressable
+            accessibilityLabel="Fechar"
+            onPress={() => setMaisAberto(false)}
+            style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
+          />
+          <ScrollView
+            style={{
+              backgroundColor: colors.elevated,
+              borderTopLeftRadius: 28,
+              borderTopRightRadius: 28,
+              maxHeight: '70%',
+            }}
+            contentContainerStyle={{ padding: space.lg, gap: space.sm }}
+          >
+            <Text variant="section">Vistas</Text>
+            {hubTabs
+              .filter((t) => t.id !== 'lista' && t.id !== 'feitas')
+              .map((t) => (
+                <Pressable
+                  key={t.id}
+                  accessibilityRole="button"
+                  onPress={() =>
+                  {
+                    setMaisAberto(false)
+                    setHub(t.id)
+                  }}
+                  style={{ minHeight: 48, justifyContent: 'center' }}
+                >
+                  <Text variant="body">{t.label}</Text>
+                </Pressable>
+              ))}
+            <KanbanOrchestratorBar tasks={tasks} />
+          </ScrollView>
+        </View>
+      </Modal>
       <KanbanDecisionLogSheet
         visible={logOpen}
         events={events}

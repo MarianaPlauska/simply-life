@@ -2,6 +2,8 @@ import { View } from 'react-native'
 import { Tabs, Redirect } from 'expo-router'
 import { TabBarWithFab } from '../../src/components/TabBarWithFab'
 import { CaptureSheet } from '../../src/components/CaptureSheet'
+import { NovaEntradaSheet } from '../../src/components/captura/NovaEntradaSheet'
+import { useCaptureStore } from '../../src/store/captureStore'
 import { CalmQuickFab } from '../../src/components/calm/CalmQuickFab'
 import { useTheme } from '../../src/theme/ThemeProvider'
 import { useWorkspace } from '../../src/layout/useWorkspace'
@@ -24,6 +26,10 @@ export default function TabsLayoutWeb()
 {
   const { colors } = useTheme()
   const { showRail } = useWorkspace()
+  const captureOpen = useCaptureStore((s) => s.open)
+  const captureStudio = useCaptureStore((s) => s.studio)
+  const captureKind = useCaptureStore((s) => s.kind)
+  const gastoDetalhado = captureOpen && captureStudio && captureKind === 'expense'
   const userId = useAuthStore((s) => s.userId)
   const mfaPending = useAuthStore((s) => s.mfaPendingFactorId)
   useDataSync()
@@ -65,7 +71,7 @@ export default function TabsLayoutWeb()
         {showRail ? null : <CalmQuickFab />}
         <BoardReplanToast />
       </View>
-      <CaptureSheet />
+      {gastoDetalhado ? <CaptureSheet /> : <NovaEntradaSheet />}
     </View>
     </SetupGuard>
   )

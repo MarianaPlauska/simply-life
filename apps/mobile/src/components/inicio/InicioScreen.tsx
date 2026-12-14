@@ -1,0 +1,389 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Pressable, ScrollView, View } from 'react-native'
+import { useRouter } from 'expo-router'
+import
+{
+  humorDoDia,
+  isoDaysAgo,
+  localTodayIso,
+  metaDaTarefa,
+  tarefaNoDia,
+  type MobileTask,
+} from '@simply-life/shared'
+import { Card, ListRow, Screen, Text } from '../../ui'
+import { Modal } from '../../ui/Modal'
+import { TabShell } from '../dashboard/TabShell'
+import { MoreMenuExit } from '../dashboard/MoreMenuExit'
+import { HeaderPlus } from '../captura/HeaderPlus'
+import { useTheme } from '../../theme/ThemeProvider'
+import { useAuthStore } from '../../store/authStore'
+import { useDataStore } from '../../store/dataStore'
+import { usePrefsStore } from '../../store/prefsStore'
+import { resolveAxelName } from '../../lib/axelName'
+import { syncMorningCheckInReminder } from '../../lib/pushNotifications'
+
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+const MENU: { label: string; subtitle: string; href: string }[] = [
+  { label: 'Apoio do dia', subtitle: 'Energia, lugares e espera de gasto', href: '/apoio' },
+  { label: 'Perfil', subtitle: 'Conta e foto', href: '/perfil' },
+  { label: 'Configurações', subtitle: 'Integrações e sistema', href: '/configuracoes' },
+  { label: 'Seu AXEL', subtitle: 'Formas e preferências', href: '/seu-axel' },
+  { label: 'Mais do dia', subtitle: 'Plano, mapas e resumos', href: '/mais-do-dia' },
+  { label: 'Histórico AXEL', subtitle: 'Briefings e decisões', href: '/axel/historico' },
+  { label: 'Personalizar Início', subtitle: 'Atalhos da Home', href: '/personalizar-inicio' },
+  { label: 'Preferências', subtitle: 'Módulos, metas e alertas', href: '/preferencias' },
+  { label: 'Relatórios', subtitle: 'Resumos semanais', href: '/relatorios' },
+  { label: 'Meu Mundo', subtitle: 'Semana e dia', href: '/calendario' },
+  { label: 'Sua semana', subtitle: 'Como foi e o que vem', href: '/semana' },
+  { label: 'Anotações', subtitle: 'Notas', href: '/anotacoes' },
+  { label: 'Elo', subtitle: 'Dias seguidos', href: '/ofensiva' },
+  { label: 'Relatório', subtitle: 'Um período, em PDF', href: '/relatorio' },
+  { label: 'Modo foco', subtitle: 'Timer', href: '/foco' },
+  { label: 'Hábitos', subtitle: 'Marque o dia', href: '/habitos' },
+  { label: 'Metas importantes', subtitle: 'O que dura o ano', href: '/metas-vida' },
+  { label: 'Saúde', subtitle: 'Humor, água, remédios e acalmar', href: '/(tabs)/saude' },
+  { label: 'Carteira', subtitle: 'Gastos, contas e cartões', href: '/(tabs)/financeiro' },
+]
+
+function saudacao(hora: number): string
+{
+  if (hora < 12) return 'Bom dia'
+  if (hora < 18) return 'Boa tarde'
+  return 'Boa noite'
+}
+
+function diaCurto(iso: string): string
+{
+  const dia = Number(iso.slice(8, 10))
+  const mes = Number(iso.slice(5, 7)) - 1
+  return `${dia} ${MESES[mes] ?? ''}`
+}
+
+function hora(min: number | null): string | null
+{
+  if (min == null) return null
+  return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+}
+
+function Caixa({
+  feito,
+  onPress,
+  label,
+}: {
+  feito?: boolean
+  onPress: () => void
+  label: string
+})
+{
+  const { colors } = useTheme()
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: Boolean(feito) }}
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <View
+        style={{
+          width: 22,
+          height: 22,
+          borderRadius: 11,
+          borderWidth: 1.5,
+          borderColor: feito ? colors.done : colors.hairlineStrong,
+          backgroundColor: feito ? colors.done : 'transparent',
+        }}
+      />
+    </Pressable>
+  )
+}
+
+export function InicioScreen()
+{
+  const { colors, space, mode, setMode } = useTheme()
+  const router = useRouter()
+  const email = useAuthStore((s) => s.sessionEmail)
+  const isGuest = useAuthStore((s) => s.isGuest)
+  const signOut = useAuthStore((s) => s.signOut)
+  const tasks = useDataStore((s) => s.tasks) ?? []
+  const humor = useDataStore((s) => s.humor) ?? []
+  const loading = useDataStore((s) => s.loading)
+  const refreshAll = useDataStore((s) => s.refreshAll)
+  const toggleTaskDone = useDataStore((s) => s.toggleTaskDone)
+  const addHumor = useDataStore((s) => s.addHumor)
+  const prefs = usePrefsStore((s) => s.prefs)
+  const hydratePrefs = usePrefsStore((s) => s.hydrate)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [checkError, setCheckError] = useState<string | null>(null)
+
+  useEffect(() =>
+  {
+    void hydratePrefs()
+  }, [hydratePrefs])
+
+  const hoje = localTodayIso()
+  const agora = new Date()
+  const nome = resolveAxelName({
+    isGuest,
+    callsYou: prefs.axel_calls_you,
+    displayName: prefs.display_name,
+    email,
+  })
+  const letra = (nome || email || 'P').trim().charAt(0).toUpperCase() || 'P'
+  const dataTopo = `${agora.getDate()} ${MESES[agora.getMonth()]}`
+
+  const atrasadas = useMemo(
+    () =>
+      tasks.filter((t) =>
+      {
+        const due = t.dataVencimento?.slice(0, 10)
+        if (t.status === 'done' || !due || due >= hoje) return false
+        return !tarefaNoDia(t, hoje, hoje)
+      }),
+    [tasks, hoje],
+  )
+  const noHoje = useMemo(
+    () => tasks.filter((t) => tarefaNoDia(t, hoje, hoje)),
+    [tasks, hoje],
+  )
+  const feitas = noHoje.filter((t) => t.status === 'done').length
+  const total = noHoje.length
+  const proximas = noHoje.filter((t) => t.status !== 'done').slice(0, 3)
+  const humorHoje = humorDoDia(humor)?.humor
+
+  useEffect(() =>
+  {
+    void syncMorningCheckInReminder({ sleep: false, mood: humorHoje == null })
+  }, [humorHoje])
+
+  const abrir = (task: MobileTask) => router.push(`/task/${task.id}`)
+
+  return (
+    <Screen
+      wide
+      scroll
+      refreshing={loading}
+      onRefresh={() => void refreshAll({ isGuest })}
+    >
+      <TabShell>
+        <View style={{ gap: space.lg, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
+            <Text variant="body" color={colors.inkMuted} style={{ flex: 1, fontVariant: ['tabular-nums'] }}>
+              {dataTopo}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Conta e atalhos"
+              onPress={() => setMenuOpen(true)}
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: colors.brand,
+              }}
+            >
+              <Text variant="label" color={colors.onBrand}>
+                {letra}
+              </Text>
+            </Pressable>
+            <HeaderPlus kind="task" />
+          </View>
+
+          <Text variant="section" style={{ fontSize: 28, lineHeight: 34 }}>
+            {nome ? `${saudacao(agora.getHours())}, ${nome}` : saudacao(agora.getHours())}
+          </Text>
+
+          {atrasadas.length > 0 ? (
+            <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
+              <Text variant="caption" color={colors.axel}>
+                Atrasado
+              </Text>
+              {atrasadas.slice(0, 3).map((task) =>
+              {
+                const due = task.dataVencimento?.slice(0, 10) ?? hoje
+                return (
+                  <View key={task.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Caixa
+                      label={`Concluir ${task.titulo}`}
+                      onPress={() => void toggleTaskDone(task.id, isGuest)}
+                    />
+                    <Pressable
+                      onPress={() => abrir(task)}
+                      style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}
+                    >
+                      <Text variant="body" numberOfLines={2}>
+                        {task.titulo}
+                      </Text>
+                      <Text variant="caption" color={colors.axel}>
+                        {due === isoDaysAgo(1) ? 'Ontem' : diaCurto(due)}
+                      </Text>
+                    </Pressable>
+                  </View>
+                )
+              })}
+            </View>
+          ) : null}
+
+          <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+              <Text variant="caption" color={colors.inkMuted}>
+                Hoje
+              </Text>
+              <Text variant="body" style={{ fontVariant: ['tabular-nums'] }}>
+                {feitas}/{total}
+              </Text>
+            </View>
+            <View
+              style={{
+                height: 4,
+                borderRadius: 999,
+                backgroundColor: colors.fill,
+                overflow: 'hidden',
+              }}
+            >
+              <View
+                style={{
+                  height: 4,
+                  width: total === 0 ? '0%' : `${Math.round((feitas / total) * 100)}%`,
+                  backgroundColor: colors.brand,
+                }}
+              />
+            </View>
+            {proximas.length === 0 ? (
+              <Text variant="body" color={colors.inkMuted}>
+                Nada para hoje.
+              </Text>
+            ) : (
+              proximas.map((task) =>
+              {
+                const minutos = metaDaTarefa(task.anotacao).durationMin
+                const quando = hora(task.horaMinutos) ?? (minutos ? `${minutos} min` : null)
+                return (
+                <View key={task.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Caixa
+                    label={`Concluir ${task.titulo}`}
+                    onPress={() => void toggleTaskDone(task.id, isGuest)}
+                  />
+                  <Pressable
+                    onPress={() => abrir(task)}
+                    style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}
+                  >
+                    <Text variant="body" numberOfLines={2}>
+                      {task.titulo}
+                    </Text>
+                  </Pressable>
+                  {quando ? (
+                    <Text variant="caption" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+                      {quando}
+                    </Text>
+                  ) : null}
+                </View>
+                )
+              })
+            )}
+          </View>
+
+          {humorHoje == null ? (
+            <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
+              <Text variant="caption" color={colors.inkMuted}>
+                Check-in
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Pressable
+                    key={n}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Check-in ${n}`}
+                    onPress={() =>
+                    {
+                      setCheckError(null)
+                      void addHumor(n, undefined, isGuest).catch(() =>
+                      {
+                        setCheckError('Não foi possível registrar.')
+                      })
+                    }}
+                    style={{
+                      flex: 1,
+                      minHeight: 48,
+                      borderRadius: 12,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: colors.fill,
+                    }}
+                  >
+                    <Text variant="body" style={{ fontVariant: ['tabular-nums'] }}>
+                      {n}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              {checkError ? (
+                <Text variant="caption" color={colors.danger}>
+                  {checkError}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      </TabShell>
+
+      <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
+        <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' }}>
+          <Pressable
+            accessibilityLabel="Fechar menu"
+            onPress={() => setMenuOpen(false)}
+            style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
+          />
+          <ScrollView
+            style={{
+              backgroundColor: colors.elevated,
+              borderTopLeftRadius: 28,
+              borderTopRightRadius: 28,
+              maxWidth: 480,
+              maxHeight: '80%',
+              alignSelf: 'center',
+              width: '100%',
+            }}
+            contentContainerStyle={{ padding: space.lg, paddingBottom: space.xl, gap: space.md }}
+          >
+            <Text variant="section">Conta</Text>
+            <Card tone="elevated" style={{ paddingVertical: space.xs, borderRadius: 16 }}>
+              <ListRow
+                title={mode === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
+                onPress={() => setMode(mode === 'dark' ? 'light' : 'dark')}
+              />
+            </Card>
+            <Card tone="elevated" style={{ paddingVertical: space.xs, borderRadius: 16 }}>
+              {MENU.map((item) => (
+                <ListRow
+                  key={item.href}
+                  title={item.label}
+                  subtitle={item.subtitle}
+                  right="›"
+                  showSeparator
+                  onPress={() =>
+                  {
+                    setMenuOpen(false)
+                    router.push(item.href as never)
+                  }}
+                />
+              ))}
+            </Card>
+            <MoreMenuExit
+              onClose={() => setMenuOpen(false)}
+              onSignOut={() =>
+              {
+                setMenuOpen(false)
+                void signOut()
+                router.replace('/login')
+              }}
+            />
+          </ScrollView>
+        </View>
+      </Modal>
+    </Screen>
+  )
+}

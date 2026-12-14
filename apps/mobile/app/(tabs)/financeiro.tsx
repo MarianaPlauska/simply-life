@@ -6,6 +6,7 @@ import { Screen, SubNavTabs } from '../../src/ui'
 import { useDataStore } from '../../src/store/dataStore'
 import { useAuthStore } from '../../src/store/authStore'
 import { ScreenIntro } from '../../src/components/dashboard/ScreenIntro'
+import { HeaderPlus } from '../../src/components/captura/HeaderPlus'
 import { MetricCards } from '../../src/components/dashboard/MetricCards'
 import { TabShell } from '../../src/components/dashboard/TabShell'
 import { useTheme } from '../../src/theme/ThemeProvider'
@@ -102,7 +103,11 @@ export default function FinanceiroScreen()
       <TabShell>
         {!(tab === 'inicio' && cardsFocus) && (
           // computador: o título repete o nome da barra lateral; "Carteira" fica só na sub aba
-          <ScreenIntro title={desk ? 'Finanças' : 'Carteira'} subtitle="O saldo fica nesta aba. Extrato, contas e gráficos abrem nas outras." />
+          <ScreenIntro
+            title={desk ? 'Finanças' : 'Carteira'}
+            subtitle="O saldo fica nesta aba. Extrato, contas e gráficos abrem nas outras."
+            right={<HeaderPlus kind="expense" />}
+          />
         )}
 
         {!desk && !(tab === 'inicio' && cardsFocus) && (

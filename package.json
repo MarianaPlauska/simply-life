@@ -14,7 +14,8 @@
     "test:groq": "node scripts/test-groq-orchestrate.mjs",
     "test:e2e": "npx playwright test",
     "test:e2e:ui": "npx playwright test --ui",
-    "test:shared": "npm test --workspace=@simply-life/shared"
+    "test:shared": "npm test --workspace=@simply-life/shared",
+    "lint:design": "node scripts/lint-anti-slop.mjs"
   },
   "type": "module",
   "dependencies": {
