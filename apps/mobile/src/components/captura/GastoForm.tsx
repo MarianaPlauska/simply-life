@@ -26,6 +26,7 @@ export type GastoRascunho = {
   data: string
   cartao: boolean
   cardId: string | null
+  parcelas: number
   fixa: boolean
   nota: string
 }
@@ -41,6 +42,7 @@ export function gastoVazio(hoje: string): GastoRascunho
     data: hoje,
     cartao: false,
     cardId: null,
+    parcelas: 1,
     fixa: false,
     nota: '',
   }
@@ -83,6 +85,7 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
   const addList = useKanbanListsStore((s) => s.addList)
   const cards = useDataStore((s) => s.financeCards)
   const [mais, setMais] = useState(false)
+  const [escolhaConta, setEscolhaConta] = useState(false)
   const [novo, setNovo] = useState(false)
   const [nomeNovo, setNomeNovo] = useState('')
   const [iconeNovo, setIconeNovo] = useState('circle')
@@ -106,14 +109,6 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
       : value.data === isoDaysFromNow(1)
         ? 'Amanhã'
         : value.data.slice(8, 10) + '/' + value.data.slice(5, 7)
-
-  const chip = (ativo: boolean) => ({
-    minHeight: 40,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    justifyContent: 'center' as const,
-    backgroundColor: ativo ? colors.brand : colors.fill,
-  })
 
   return (
     <View style={{ gap: 12 }}>
@@ -326,29 +321,63 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          onPress={() => patch({ cartao: !value.cartao })}
+          accessibilityLabel={value.cardId ? `Cartão ${cards.find((c) => c.id === value.cardId)?.nome ?? ''}` : 'Conta'}
+          onPress={() => setEscolhaConta((v) => !v)}
           style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 8 }}
         >
           <Icon name="card" size={18} color={colors.inkMuted} />
-          <Text variant="caption">{value.cartao ? 'Cartão' : 'Conta'}</Text>
+          <Text variant="caption">
+            {value.cardId ? (cards.find((c) => c.id === value.cardId)?.nome ?? 'Cartão') : 'Conta'}
+          </Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => setMais((v) => !v)} style={{ minHeight: 44, justifyContent: 'center' }}>
           <Text variant="caption" color={colors.inkMuted}>{mais ? 'Menos opções' : 'Mais opções'}</Text>
         </Pressable>
       </View>
 
-      {value.cartao && cards.length > 0 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {cards.map((c) =>
-          {
-            const ativo = value.cardId === c.id
-            return (
-              <Pressable key={c.id} onPress={() => patch({ cardId: c.id })} style={chip(ativo)}>
-                <Text variant="caption" color={ativo ? colors.onBrand : colors.ink}>{c.nome}</Text>
-              </Pressable>
-            )
-          })}
-        </ScrollView>
+      {escolhaConta ? (
+        <View style={{ gap: 4 }}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+            {
+              patch({ cartao: false, cardId: null, parcelas: 1 })
+              setEscolhaConta(false)
+            }}
+            style={{ minHeight: 44, justifyContent: 'center', borderBottomWidth: value.cardId ? 0 : 2, borderBottomColor: colors.brandInk }}
+          >
+            <Text variant="body">Conta</Text>
+          </Pressable>
+          {cards.length === 0 ? (
+            <Text variant="caption" color={colors.inkMuted}>Nenhum cartão na Carteira.</Text>
+          ) : cards.map((c) => (
+            <Pressable
+              key={c.id}
+              accessibilityRole="button"
+              onPress={() =>
+              {
+                patch({ cartao: true, cardId: c.id })
+                setEscolhaConta(false)
+              }}
+              style={{ minHeight: 44, justifyContent: 'center', borderBottomWidth: value.cardId === c.id ? 2 : 0, borderBottomColor: colors.brandInk }}
+            >
+              <Text variant="body">{c.nome}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
+      {value.cardId ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text variant="caption" color={colors.inkMuted}>Parcelas</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Menos uma parcela" onPress={() => patch({ parcelas: Math.max(1, (value.parcelas || 1) - 1) })} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Text variant="body">−</Text>
+          </Pressable>
+          <Text variant="body" style={{ fontVariant: ['tabular-nums'], minWidth: 36, textAlign: 'center' }}>{value.parcelas || 1}x</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Mais uma parcela" onPress={() => patch({ parcelas: Math.min(24, (value.parcelas || 1) + 1) })} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Text variant="body">+</Text>
+          </Pressable>
+        </View>
       ) : null}
 
       {mais ? (

@@ -68,11 +68,11 @@ export function HealthCuidadosTab({ tab, onChange, tabs = CUIDADOS_SUB_TABS }: P
 
   // celular: lista dos cuidados; cada um abre a sua tela (sem abas dentro de abas)
   return (
-    <GroupedList>
+    <GroupedList flat dividerLeft={40}>
       {care.map((c) => (
         <GroupedRow
           key={c.id}
-          leading={<RowGlyph name={c.icon.replace('-outline', '') as never} color={colors.health} />}
+          leading={<RowGlyph plain name={c.icon.replace('-outline', '') as never} color={colors.inkMuted} />}
           title={c.label}
           value={c.value}
           trailing={c.done ? <Icon name="checkmark-circle" size={18} color={colors.health} /> : undefined}

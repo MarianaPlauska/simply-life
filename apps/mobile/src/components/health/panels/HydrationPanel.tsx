@@ -11,10 +11,11 @@ import { useWebDesk } from '../../dashboard/web/webBox'
 
 export function HydrationPanel()
 {
-  const { colors, elevation } = useTheme()
+  const { colors } = useTheme()
   const habits = useDataStore((s) => s.habits)
   const addWaterCup = useDataStore((s) => s.addWaterCup)
   const removeWaterCup = useDataStore((s) => s.removeWaterCup)
+  const patchAgua = useDataStore((s) => s.patchAguaHabit)
   const isGuest = useAuthStore((s) => s.isGuest)
   const desk = useWebDesk()
   const [edit, setEdit] = useState(false)
@@ -24,7 +25,10 @@ export function HydrationPanel()
   const pct = habitPct(agua)
   const atual = agua?.progressoAtual ?? 0
   const meta = agua?.metaDiaria ?? 10
-  const litros = String(aguaMetaMl(agua) / 1000).replace('.', ',')
+  const exibir = agua?.config?.exibir_agua === 'litros' ? 'litros' : 'copos'
+  const progresso = exibir === 'litros'
+    ? `${atual * ml} ml / ${(aguaMetaMl(agua) / 1000).toFixed(1).replace('.', ',')} L`
+    : `${atual} de ${meta} copos`
 
   const cups = (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -49,16 +53,15 @@ export function HydrationPanel()
             style={{
               width: 44,
               height: 44,
-              borderRadius: 999,
-              backgroundColor: filled ? colors.healthMuted : colors.fill,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
             <Icon
               name="water"
-              size={18}
-              color={filled ? colors.health : colors.inkFaint}
+              size={22}
+              weight={filled ? 'fill' : 'regular'}
+              color={filled ? colors.brandInk : colors.hairlineStrong}
             />
           </PressableScale>
         )
@@ -92,20 +95,7 @@ export function HydrationPanel()
   )
 
   return (
-    <View
-      style={
-        desk
-          ? { gap: 16 }
-          : {
-              borderRadius: 16,
-              padding: 16,
-              gap: 16,
-              backgroundColor: colors.elevated,
-              overflow: 'hidden',
-              ...elevation.card,
-            }
-      }
-    >
+    <View style={{ gap: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <ProgressRing
           progress={pct}
@@ -120,12 +110,23 @@ export function HydrationPanel()
           <Text variant="caption" muted>
             Hidratação
           </Text>
-          <Text variant="bodyStrong" style={{ fontSize: 19, lineHeight: 24 }}>
-            {atual} de {meta} copos
+          <Text variant="bodyStrong" style={{ fontSize: 19, lineHeight: 24, fontVariant: ['tabular-nums'] }}>
+            {progresso}
           </Text>
-          <Text variant="caption" muted>
-            {ml} ml · meta de {litros} L
-          </Text>
+          <View style={{ flexDirection: 'row', gap: 16 }}>
+            {(['copos', 'litros'] as const).map((id) => (
+              <PressableScale
+                key={id}
+                accessibilityRole="button"
+                onPress={() => void patchAgua({ exibir: id }, isGuest)}
+                style={{ minHeight: 36, justifyContent: 'center', borderBottomWidth: exibir === id ? 2 : 0, borderBottomColor: colors.brandInk }}
+              >
+                <Text variant="caption" color={exibir === id ? colors.ink : colors.inkMuted}>
+                  {id === 'copos' ? 'Copos' : 'Litros'}
+                </Text>
+              </PressableScale>
+            ))}
+          </View>
         </View>
       </View>
 

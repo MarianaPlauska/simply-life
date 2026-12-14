@@ -11,12 +11,10 @@ export function HealthFocusSection()
   const minutes = usePrefsStore((s) => s.prefs.pomodoro_focus) || 25
 
   return (
-    <GroupedList>
+    <GroupedList flat dividerLeft={40}>
       <GroupedRow
-        leading={<RowGlyph name="timer" color={colors.tasks} />}
+        leading={<RowGlyph plain name="timer" color={colors.inkMuted} />}
         title={`Sessão de foco · ${minutes} min`}
-        subtitle="Uma tarefa por vez, só timer. Pode ligar a uma tarefa do Kanban."
-        subtitleLines={2}
         onPress={() => router.push('/foco')}
       />
     </GroupedList>

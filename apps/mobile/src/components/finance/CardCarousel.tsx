@@ -117,6 +117,13 @@ export function CardCarousel({ cards, selectedId, onSelect, onVisibleChange, lea
             nestedScrollEnabled
             decelerationRate="fast"
             showsHorizontalScrollIndicator={false}
+            onScroll={(e) =>
+            {
+              const x = e.nativeEvent.contentOffset.x
+              const i = Math.max(0, Math.min(pages.length - 1, Math.round(x / Math.max(trackW, 1))))
+              setPage((atual) => (atual === i ? atual : i))
+            }}
+            scrollEventThrottle={16}
             onMomentumScrollEnd={onScrollEnd}
             onScrollEndDrag={onScrollEnd}
             style={{ width: trackW }}

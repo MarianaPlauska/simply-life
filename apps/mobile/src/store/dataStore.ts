@@ -227,7 +227,7 @@ type DataState = {
   /** Define os copos do dia de uma vez (toque no 3º copo marca 3). */
   setWaterCups: (copos: number, isGuest?: boolean) => Promise<void>
   /** metaMl: meta escolhida em ml (fica em config.meta_ml, separada do tamanho do copo) */
-  patchAguaHabit: (patch: { metaDiaria?: number; mlPorCopo?: number; metaMl?: number }, isGuest?: boolean) => Promise<void>
+  patchAguaHabit: (patch: { metaDiaria?: number; mlPorCopo?: number; metaMl?: number; exibir?: 'copos' | 'litros' }, isGuest?: boolean) => Promise<void>
   patchTreinoConfig: (config: Record<string, unknown>, isGuest?: boolean) => Promise<void>
   addProteinGrams: (grams: number, isGuest?: boolean) => Promise<void>
   setSleepHours: (hours: number, isGuest?: boolean) => Promise<void>
@@ -1227,6 +1227,7 @@ export const useDataStore = create<DataState>((set, get) => ({
         ...(agua.config ?? {}),
         ...(patch.mlPorCopo != null ? { ml_por_copo: patch.mlPorCopo } : {}),
         ...(patch.metaMl != null ? { meta_ml: patch.metaMl } : {}),
+        ...(patch.exibir != null ? { exibir_agua: patch.exibir } : {}),
       },
     }
     set({

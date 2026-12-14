@@ -1,32 +1,19 @@
 import { View } from 'react-native'
 import { Text } from '../../ui'
-import { AxelSun } from '../AxelSun'
+import { AxelFaceSun } from '../play/AxelFaceSun'
 import { useTheme } from '../../theme/ThemeProvider'
 
-/** Mensagem AXEL integrada na tela — faixa lateral, sem Card. */
+/** Fala curta do AXEL, sem faixa e sem caixa. */
 export function HealthAxelStrip({ message }: { message: string })
 {
-  const { colors, space } = useTheme()
+  const { colors } = useTheme()
 
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        gap: space.md,
-        paddingVertical: space.sm,
-        paddingLeft: 12,
-        borderLeftWidth: 3,
-        borderLeftColor: colors.axel,
-      }}
-    >
-      <AxelSun size={44} />
-      <View style={{ flex: 1, gap: 6, minWidth: 0 }}>
-        <Text variant="caption" color={colors.axel} style={{ fontWeight: '700' }}>
-          AXEL
-        </Text>
-        <Text variant="voice">{message}</Text>
-      </View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
+      <AxelFaceSun size={48} />
+      <Text variant="body" style={{ flex: 1 }} color={colors.ink}>
+        {message}
+      </Text>
     </View>
   )
 }

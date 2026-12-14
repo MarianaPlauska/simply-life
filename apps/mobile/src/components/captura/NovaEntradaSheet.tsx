@@ -17,6 +17,7 @@ import
   localTodayIso,
   parseDespejo,
   parseEntrada,
+  isoMonthsFrom,
   stampListTag,
   tomDoLimite,
   type EntradaChipId,
@@ -221,6 +222,7 @@ export function NovaEntradaSheet()
   const isGuest = useAuthStore((s) => s.isGuest)
   const addTask = useDataStore((s) => s.addTask)
   const addExpenseFromText = useDataStore((s) => s.addExpenseFromText)
+  const addCardSpend = useDataStore((s) => s.addCardSpend)
   const addContaFixa = useDataStore((s) => s.addContaFixa)
   const createNote = useNotesStore((s) => s.create)
   const updateNote = useNotesStore((s) => s.update)
@@ -440,20 +442,44 @@ export function NovaEntradaSheet()
       setError(null)
       try
       {
-        const res = await addExpenseFromText(`${tituloGasto} ${valor.toFixed(2).replace('.', ',')}`, isGuest, {
-          lido: { titulo: tituloGasto, valor },
-          data: gasto.data,
-          tipo: gasto.receita ? 'receita' : 'despesa',
-          categoria: gasto.categoria,
-          folderId: gasto.folderId ?? undefined,
-          cardId: gasto.cartao ? gasto.cardId ?? undefined : undefined,
-          formaPagamento: gasto.cartao ? 'cartao' : 'debito',
-        })
-        if (!res.ok)
+        if (gasto.cartao && gasto.cardId)
         {
-          setError(res.error || 'Não foi possível salvar')
-          setSaving(false)
-          return
+          const n = Math.max(1, gasto.parcelas || 1)
+          const cada = Math.round((valor / n) * 100) / 100
+          const grupo = n > 1 ? `g-${Date.now().toString(36)}` : undefined
+          for (let i = 0; i < n; i++)
+          {
+            const tituloParcela = n > 1 ? `${tituloGasto} ${i + 1}/${n}` : tituloGasto
+            const res = await addCardSpend(gasto.cardId, cada, tituloParcela, isGuest, {
+              data: isoMonthsFrom(gasto.data, i),
+              categoria: gasto.categoria,
+              folderId: gasto.folderId ?? undefined,
+              grupoParcela: grupo,
+            })
+            if (!res.ok)
+            {
+              setError(res.error || 'Não foi possível salvar no cartão')
+              setSaving(false)
+              return
+            }
+          }
+        }
+        else
+        {
+          const res = await addExpenseFromText(`${tituloGasto} ${valor.toFixed(2).replace('.', ',')}`, isGuest, {
+            lido: { titulo: tituloGasto, valor },
+            data: gasto.data,
+            tipo: gasto.receita ? 'receita' : 'despesa',
+            categoria: gasto.categoria,
+            folderId: gasto.folderId ?? undefined,
+            formaPagamento: 'debito',
+          })
+          if (!res.ok)
+          {
+            setError(res.error || 'Não foi possível salvar')
+            setSaving(false)
+            return
+          }
         }
         if (gasto.fixa && !gasto.receita)
         {

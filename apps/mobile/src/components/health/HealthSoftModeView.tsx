@@ -1,10 +1,10 @@
 import { Linking, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { CALM_EXERCISES, humorDoDia, localTodayIso, moodColor, moodLabel } from '@simply-life/shared'
-import { Text, Card, GroupedList, GroupedRow, RowGlyph } from '../../ui'
+import { Text, GroupedList, GroupedRow, RowGlyph } from '../../ui'
 import { Icon, type IconName } from '../../ui/Icon'
 import { Panel } from '../../ui/Panel'
-import { AxelSun } from '../AxelSun'
+import { AxelFaceSun } from '../play/AxelFaceSun'
 import { useWebDesk } from '../dashboard/web/webBox'
 import { WebHoverable } from '../dashboard/web/WebHoverable'
 import { webStyle } from '../dashboard/web/webStyle'
@@ -48,41 +48,35 @@ export function HealthSoftModeView({ onGoApoio, onGoDiario }: Props)
   // celular: mesma linguagem das listas do sistema, cores baixas (dia difícil não pede tela gritando)
   return (
     <View style={{ gap: space.lg }}>
-      <GroupedList>
+      <GroupedList flat dividerLeft={40}>
         <GroupedRow
-          leading={<RowGlyph color="transparent"><AxelSun size={30} mood="care" /></RowGlyph>}
+          leading={<AxelFaceSun size={28} />}
           title="Hoje pesa"
-          subtitle="Está tudo bem ir devagar. Só o que couber agora."
-          subtitleLines={2}
         />
       </GroupedList>
 
-      <Card tone="elevated" style={{ gap: space.md, padding: 16 }}>
-        <View style={{ gap: 2 }}>
-          <Text variant="caption" muted>Check-in</Text>
-          <Text variant="section" style={{ fontSize: 19, lineHeight: 26 }}>{moodHeadline}</Text>
-          <Text variant="caption" muted>Pode atualizar se o sentimento mudar.</Text>
-        </View>
+      <View style={{ gap: space.sm, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
+        <Text variant="caption" color={colors.inkMuted}>{moodHeadline}</Text>
         <MoodFaceRow
           value={humorHoje?.humor}
           onChange={(m) => void addHumor(m, undefined, isGuest)}
         />
-      </Card>
+      </View>
 
       <View style={{ gap: 8 }}>
         <Text variant="caption" muted style={{ marginLeft: 4 }}>Baixar o ritmo</Text>
-        <GroupedList>
+        <GroupedList flat dividerLeft={40}>
           {CALM_EXERCISES.map((ex) => (
             <GroupedRow
               key={ex.id}
-              leading={<RowGlyph name={calmIcon(ex.route)} color={colors.health} />}
+              leading={<RowGlyph plain name={calmIcon(ex.route)} color={colors.inkMuted} />}
               title={ex.title}
               subtitle={`Cerca de ${ex.durationMin} min`}
               onPress={() => router.push(ex.route as '/calm/box-breathing' | '/calm/grounding' | '/sobrecarga')}
             />
           ))}
           <GroupedRow
-            leading={<RowGlyph name="book" color={colors.finance} />}
+            leading={<RowGlyph plain name="book" color={colors.inkMuted} />}
             title="Abrir diário completo"
             onPress={onGoDiario}
           />
@@ -90,9 +84,9 @@ export function HealthSoftModeView({ onGoApoio, onGoDiario }: Props)
       </View>
 
       <CrisisSupportCard compact />
-      <GroupedList>
+      <GroupedList flat dividerLeft={40}>
         <GroupedRow
-          leading={<RowGlyph name="heart" color={colors.dismiss} />}
+          leading={<RowGlyph plain name="heart" color={colors.inkMuted} />}
           title="Ver apoio completo"
           onPress={onGoApoio}
         />
@@ -158,7 +152,7 @@ function SoftModeDesk({
         <Panel>
           <View style={{ gap: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <AxelSun size={40} mood="care" />
+              <AxelFaceSun size={48} />
               <Text style={{ flex: 1, fontFamily: WEB_DISPLAY_FONT, fontSize: 19, lineHeight: 27, color: colors.ink }}>
                 Hoje pesa. Está tudo bem ir devagar. Só o que couber agora.
               </Text>

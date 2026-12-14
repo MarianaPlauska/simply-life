@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, TextInput, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import
 {
   DAY_PLAN_MODE_COPY,
   addDaysIso,
+  aguaMetaCopos,
+  aguaMetaMl,
+  aguaMlPorCopo,
+  copoAlvo,
+  copoExtra,
   findHabit,
   tarefaNoDia,
+  type HabitoDiario,
   type MobileTask,
 } from '@simply-life/shared'
 import { Text } from '../../ui'
@@ -15,7 +21,6 @@ import { PlusIcon } from 'phosphor-react-native/src/icons/Plus'
 import { FireIcon } from 'phosphor-react-native/src/icons/Fire'
 import { CrownIcon } from 'phosphor-react-native/src/icons/Crown'
 import { CoinsIcon } from 'phosphor-react-native/src/icons/Coins'
-import { copoAlvo, copoExtra } from '@simply-life/shared'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAuthStore } from '../../store/authStore'
 import { useDataStore } from '../../store/dataStore'
@@ -27,6 +32,24 @@ import { AxelFaceSun } from '../play/AxelFaceSun'
 
 const linha = (cor: string) => ({ gap: 8, borderTopWidth: 1, borderTopColor: cor, paddingTop: 12 })
 
+function exibirDe(agua: HabitoDiario): 'copos' | 'litros'
+{
+  return agua.config?.exibir_agua === 'litros' ? 'litros' : 'copos'
+}
+
+function rotuloAgua(agua: HabitoDiario): string
+{
+  const ml = aguaMlPorCopo(agua)
+  const metaMl = aguaMetaMl(agua)
+  if (exibirDe(agua) === 'litros')
+  {
+    const atualMl = agua.progressoAtual * ml
+    const litros = (metaMl / 1000).toFixed(1).replace('.', ',')
+    return `${atualMl} ml / ${litros} L`
+  }
+  return `${agua.progressoAtual}/${agua.metaDiaria}`
+}
+
 export function AxelLinha({ fala }: { fala: string })
 {
   const router = useRouter()
@@ -37,7 +60,7 @@ export function AxelLinha({ fala }: { fala: string })
       onPress={() => router.push('/seu-axel')}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}
     >
-      <AxelFaceSun size={40} />
+      <AxelFaceSun size={48} />
       <Text variant="body" style={{ flex: 1 }}>
         {fala}
       </Text>
@@ -55,11 +78,51 @@ export function AguaRapida()
   const setWaterCups = useDataStore((s) => s.setWaterCups)
   const patchAgua = useDataStore((s) => s.patchAguaHabit)
   const [metaAberta, setMetaAberta] = useState(false)
+  const [copoMl, setCopoMl] = useState('')
+  const [metaTexto, setMetaTexto] = useState('')
   const agua = findHabit(habits, 'agua')
   if (!modules.on('water') || !agua) return null
   const atual = agua.progressoAtual
   const meta = Math.max(1, agua.metaDiaria)
-  const metas = [4, 5, 6, 8, 10, 12]
+  const exibir = exibirDe(agua)
+  const mlCopo = aguaMlPorCopo(agua)
+
+  const abrirMeta = () =>
+  {
+    setCopoMl(String(mlCopo))
+    setMetaTexto(exibir === 'litros' ? (aguaMetaMl(agua) / 1000).toFixed(1).replace('.', ',') : String(meta))
+    setMetaAberta((v) => !v)
+  }
+
+  const salvarMeta = () =>
+  {
+    const ml = Math.round(Number(copoMl.replace(',', '.')))
+    const mlOk = Number.isFinite(ml) && ml >= 50 && ml <= 1000 ? ml : mlCopo
+    if (exibir === 'litros')
+    {
+      const litros = Number(metaTexto.replace(',', '.'))
+      if (!Number.isFinite(litros) || litros <= 0) return
+      const metaMl = Math.round(litros * 1000)
+      void patchAgua({
+        mlPorCopo: mlOk,
+        metaMl,
+        metaDiaria: aguaMetaCopos(litros, mlOk),
+        exibir: 'litros',
+      }, isGuest)
+    }
+    else
+    {
+      const copos = Math.round(Number(metaTexto.replace(',', '.')))
+      if (!Number.isFinite(copos) || copos < 1) return
+      void patchAgua({
+        mlPorCopo: mlOk,
+        metaDiaria: copos,
+        metaMl: copos * mlOk,
+        exibir: 'copos',
+      }, isGuest)
+    }
+    setMetaAberta(false)
+  }
 
   const marcar = (n: number) =>
   {
@@ -83,41 +146,49 @@ export function AguaRapida()
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Água ${atual} de ${meta}. Toque para mudar a meta.`}
-          onPress={() => setMetaAberta((v) => !v)}
+          onPress={abrirMeta}
           style={{ minHeight: 44, justifyContent: 'center' }}
         >
           <Text variant="body" style={{ fontVariant: ['tabular-nums'] }}>
-            {atual}/{meta}
+            {rotuloAgua(agua)}
           </Text>
         </Pressable>
       </View>
       {metaAberta ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
-          {metas.map((n) => (
-            <Pressable
-              key={n}
-              accessibilityRole="button"
-              accessibilityState={{ selected: n === meta }}
-              accessibilityLabel={`Meta de ${n} copos`}
-              onPress={() =>
-              {
-                void patchAgua({ metaDiaria: n }, isGuest)
-                setMetaAberta(false)
-              }}
-              style={{
-                minWidth: 44,
-                minHeight: 44,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderBottomWidth: n === meta ? 2 : 0,
-                borderBottomColor: colors.brandInk,
-              }}
-            >
-              <Text variant="body" color={n === meta ? colors.ink : colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
-                {n}
-              </Text>
-            </Pressable>
-          ))}
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 16 }}>
+            {(['copos', 'litros'] as const).map((id) => (
+              <Pressable
+                key={id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: exibir === id }}
+                onPress={() => void patchAgua({ exibir: id }, isGuest)}
+                style={{ minHeight: 44, justifyContent: 'center', borderBottomWidth: exibir === id ? 2 : 0, borderBottomColor: colors.brandInk }}
+              >
+                <Text variant="caption" color={exibir === id ? colors.ink : colors.inkMuted}>
+                  {id === 'copos' ? 'Copos' : 'Litros'}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <TextInput
+            value={copoMl}
+            onChangeText={setCopoMl}
+            onBlur={salvarMeta}
+            keyboardType="number-pad"
+            placeholder="ml do copo"
+            placeholderTextColor={colors.inkFaint}
+            style={{ minHeight: 44, color: colors.ink, fontSize: 16, fontVariant: ['tabular-nums'] }}
+          />
+          <TextInput
+            value={metaTexto}
+            onChangeText={setMetaTexto}
+            onBlur={salvarMeta}
+            keyboardType="decimal-pad"
+            placeholder={exibir === 'litros' ? 'Meta em litros, ex. 2,0' : 'Meta em copos'}
+            placeholderTextColor={colors.inkFaint}
+            style={{ minHeight: 44, color: colors.ink, fontSize: 16, fontVariant: ['tabular-nums'] }}
+          />
         </View>
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>

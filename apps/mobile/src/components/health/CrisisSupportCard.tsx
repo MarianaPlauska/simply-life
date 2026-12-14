@@ -1,5 +1,6 @@
 import { Linking, Platform, View } from 'react-native'
-import { Card, Text, PrimaryButton, RowGlyph } from '../../ui'
+import { Text, PrimaryButton } from '../../ui'
+import { Icon } from '../../ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
 
 const CVV_NUMBER = '188'
@@ -19,12 +20,12 @@ export function CrisisSupportCard({ compact = false }: { compact?: boolean })
   }
 
   return (
-    <Card tone="elevated" style={{ gap: space.sm, padding: 16 }}>
+    <View style={{ gap: space.sm, paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.hairline }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <RowGlyph name="call" color={colors.danger} />
+        <Icon name="call" size={20} color={colors.inkMuted} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="bodyStrong">Apoio emocional 24h</Text>
-          <Text variant="caption" muted>CVV, Centro de Valorização da Vida</Text>
+          <Text variant="caption" muted>CVV {CVV_NUMBER}</Text>
         </View>
       </View>
       <Text variant="body" muted>
@@ -55,6 +56,6 @@ export function CrisisSupportCard({ compact = false }: { compact?: boolean })
           />
         ) : null}
       </View>
-    </Card>
+    </View>
   )
 }

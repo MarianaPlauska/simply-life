@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { TCC_JOURNEYS } from '@simply-life/shared'
-import { Text, Card, GroupedList, GroupedRow, RowGlyph } from '../../ui'
+import { Text, GroupedList, GroupedRow, RowGlyph } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { CrisisSupportCard } from './CrisisSupportCard'
 import { HealthCalmSection } from './HealthCalmSection'
@@ -51,11 +51,11 @@ export function HealthApoioTab()
       {/* 3. Exercícios e registros como listas do sistema, à vista */}
       <View style={{ gap: 8 }}>
         <Text variant="caption" muted style={{ marginLeft: 4 }}>Exercícios de TCC</Text>
-        <GroupedList>
+        <GroupedList flat dividerLeft={40}>
           {TCC_JOURNEYS.map((journey) => (
             <GroupedRow
               key={journey.id}
-              leading={<RowGlyph name="sparkles" color={colors.axelFill} />}
+              leading={<RowGlyph plain name="sparkles" color={colors.inkMuted} />}
               title={journey.title}
               subtitle={`~${journey.durationMin} min · ${journey.steps} passos`}
               onPress={() => router.push(journey.route as '/tcc/thought-record' | '/tcc/behavioral-activation' | '/tcc/gradual-exposure')}
@@ -69,7 +69,7 @@ export function HealthApoioTab()
 
       <View style={{ gap: 8 }}>
         <Text variant="caption" muted style={{ marginLeft: 4 }}>Registros recentes</Text>
-        <GroupedList>
+        <GroupedList flat dividerLeft={16}>
           {loading ? (
             <GroupedRow title="Carregando…" />
           ) : recent.length === 0 ? (
@@ -95,9 +95,7 @@ export function HealthApoioTab()
         </GroupedList>
       </View>
 
-      <Card tone="elevated" style={{ padding: 16 }}>
-        <HealthNeuroFocusPanel bare />
-      </Card>
+      <HealthNeuroFocusPanel bare />
     </View>
   )
 }

@@ -8,11 +8,10 @@ import {
   habitPct,
   medsTakenCount,
   formatSleepHours,
-  moodLabel,
   isSoftMoodDay,
 } from '@simply-life/shared'
-import { Text, Card, GroupedList, GroupedRow, RowGlyph } from '../../ui'
-import { AxelSun } from '../AxelSun'
+import { Text, GroupedList, GroupedRow, RowGlyph } from '../../ui'
+import { AxelFaceSun } from '../play/AxelFaceSun'
 import { MoodFaceRow } from '../MoodFace'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useDataStore } from '../../store/dataStore'
@@ -156,42 +155,28 @@ export function HealthTodayTab({ onGoCuidados, onGoApoio, onGoDiario }: Props)
     }
   }
 
-  const moodHeadline = humorHoje ? moodLabel(humorHoje.humor) : 'Como você está?'
   const firstCare = CUIDADOS_SUB_TABS.find((t) => modules.on(CARE_MODULE[t.id]))?.id ?? 'hidratacao'
-
-  const tileColor: Record<CuidadosTab, string> = {
-    hidratacao: colors.health,
-    alimentacao: colors.finance,
-    sono: colors.tasks,
-    academia: colors.axelFill,
-    medicamentos: colors.attention,
-  }
 
   // celular: check-in num cartão e o resto como listas do sistema (resumo estilo Fitbit/Health)
   return (
     <View style={{ gap: space.lg }}>
       {modules.on('mood') ? (
-        <Card tone="elevated" style={{ gap: space.md, padding: 16 }}>
-          <View style={{ gap: 2 }}>
-            <Text variant="caption" muted>
-              {humorHoje ? 'Humor de hoje' : 'Check-in rápido'}
-            </Text>
-            <Text variant="section" style={{ fontSize: 19, lineHeight: 26 }}>
-              {moodHeadline}
-            </Text>
-          </View>
+        <View style={{ gap: space.sm, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
+          <Text variant="caption" color={colors.inkMuted}>
+            {humorHoje ? 'Humor de hoje' : 'Como você está?'}
+          </Text>
           <MoodFaceRow
             value={humorHoje?.humor}
             onChange={(m) => void addHumor(m, undefined, isGuest)}
           />
-        </Card>
+        </View>
       ) : null}
 
       <View style={{ gap: 8 }}>
         <Text variant="caption" muted style={{ marginLeft: 4 }}>
           {pendingTiles.length > 0 ? 'Se quiser registrar' : 'Hoje'}
         </Text>
-        <GroupedList>
+        <GroupedList flat dividerLeft={40}>
           {pendingTiles.length > 0
             ? pendingTiles.slice(0, 2).map((tile) =>
             {
@@ -199,7 +184,7 @@ export function HealthTodayTab({ onGoCuidados, onGoApoio, onGoDiario }: Props)
               return (
                 <GroupedRow
                   key={tile.id}
-                  leading={<RowGlyph name={tile.icon} color={tileColor[tile.id]} />}
+                  leading={<RowGlyph plain name={tile.icon} color={colors.inkMuted} />}
                   title={tile.label}
                   value={pillLabel}
                   onPress={() => onGoCuidados(tile.id)}
@@ -208,14 +193,13 @@ export function HealthTodayTab({ onGoCuidados, onGoApoio, onGoDiario }: Props)
             })
             : (
               <GroupedRow
-                leading={<RowGlyph name="checkmark-circle" color={colors.health} />}
+                leading={<RowGlyph plain name="checkmark-circle" color={colors.inkMuted} />}
                 title="Você já registrou o essencial hoje"
-                subtitle="Pode descansar ou revisar no diário quando quiser"
               />
             )}
           {anyCare ? (
             <GroupedRow
-              leading={<RowGlyph name="leaf" color={colors.health} />}
+              leading={<RowGlyph plain name="leaf" color={colors.inkMuted} />}
               title="Ver todos os cuidados"
               onPress={() => onGoCuidados(firstCare)}
             />
@@ -225,33 +209,30 @@ export function HealthTodayTab({ onGoCuidados, onGoApoio, onGoDiario }: Props)
 
       <View style={{ gap: 8 }}>
         <Text variant="caption" muted style={{ marginLeft: 4 }}>Mais</Text>
-        <GroupedList>
+        <GroupedList flat dividerLeft={40}>
           <GroupedRow
-            leading={<RowGlyph color="transparent"><AxelSun size={30} mood="calm" /></RowGlyph>}
+            leading={<AxelFaceSun size={28} />}
             title="Seu AXEL"
-            subtitle={lastAxelCare || 'Quem sugere o próximo passo. Toque para ver o jogo e os ícones.'}
-            subtitleLines={2}
+            subtitle={lastAxelCare || undefined}
             onPress={() => router.push('/seu-axel')}
           />
           {modules.on('mood') ? (
             <GroupedRow
-              leading={<RowGlyph name="book" color={colors.finance} />}
+              leading={<RowGlyph plain name="book" color={colors.inkMuted} />}
               title="Abrir diário completo"
               onPress={onGoDiario}
             />
           ) : null}
           {modules.on('support') ? (
             <GroupedRow
-              leading={<RowGlyph name="heart" color={colors.dismiss} />}
+              leading={<RowGlyph plain name="heart" color={colors.inkMuted} />}
               title="Precisa de apoio?"
-              subtitle="CVV, TCC e foco"
               onPress={onGoApoio}
             />
           ) : (
             <GroupedRow
-              leading={<RowGlyph name="call" color={colors.dismiss} />}
+              leading={<RowGlyph plain name="call" color={colors.inkMuted} />}
               title="Em sofrimento intenso, ligue 188"
-              subtitle="CVV, de graça, 24 horas"
             />
           )}
         </GroupedList>
