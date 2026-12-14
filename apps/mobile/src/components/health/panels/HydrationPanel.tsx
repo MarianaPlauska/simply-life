@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { View } from 'react-native'
 import { Icon } from '../../../ui/Icon'
 import { findHabit, habitPct, aguaMetaMl, aguaMlPorCopo } from '@simply-life/shared'
@@ -6,8 +5,7 @@ import { PrimaryButton, PressableScale, ProgressRing, Text } from '../../../ui'
 import { useTheme } from '../../../theme/ThemeProvider'
 import { useDataStore } from '../../../store/dataStore'
 import { useAuthStore } from '../../../store/authStore'
-import { WaterGoalEditor } from '../../dashboard/WaterGoalEditor'
-import { useWebDesk } from '../../dashboard/web/webBox'
+import { SeletorAgua } from '../../inicio/InicioExtras'
 
 export function HydrationPanel()
 {
@@ -17,9 +15,6 @@ export function HydrationPanel()
   const removeWaterCup = useDataStore((s) => s.removeWaterCup)
   const patchAgua = useDataStore((s) => s.patchAguaHabit)
   const isGuest = useAuthStore((s) => s.isGuest)
-  const desk = useWebDesk()
-  const [edit, setEdit] = useState(false)
-
   const agua = findHabit(habits, 'agua')
   const ml = aguaMlPorCopo(agua)
   const pct = habitPct(agua)
@@ -70,28 +65,11 @@ export function HydrationPanel()
   )
 
   const actions = (
-    <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <PrimaryButton
-          label="-1 copo"
-          variant="secondary"
-          onPress={() => void removeWaterCup(isGuest)}
-          disabled={atual <= 0}
-          style={desk ? { paddingHorizontal: 24, borderRadius: 999 } : { flex: 1, borderRadius: 999 }}
-        />
-        <PrimaryButton
-          label={`+ Copo (${ml} ml)`}
-          onPress={() => void addWaterCup(isGuest)}
-          style={desk ? { paddingHorizontal: 24, borderRadius: 999 } : { flex: 1, borderRadius: 999 }}
-        />
-      </View>
-      <PrimaryButton
-        label={edit ? 'Fechar meta' : 'Editar ml e litros'}
-        variant="link"
-        onPress={() => setEdit((v) => !v)}
-        style={{ alignSelf: 'flex-start' }}
-      />
-    </View>
+    <PrimaryButton
+      label={`+ Copo (${ml} ml)`}
+      onPress={() => void addWaterCup(isGuest)}
+      style={{ alignSelf: 'flex-start' }}
+    />
   )
 
   return (
@@ -140,7 +118,7 @@ export function HydrationPanel()
       >
         {cups}
         {actions}
-        {edit ? <WaterGoalEditor onClose={() => setEdit(false)} /> : null}
+        <SeletorAgua isGuest={isGuest} />
       </View>
     </View>
   )

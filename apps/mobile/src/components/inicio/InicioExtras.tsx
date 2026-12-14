@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Pressable, TextInput, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import
 {
@@ -32,11 +32,99 @@ import { AxelFaceSun } from '../play/AxelFaceSun'
 
 const linha = (cor: string) => ({ gap: 8, borderTopWidth: 1, borderTopColor: cor, paddingTop: 12 })
 
+const COPOS_ML = [200, 250, 300, 500] as const
+const METAS_COPOS = [4, 6, 8, 10, 12] as const
+const METAS_LITROS = [1.5, 2, 2.5, 3] as const
+
+function Opcao({
+  label,
+  ativo,
+  onPress,
+}: {
+  label: string
+  ativo: boolean
+  onPress: () => void
+})
+{
+  const { colors } = useTheme()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: ativo }}
+      onPress={onPress}
+      style={{
+        minHeight: 44,
+        justifyContent: 'center',
+        paddingHorizontal: 8,
+        borderBottomWidth: ativo ? 2 : 0,
+        borderBottomColor: colors.brandInk,
+      }}
+    >
+      <Text variant="caption" color={ativo ? colors.ink : colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
 function exibirDe(agua: HabitoDiario): 'copos' | 'litros'
 {
   return agua.config?.exibir_agua === 'litros' ? 'litros' : 'copos'
 }
 
+export function SeletorAgua({ isGuest }: { isGuest?: boolean })
+{
+  const agua = findHabit(useDataStore((s) => s.habits) ?? [], 'agua')
+  const patchAgua = useDataStore((s) => s.patchAguaHabit)
+  if (!agua) return null
+  const meta = Math.max(1, agua.metaDiaria)
+  const exibir = exibirDe(agua)
+  const mlCopo = aguaMlPorCopo(agua)
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        <Opcao label="Copos" ativo={exibir === 'copos'} onPress={() => void patchAgua({ exibir: 'copos' }, isGuest)} />
+        <Opcao label="Litros" ativo={exibir === 'litros'} onPress={() => void patchAgua({ exibir: 'litros' }, isGuest)} />
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        {COPOS_ML.map((ml) => (
+          <Opcao
+            key={ml}
+            label={`${ml} ml`}
+            ativo={mlCopo === ml}
+            onPress={() => void patchAgua({ mlPorCopo: ml, metaMl: meta * ml }, isGuest)}
+          />
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        {exibir === 'litros'
+          ? METAS_LITROS.map((l) => (
+            <Opcao
+              key={l}
+              label={`${String(l).replace('.', ',')} L`}
+              ativo={Math.abs(aguaMetaMl(agua) / 1000 - l) < 0.05}
+              onPress={() => void patchAgua({
+                exibir: 'litros',
+                metaMl: Math.round(l * 1000),
+                metaDiaria: aguaMetaCopos(l, mlCopo),
+              }, isGuest)}
+            />
+          ))
+          : METAS_COPOS.map((n) => (
+            <Opcao
+              key={n}
+              label={`${n} copos`}
+              ativo={meta === n}
+              onPress={() => void patchAgua({
+                exibir: 'copos',
+                metaDiaria: n,
+                metaMl: n * mlCopo,
+              }, isGuest)}
+            />
+          ))}
+      </View>
+    </View>
+  )
+}
 function rotuloAgua(agua: HabitoDiario): string
 {
   const ml = aguaMlPorCopo(agua)
@@ -76,53 +164,13 @@ export function AguaRapida()
   const isGuest = useAuthStore((s) => s.isGuest)
   const habits = useDataStore((s) => s.habits) ?? []
   const setWaterCups = useDataStore((s) => s.setWaterCups)
-  const patchAgua = useDataStore((s) => s.patchAguaHabit)
   const [metaAberta, setMetaAberta] = useState(false)
-  const [copoMl, setCopoMl] = useState('')
-  const [metaTexto, setMetaTexto] = useState('')
   const agua = findHabit(habits, 'agua')
   if (!modules.on('water') || !agua) return null
   const atual = agua.progressoAtual
   const meta = Math.max(1, agua.metaDiaria)
-  const exibir = exibirDe(agua)
-  const mlCopo = aguaMlPorCopo(agua)
 
-  const abrirMeta = () =>
-  {
-    setCopoMl(String(mlCopo))
-    setMetaTexto(exibir === 'litros' ? (aguaMetaMl(agua) / 1000).toFixed(1).replace('.', ',') : String(meta))
-    setMetaAberta((v) => !v)
-  }
-
-  const salvarMeta = () =>
-  {
-    const ml = Math.round(Number(copoMl.replace(',', '.')))
-    const mlOk = Number.isFinite(ml) && ml >= 50 && ml <= 1000 ? ml : mlCopo
-    if (exibir === 'litros')
-    {
-      const litros = Number(metaTexto.replace(',', '.'))
-      if (!Number.isFinite(litros) || litros <= 0) return
-      const metaMl = Math.round(litros * 1000)
-      void patchAgua({
-        mlPorCopo: mlOk,
-        metaMl,
-        metaDiaria: aguaMetaCopos(litros, mlOk),
-        exibir: 'litros',
-      }, isGuest)
-    }
-    else
-    {
-      const copos = Math.round(Number(metaTexto.replace(',', '.')))
-      if (!Number.isFinite(copos) || copos < 1) return
-      void patchAgua({
-        mlPorCopo: mlOk,
-        metaDiaria: copos,
-        metaMl: copos * mlOk,
-        exibir: 'copos',
-      }, isGuest)
-    }
-    setMetaAberta(false)
-  }
+  const abrirMeta = () => setMetaAberta((v) => !v)
 
   const marcar = (n: number) =>
   {
@@ -154,43 +202,7 @@ export function AguaRapida()
           </Text>
         </Pressable>
       </View>
-      {metaAberta ? (
-        <View style={{ gap: 8 }}>
-          <View style={{ flexDirection: 'row', gap: 16 }}>
-            {(['copos', 'litros'] as const).map((id) => (
-              <Pressable
-                key={id}
-                accessibilityRole="button"
-                accessibilityState={{ selected: exibir === id }}
-                onPress={() => void patchAgua({ exibir: id }, isGuest)}
-                style={{ minHeight: 44, justifyContent: 'center', borderBottomWidth: exibir === id ? 2 : 0, borderBottomColor: colors.brandInk }}
-              >
-                <Text variant="caption" color={exibir === id ? colors.ink : colors.inkMuted}>
-                  {id === 'copos' ? 'Copos' : 'Litros'}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-          <TextInput
-            value={copoMl}
-            onChangeText={setCopoMl}
-            onBlur={salvarMeta}
-            keyboardType="number-pad"
-            placeholder="ml do copo"
-            placeholderTextColor={colors.inkFaint}
-            style={{ minHeight: 44, color: colors.ink, fontSize: 16, fontVariant: ['tabular-nums'] }}
-          />
-          <TextInput
-            value={metaTexto}
-            onChangeText={setMetaTexto}
-            onBlur={salvarMeta}
-            keyboardType="decimal-pad"
-            placeholder={exibir === 'litros' ? 'Meta em litros, ex. 2,0' : 'Meta em copos'}
-            placeholderTextColor={colors.inkFaint}
-            style={{ minHeight: 44, color: colors.ink, fontSize: 16, fontVariant: ['tabular-nums'] }}
-          />
-        </View>
-      ) : (
+      {metaAberta ? <SeletorAgua isGuest={isGuest} /> : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
           {Array.from({ length: Math.min(meta, 8) }, (_, i) =>
           {
