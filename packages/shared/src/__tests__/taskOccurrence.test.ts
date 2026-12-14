@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { metaDaTarefa, tarefaNoDia } from '../taskOccurrence'
+import { comMarcas, metaDaTarefa, tarefaNoDia, textoSemMarcas } from '../taskOccurrence'
 
 const base = {
   dataVencimento: '2026-12-14',
@@ -31,5 +31,22 @@ describe('tarefaNoDia', () =>
     expect(meta.durationMin).toBe(45)
     expect(meta.link).toBe('https://exemplo.com/a')
     expect(meta.weekdays).toEqual(['MO', 'WE', 'FR'])
+  })
+})
+describe('textoSemMarcas e comMarcas', () =>
+{
+  const original = 'ligar antes\nRRULE:FREQ=WEEKLY;BYDAY=MO\nDUR:45\nLINK:https://orbis.app/t/1'
+
+  it('mostra só o texto da pessoa', () =>
+  {
+    expect(textoSemMarcas(original)).toBe('ligar antes')
+    expect(textoSemMarcas(null)).toBe('')
+  })
+
+  it('salvar o texto editado mantém recorrência, timer e link', () =>
+  {
+    const salvo = comMarcas('ligar depois', original)
+    expect(textoSemMarcas(salvo)).toBe('ligar depois')
+    expect(metaDaTarefa(salvo)).toEqual(metaDaTarefa(original))
   })
 })

@@ -1,7 +1,6 @@
-import { useMemo } from 'react'
 import { View } from 'react-native'
 import { Redirect, useRouter } from 'expo-router'
-import { localTodayIso, weeklyMoodReview, moodLabel } from '@simply-life/shared'
+import { cargaDaSemana, localTodayIso, weeklyMoodReview, moodLabel } from '@simply-life/shared'
 import { Screen, Text, Card, PrimaryButton } from '../src/ui'
 import { StackHeader } from '../src/components/layout/StackHeader'
 import { useTheme } from '../src/theme/ThemeProvider'
@@ -16,19 +15,9 @@ export default function RelatoriosScreen()
   const tasks = useDataStore((s) => s.tasks)
   const humor = useDataStore((s) => s.humor)
 
-  const open = tasks.filter((t) => t.status !== 'done').length
-  const overdue = tasks.filter(
-    (t) =>
-      t.status !== 'done' &&
-      t.dataVencimento &&
-      t.dataVencimento < localTodayIso(),
-  ).length
-  const moodAvg = useMemo(() =>
-  {
-    if (humor.length === 0) return null
-    return Math.round((humor.reduce((s, h) => s + h.humor, 0) / humor.length) * 10) / 10
-  }, [humor])
-  const burnout = (overdue >= 3 ? 1 : 0) + (moodAvg != null && moodAvg <= 2 ? 1 : 0) + (open > 12 ? 1 : 0)
+  // a mesma conta da Início em tela grande; tarefa de app parceiro entra igual
+  const carga = cargaDaSemana(tasks, humor.map((h) => h.humor), localTodayIso())
+  const burnout = carga.pontos
   const moodWeek = weeklyMoodReview(humor)
 
   const router = useRouter()
@@ -49,7 +38,7 @@ export default function RelatoriosScreen()
         <Card tone="elevated" style={{ gap: space.sm }}>
           <Text variant="section">Carga da semana</Text>
           <Text variant="title" color={burnout >= 2 ? colors.attention : colors.health}>
-            {burnout >= 2 ? 'Pesada' : burnout === 1 ? 'Pede atenção' : 'Tranquila'}
+            {carga.rotulo}
           </Text>
           <Text variant="caption" muted>
             {burnout >= 2

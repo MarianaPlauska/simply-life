@@ -11,6 +11,8 @@ import {
   stripTaskDisplayNotes,
   taskListId,
   taskProgressPct,
+  comMarcas,
+  textoSemMarcas,
   type DueBucket,
 } from '@simply-life/shared'
 import { Screen, Text, Card, PillTabs, PrimaryButton, Field } from '../../src/ui'
@@ -22,6 +24,7 @@ import { TaskDetailEditor } from '../../src/components/kanban/TaskDetailEditor'
 import { TaskTimerPanel } from '../../src/components/kanban/TaskTimerPanel'
 import { TaskClockCard, TaskWaitPanel } from '../../src/components/kanban/TaskWaitPanel'
 import { openFocusForTask } from '../../src/lib/openFocus'
+import { ContextoDoItem } from '../../src/components/tarefas/ContextoDoItem'
 
 type DetailTab = 'analise' | 'status' | 'detalhes' | 'anotacoes' | 'espera'
 
@@ -103,7 +106,7 @@ export default function TaskDetailScreen()
 
   useEffect(() =>
   {
-    if (task) setNotes(stripTaskDisplayNotes(task.anotacao || ''))
+    if (task) setNotes(textoSemMarcas(stripTaskDisplayNotes(task.anotacao || '')))
   }, [task])
 
   if (!task)
@@ -314,7 +317,10 @@ export default function TaskDetailScreen()
         {tab === 'espera' ? <TaskWaitPanel task={task} /> : null}
 
         {tab === 'detalhes' ? (
-          <TaskDetailEditor task={task} isGuest={isGuest} />
+          <View style={{ gap: space.md }}>
+            <ContextoDoItem anotacao={task.anotacao} />
+            <TaskDetailEditor task={task} isGuest={isGuest} />
+          </View>
         ) : null}
 
         {tab === 'anotacoes' ? (
@@ -327,7 +333,7 @@ export default function TaskDetailScreen()
               onBlur={() =>
                 patchTaskNotes(
                   task.id,
-                  applyTaskList(mergeEvoTags(notes, task.anotacao), taskListId(task)),
+                  applyTaskList(mergeEvoTags(comMarcas(notes, task.anotacao), task.anotacao), taskListId(task)),
                 )
               }
               multiline
@@ -338,7 +344,7 @@ export default function TaskDetailScreen()
               onPress={() =>
                 patchTaskNotes(
                   task.id,
-                  applyTaskList(mergeEvoTags(notes, task.anotacao), taskListId(task)),
+                  applyTaskList(mergeEvoTags(comMarcas(notes, task.anotacao), task.anotacao), taskListId(task)),
                 )
               }
             />

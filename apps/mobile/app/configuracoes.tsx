@@ -10,6 +10,9 @@ import {
   startGoogleOAuth,
   disconnectGoogle,
   syncGmailNow,
+  PARCEIROS,
+  localTodayIso,
+  resumoPorOrigem,
   type GmailImapStatus,
   type GoogleConnectionStatus,
 } from '@simply-life/shared'
@@ -20,6 +23,7 @@ import { SettingsToggleRow } from '../src/components/settings/SettingsToggleRow'
 import { useTheme } from '../src/theme/ThemeProvider'
 import { useAuthStore } from '../src/store/authStore'
 import { usePrefsStore } from '../src/store/prefsStore'
+import { useDataStore } from '../src/store/dataStore'
 import { useCalendarStore } from '../src/store/calendarStore'
 import { authedApi } from '../src/lib/integrationsApi'
 import { getApiBaseUrl } from '../src/lib/apiBase'
@@ -56,6 +60,7 @@ export default function ConfiguracoesScreen()
   const [busy, setBusy] = useState(false)
   const [hasWebhook, setHasWebhook] = useState(false)
   const [plainSecret, setPlainSecret] = useState<string | null>(null)
+  const tasks = useDataStore((s) => s.tasks) ?? []
 
   const loadIntegrations = useCallback(async () =>
   {
@@ -96,12 +101,12 @@ export default function ConfiguracoesScreen()
 
   return (
     <Screen scroll tabBarInset={false}>
-      <StackHeader title="Configurações" subtitle="Integrações, webhooks e sistema" />
+      <StackHeader title="Configurações" subtitle="Integrações, apps e sistema" />
       <View style={{ gap: space.lg }}>
         <PillTabs
           tabs={[
             { id: 'integracoes', label: 'Integrações' },
-            { id: 'webhooks', label: 'Webhooks' },
+            { id: 'webhooks', label: 'Apps' },
             { id: 'sistema', label: 'Sistema' },
             { id: 'gamificacao', label: 'AXEL' },
           ]}
@@ -296,19 +301,28 @@ export default function ConfiguracoesScreen()
         ) : null}
 
         {tab === 'webhooks' ? (
+          <View style={{ gap: space.md }}>
           <Card tone="elevated" style={{ gap: space.md, borderRadius: 20 }}>
-            <Text variant="section">Webhooks AXEL</Text>
-            <Text variant="caption" muted>
-              Endpoint: {endpoint}
+            <Text variant="section">Vínculo</Text>
+            <Text variant="body" color={hasWebhook ? colors.done : colors.inkMuted}>
+              {hasWebhook ? 'Ativo' : 'Sem segredo'}
             </Text>
-            <Text variant="caption" muted>
-              {hasWebhook ? 'Secret configurado.' : 'Nenhum secret ainda.'}
+            <Text variant="caption" muted selectable>
+              POST {endpoint}
             </Text>
+            <Text variant="caption" muted selectable>
+              Campos: user_id, source, title, content, external_ref, due_at, priority, url, duration_min
+            </Text>
+            {userId ? (
+              <Text variant="caption" muted selectable style={{ fontVariant: ['tabular-nums'] }}>
+                user_id: {userId}
+              </Text>
+            ) : null}
             {plainSecret ? (
-              <Text variant="caption">{plainSecret}</Text>
+              <Text variant="caption" selectable>{plainSecret}</Text>
             ) : null}
             <PrimaryButton
-              label="Gerar / rotacionar secret"
+              label={hasWebhook ? 'Gerar novo segredo' : 'Gerar segredo'}
               disabled={isGuest}
               onPress={() =>
               {
@@ -322,11 +336,41 @@ export default function ConfiguracoesScreen()
                   }
                   setHasWebhook(true)
                   setPlainSecret(data)
-                  setMsg('Secret gerado. Copie agora. Não será exibido de novo.')
+                  setMsg('Copie agora. O segredo não aparece de novo, e o anterior deixa de valer.')
                 })()
               }}
             />
           </Card>
+          <Card tone="elevated" style={{ gap: space.sm, borderRadius: 20 }}>
+            <Text variant="section">Origens</Text>
+            {(() =>
+            {
+              const resumo = resumoPorOrigem(tasks, localTodayIso())
+              const linhas = [
+                ...resumo,
+                ...PARCEIROS
+                  .filter((p) => !resumo.some((r) => r.source === p.source))
+                  .map((p) => ({ source: p.source, nome: p.nome, abertas: 0, atrasadas: 0, minutosHoje: 0 })),
+              ]
+              return linhas.map((o) => (
+                <View key={o.source} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 12 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text variant="body">{o.nome}</Text>
+                    <Text variant="caption" muted>source: {o.source}</Text>
+                  </View>
+                  {o.atrasadas > 0 ? (
+                    <Text variant="caption" color={colors.axel} style={{ fontVariant: ['tabular-nums'] }}>
+                      {o.atrasadas} atrasada{o.atrasadas === 1 ? '' : 's'}
+                    </Text>
+                  ) : null}
+                  <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+                    {o.abertas} aberta{o.abertas === 1 ? '' : 's'}
+                  </Text>
+                </View>
+              ))
+            })()}
+          </Card>
+          </View>
         ) : null}
 
         {tab === 'sistema' ? (

@@ -1,6 +1,7 @@
 /**
  * Contrato executável do DESIGN.md.
  * Falha se entrar SDK de modelo, ou se as telas novas usarem cor solta ou emoji.
+ * A leitura de texto (app e entrada de parceiros) não pode ir à rede nem citar modelo.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -32,6 +33,33 @@ function walk(dir, out = [])
 }
 
 const errors = []
+
+// leitura determinística: nada de rede nem de modelo nestes arquivos
+const localOnly = [
+  'packages/shared/src/entryParse.ts',
+  'packages/shared/src/taskOccurrence.ts',
+  'packages/shared/src/screenLayout.ts',
+  'packages/shared/src/integrations/parceiros.ts',
+  'api/_lib/entradaExterna.js',
+  'api/_lib/handlers/webhooks/ingest.js',
+]
+const remote = /\bfetch\s*\(|groq|gemini|openai|anthropic|orchestrateIngestPayload/i
+
+for (const rel of localOnly)
+{
+  const full = path.join(root, rel)
+  if (!fs.existsSync(full))
+  {
+    errors.push(`${rel}: arquivo esperado não existe`)
+    continue
+  }
+  fs.readFileSync(full, 'utf8').split(/\r?\n/).forEach((line, i) =>
+  {
+    const trimmed = line.trim()
+    if (trimmed.startsWith('//') || trimmed.startsWith('*')) return
+    if (remote.test(line)) errors.push(`${rel}:${i + 1} rede ou modelo na leitura local`)
+  })
+}
 
 for (const folder of ['apps', 'packages', 'api', 'scripts'])
 {

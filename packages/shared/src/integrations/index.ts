@@ -1,3 +1,4 @@
+export * from './parceiros'
 export type AuthedJsonFetch = (
   path: string,
   init?: { method?: string; body?: unknown },

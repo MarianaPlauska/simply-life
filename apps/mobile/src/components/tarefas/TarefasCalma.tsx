@@ -18,6 +18,8 @@ import { useDataStore } from '../../store/dataStore'
 import { useDuePaidStore } from '../../store/duePaidStore'
 import { KanbanDateStrip, buildDayRange } from '../kanban/KanbanDateStrip'
 import { NotaDoDia, TimerToque } from './DiaExtras'
+import { TarefaPainel } from './TarefaPainel'
+import { useWorkspace } from '../../layout/useWorkspace'
 
 type Modo = 'abertas' | 'concluidas'
 
@@ -67,6 +69,8 @@ export function TarefasCalma({
   const today = localTodayIso()
   const days = useMemo(() => buildDayRange(15, 15), [])
   const [dayIso, setDayIso] = useState(today)
+  const lado = useWorkspace().layout.listaComDetalhe
+  const [selId, setSelId] = useState<string | null>(null)
 
   useEffect(() =>
   {
@@ -80,13 +84,15 @@ export function TarefasCalma({
   const abertas = doDia.filter((t) => t.status !== 'done')
   const concluidas = doDia.filter((t) => t.status === 'done')
   const lista = mode === 'concluidas' ? concluidas : abertas
+  // tela larga: o detalhe fica ao lado; sem escolha, mostra a primeira do dia
+  const escolhida = lado ? (lista.find((t) => t.id === selId) ?? lista[0] ?? null) : null
   const contas = useMemo(
     () => (mode === 'abertas' ? billsDueOnIso(dayIso, fixas, bills, cards, isPaid, today) : []),
     [mode, dayIso, fixas, bills, cards, isPaid, today, paidKeys],
   )
 
-  return (
-    <View style={{ gap: space.md }}>
+  const coluna = (
+    <View style={{ gap: space.md, flex: lado ? 3 : undefined, minWidth: 0 }}>
       <View
         style={{
           flexDirection: 'row',
@@ -190,7 +196,18 @@ export function TarefasCalma({
             const feita = task.status === 'done'
             const meta = metaDaTarefa(task.anotacao)
             return (
-              <View key={task.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48 }}>
+              <View
+                key={task.id}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 4,
+                  minHeight: 48,
+                  borderRadius: 12,
+                  paddingRight: 8,
+                  backgroundColor: escolhida?.id === task.id ? colors.fill : 'transparent',
+                }}
+              >
                 <Pressable
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: feita }}
@@ -211,7 +228,8 @@ export function TarefasCalma({
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => router.push(`/task/${task.id}`)}
+                  accessibilityState={lado ? { selected: escolhida?.id === task.id } : undefined}
+                  onPress={() => (lado ? setSelId(task.id) : router.push(`/task/${task.id}`))}
                   style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}
                 >
                   <Text
@@ -253,6 +271,17 @@ export function TarefasCalma({
       </View>
 
       <NotaDoDia dayIso={dayIso} />
+    </View>
+  )
+
+  if (!lado) return coluna
+
+  return (
+    <View style={{ flexDirection: 'row', gap: space.xl, alignItems: 'flex-start' }}>
+      {coluna}
+      <View style={{ flex: 2, minWidth: 0, borderLeftWidth: 1, borderLeftColor: colors.hairline, paddingLeft: space.xl }}>
+        {escolhida ? <TarefaPainel task={escolhida} /> : null}
+      </View>
     </View>
   )
 }

@@ -175,7 +175,15 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
   let date: string | null = null
   let dateLabel: string | null = null
   let saidDate = false
-  for (const rel of RELATIVE)
+  const explicita = lerDataExplicita(rest, today)
+  if (explicita)
+  {
+    date = explicita.date
+    dateLabel = explicita.label
+    saidDate = true
+    rest = explicita.rest
+  }
+  for (const rel of saidDate ? [] : RELATIVE)
   {
     const found = take(rest, rel.re)
     if (!found.hit) continue
@@ -243,6 +251,47 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
     linkKind,
     chips,
   }
+}
+
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+function isoValido(y: number, m: number, d: number): string | null
+{
+  const dt = new Date(y, m - 1, d)
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null
+  return `${y}-${pad(m)}-${pad(d)}`
+}
+
+/**
+ * `2026-12-18`, `18/12/2026` ou `18/12`. Sem ano, vale o ano corrente;
+ * se isso cair mais de 60 dias atrás, vale o ano seguinte.
+ */
+function lerDataExplicita(source: string, today: string): { date: string; label: string; rest: string } | null
+{
+  const iso = take(source, /\b(\d{4})-(\d{2})-(\d{2})\b/)
+  const br = iso.hit ? null : take(source, /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\b/)
+  let date: string | null = null
+  let rest = source
+  if (iso.hit)
+  {
+    date = isoValido(Number(iso.hit[1]), Number(iso.hit[2]), Number(iso.hit[3]))
+    rest = iso.rest
+  }
+  else if (br?.hit)
+  {
+    const d = Number(br.hit[1])
+    const m = Number(br.hit[2])
+    const anoAtual = Number(today.slice(0, 4))
+    if (br.hit[3]) date = isoValido(Number(br.hit[3]), m, d)
+    else
+    {
+      date = isoValido(anoAtual, m, d)
+      if (date && date < shiftIso(today, -60)) date = isoValido(anoAtual + 1, m, d)
+    }
+    rest = br.rest
+  }
+  if (!date) return null
+  return { date, label: `${Number(date.slice(8, 10))} ${MESES[Number(date.slice(5, 7)) - 1]}`, rest }
 }
 
 function rotuloHost(url: string): string

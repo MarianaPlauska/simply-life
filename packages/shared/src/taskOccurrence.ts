@@ -53,3 +53,22 @@ export function tarefaNoDia(
   if (due) return due === dayIso
   return dayIso === today && task.status !== 'done'
 }
+
+const MARCA = /^(?:RRULE:|DUR:|LINK:|IMG:)/
+
+/** O que a pessoa escreveu, sem as linhas de máquina (recorrência, duração, link). */
+export function textoSemMarcas(notas: string | null | undefined): string
+{
+  return (notas ?? '')
+    .split(/\r?\n/)
+    .filter((linha) => !MARCA.test(linha.trim()))
+    .join('\n')
+    .trim()
+}
+
+/** Junta o texto editado com as marcas da anotação original, para salvar sem perder o timer nem o link. */
+export function comMarcas(texto: string, original: string | null | undefined): string
+{
+  const marcas = (original ?? '').split(/\r?\n/).map((l) => l.trim()).filter((l) => MARCA.test(l))
+  return [texto.trim(), ...marcas].filter(Boolean).join('\n')
+}

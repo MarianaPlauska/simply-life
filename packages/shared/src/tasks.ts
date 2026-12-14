@@ -19,6 +19,8 @@ export interface MobileTask
   concluidoEm?: string | null
   /** quando foi criada (ISO). Banco: created_at */
   criadoEm?: string | null
+  /** app de origem. Banco: origem ("mobile", "orbis", "gmail"...) */
+  origem?: string | null
 }
 
 export type DueBucket = 'vencido' | 'hoje' | 'esta_semana' | 'proxima_semana' | 'sem_prazo' | 'concluido'

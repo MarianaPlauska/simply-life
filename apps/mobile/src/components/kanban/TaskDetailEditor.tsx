@@ -7,6 +7,8 @@ import {
   minutesToLabel,
   mergeEvoTags,
   stripTaskDisplayNotes,
+  comMarcas,
+  textoSemMarcas,
   taskListId,
   taskDependsOnId,
   type MobileTask,
@@ -52,7 +54,7 @@ export function TaskDetailEditor({ task, isGuest }: Props)
   const addList = useKanbanListsStore((s) => s.addList)
 
   const [titulo, setTitulo] = useState(task.titulo)
-  const [body, setBody] = useState(stripTaskDisplayNotes(task.anotacao))
+  const [body, setBody] = useState(textoSemMarcas(stripTaskDisplayNotes(task.anotacao)))
   const [due, setDue] = useState(task.dataVencimento ?? '')
   const [hora, setHora] = useState(
     task.horaMinutos != null ? minutesToLabel(task.horaMinutos) : '',
@@ -70,7 +72,7 @@ export function TaskDetailEditor({ task, isGuest }: Props)
   useEffect(() =>
   {
     setTitulo(task.titulo)
-    setBody(stripTaskDisplayNotes(task.anotacao))
+    setBody(textoSemMarcas(stripTaskDisplayNotes(task.anotacao)))
     setDue(task.dataVencimento ?? '')
     setHora(task.horaMinutos != null ? minutesToLabel(task.horaMinutos) : '')
     setEstimativa(String(task.estimativaMinutos || 30))
@@ -83,7 +85,7 @@ export function TaskDetailEditor({ task, isGuest }: Props)
   {
     void patchTask(
       task.id,
-      { anotacao: applyTaskMeta(mergeEvoTags(nextBody, task.anotacao), nextList, nextDep) },
+      { anotacao: applyTaskMeta(mergeEvoTags(comMarcas(nextBody, task.anotacao), task.anotacao), nextList, nextDep) },
       isGuest,
     )
   }

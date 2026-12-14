@@ -88,12 +88,12 @@ Dois nomes, o mesmo tipo de prova:
 
 | Rota | Arquivo | Uso |
 | --- | --- | --- |
-| `POST /api/webhooks/ingest` | `api/_lib/handlers/webhooks/ingest.js` | Entrada com tentativa de achar prazo no texto |
+| `POST /api/webhooks/ingest` | `api/_lib/handlers/webhooks/ingest.js` | Contrato de apps parceiros: `source`, `external_ref`, `due_at`, `url`, `duration_min`. Lê a data no texto, sem modelo. |
 | `POST /api/webhooks/m2m` | `api/_lib/handlers/webhooks/m2m-ingest.js` | Entrada sem prazo. Nome antigo: `/api/webhook-ingest` |
 
 Quem chama precisa do UUID da conta e do segredo. O banco guarda só o hash (`user_webhook_secrets`). A pessoa gera o segredo em Configurações, ação que chama `rotate_webhook_secret`. O texto puro não volta do banco.
 
-O outro projeto manda o trabalho. O Simply Life cria a tarefa na lista. Hoje isso não marca o dia na agenda, salvo quando o texto traz uma data que o handler reconhece. Não existe endpoint para inserir bloco de agenda (horário, duração, repetição) a partir de outro app. Conflito de horário é calculado no app, não no insert.
+O outro projeto manda o trabalho. O Simply Life cria a tarefa na lista, com `origem` igual ao `source`. A tarefa ganha dia quando vem `due_at` ou quando o texto traz uma data que `api/_lib/entradaExterna.js` reconhece. Essas tarefas entram na mesma conta de carga (`cargaDaSemana`, `resumoPorOrigem` em `packages/shared/src/integrations/parceiros.ts`). O contrato completo está em `O SUNFY-ORBIS.md`, seção 5. Não existe endpoint para inserir bloco de agenda (horário, duração, repetição) a partir de outro app. Conflito de horário é calculado no app, não no insert.
 
 Credencial não vai para o git.
 
@@ -116,6 +116,11 @@ Credencial não vai para o git.
 | --- | --- |
 | Cores | `packages/ui-tokens/src/colors.ts` |
 | Frase livre | `packages/shared/src/entryParse.ts` |
+| Frase de app parceiro | `api/_lib/entradaExterna.js` (espelho testado do parser) |
+| Classe de tela e colunas | `packages/shared/src/screenLayout.ts`, `apps/mobile/src/layout/useWorkspace.ts` |
+| Coluna lateral da Início | `apps/mobile/src/components/inicio/LadoDoDia.tsx` |
+| Detalhe ao lado da lista | `apps/mobile/src/components/tarefas/TarefaPainel.tsx` |
+| Link e imagem da tarefa | `apps/mobile/src/components/tarefas/ContextoDoItem.tsx` |
 | Início | `apps/mobile/src/components/inicio/InicioScreen.tsx` |
 | Lista do dia | `apps/mobile/src/components/tarefas/TarefasCalma.tsx` |
 | Folha do `+` | `apps/mobile/src/components/captura/NovaEntradaSheet.tsx` |

@@ -50,6 +50,30 @@ No claro, o coral de botão é `#C44528` com texto branco.
 - Captura: Tarefa, Gasto, Nota. Um campo. Chips do que o parser leu (data, hora, repetição, valor, link ou imagem). Data, horário, duração, repetir e contexto só abrem quando tocados.
 - Tarefas: recorrência semanal aparece em cada dia marcado, a partir da primeira data. Timer só no item que tem duração. Uma nota por dia, na própria lista.
 
+## Tela grande (Galaxy Tab S10)
+
+A classe de tela sai de `layoutDaTela` em `packages/shared/src/screenLayout.ts`, a partir da largura e da altura em dp. Os testes ficam em `screenLayout.test.ts`.
+
+| Classe | Quando | Tab S10 |
+| --- | --- | --- |
+| `compact` | largura < 600 | celular |
+| `tablet` | 600 ou mais, em retrato ou abaixo de 960 | retrato, de 800 a 920 dp |
+| `tablet-landscape` | 960 ou mais, mais largo que alto | paisagem, de 1280 a 1480 dp |
+
+A largura útil desconta a barra lateral: 76 fechada e 256 aberta.
+
+- Navegação: a partir de 768 de largura entra a barra lateral, no lugar da barra inferior. Ela respeita as áreas seguras (câmera, relógio, botões do sistema). No tablet nativo o `+` fica só no cabeçalho de cada aba, nunca na barra.
+- Início: com 720 ou mais de largura útil, ganha duas colunas. A principal (3/5) leva Atrasado, Hoje e Check-in. A lateral (2/5) leva Semana (Tranquila, Pede atenção ou Pesada), Nota de hoje e De fora (só se algum app parceiro tiver tarefa aberta). O teto é de 1040. Abaixo de 720, a tela fica igual à do celular.
+- Tarefas: com 880 ou mais de largura útil, a lista e o detalhe ficam lado a lado (3/5 e 2/5). O detalhe mostra contexto (link ou imagem), passos e nota. Sem escolha, mostra a primeira tarefa do dia. A tarefa escolhida ganha fundo `fill`, nunca coral. A caixa circular, a contagem e o timer são os mesmos do celular.
+- Nova entrada: em tablet, a folha abre centralizada, com no máximo 560 de largura e cantos de 28 nos quatro lados, sem alça. O campo, os chips, a revelação progressiva e o botão `Salvar` não mudam.
+- O timer roda só na linha da lista. O painel mostra a duração, para não contar duas vezes.
+
+## Zero IA, zero emoji
+
+- A leitura de texto é determinística: `entryParse.ts` no app e `api/_lib/entradaExterna.js` na entrada dos parceiros. A mesma frase, no mesmo dia, dá o mesmo resultado. Os dois arquivos são comparados frase a frase no teste `entradaExterna.test.ts`.
+- Datas lidas: hoje, amanhã, depois de amanhã, ontem, dias da semana, `2026-12-18`, `18/12` e `18/12/2026`. Dia e mês sem ano que caiam mais de 60 dias atrás vão para o ano seguinte.
+- Nenhum emoji em texto ou componente.
+
 ## Proibido
 
 - Gradiente em botão ou título.
@@ -61,7 +85,7 @@ No claro, o coral de botão é `#C44528` com texto branco.
 - Cor hexadecimal, `rgb` ou `rgba` nas pastas `inicio`, `tarefas` e `captura`.
 - Import de `openai`, `ai`, `langchain`, `@anthropic-ai/*`, `@google/generative-ai`, `@langchain/*`.
 
-`npm run lint:design` aplica as duas últimas regras.
+`npm run lint:design` aplica as duas últimas regras, barra emoji nas pastas novas e recusa `fetch` ou nome de modelo (Groq, Gemini, OpenAI, Anthropic) no parser e na entrada dos parceiros.
 
 ## Captura
 
@@ -78,3 +102,4 @@ Um endereço `https://` vira chip de link. Se o caminho termina em png, jpg, web
 - Contexto no mesmo item: texto, link ou imagem no campo único, mais uma nota curta em Contexto. A lista mostra o host em texto secundário, sem cartão.
 - A nota do dia fica na lista do dia escolhido, uma linha, no aparelho.
 - Rotina semanal segue a régua de dias. O timer é o horário tabulado do bloco, em coral só enquanto corre.
+- No detalhe da tarefa, o link aparece como o host, em petróleo de link (`brandInk`), e abre ao tocar. A imagem aparece como miniatura de 180 de altura. As linhas de máquina (`RRULE:`, `DUR:`, `LINK:`, `IMG:`) não aparecem na nota e voltam intactas quando ela é salva (`textoSemMarcas` e `comMarcas`).

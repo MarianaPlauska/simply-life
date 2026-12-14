@@ -20,6 +20,17 @@ function parseHoraMinutos(dataVencimento: string | null): number | null
   return mins === 0 ? null : mins
 }
 
+/** 1 a 3. Linhas antigas do servidor gravaram texto (alta, media, baixa). */
+function prioridadeDaLinha(raw: unknown): 1 | 2 | 3
+{
+  const n = Number(raw)
+  if (n === 1 || n === 2 || n === 3) return n
+  const s = String(raw ?? '').toLowerCase()
+  if (s === 'alta' || s === 'critica' || s === 'crítica' || s === 'urgente') return 1
+  if (s === 'baixa') return 3
+  return 2
+}
+
 function mapTask(row: Record<string, unknown>): MobileTask
 {
   const due = row.data_vencimento ? String(row.data_vencimento) : null
@@ -55,7 +66,8 @@ function mapTask(row: Record<string, unknown>): MobileTask
     progresso,
     checklist: checks,
     anotacao,
-    prioridade: (Number(row.prioridade) || 2) as 1 | 2 | 3,
+    prioridade: prioridadeDaLinha(row.prioridade),
+    origem: row.origem ? String(row.origem) : null,
   }
 }
 

@@ -26,6 +26,7 @@ import { useDataStore } from '../../store/dataStore'
 import { useNotesStore } from '../../store/notesStore'
 import { hapticLight } from '../../lib/haptics'
 import { friendlyError } from '../../lib/friendlyError'
+import { useWorkspace } from '../../layout/useWorkspace'
 
 const TIPOS: { id: EntradaTipo; label: string }[] = [
   { id: 'tarefa', label: 'Tarefa' },
@@ -125,6 +126,9 @@ export function NovaEntradaSheet()
 {
   const { colors, space } = useTheme()
   const insets = useSafeAreaInsets()
+  // tablet: folha centralizada, com largura de leitura
+  const { layout } = useWorkspace()
+  const central = layout.folhaCentral
   const open = useCaptureStore((s) => s.open)
   const kind = useCaptureStore((s) => s.kind)
   const studio = useCaptureStore((s) => s.studio)
@@ -288,38 +292,49 @@ export function NovaEntradaSheet()
   }
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={fechar}>
+    <Modal visible transparent animationType={central ? 'fade' : 'slide'} onRequestClose={fechar}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1, justifyContent: 'flex-end' }}
+        style={{
+          flex: 1,
+          justifyContent: central ? 'center' : 'flex-end',
+          padding: central ? space.lg : 0,
+        }}
       >
         <Pressable
           accessibilityLabel="Fechar"
           onPress={fechar}
-          style={{ flex: 1, backgroundColor: colors.overlay }}
+          style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.overlay }}
         />
         <View
           style={{
             backgroundColor: colors.elevated,
             borderTopLeftRadius: 28,
             borderTopRightRadius: 28,
-            paddingHorizontal: space.md,
-            paddingTop: 10,
-            paddingBottom: Math.max(insets.bottom, 12),
+            borderBottomLeftRadius: central ? 28 : 0,
+            borderBottomRightRadius: central ? 28 : 0,
+            paddingHorizontal: central ? space.lg : space.md,
+            paddingTop: central ? space.lg : 10,
+            paddingBottom: central ? space.lg : Math.max(insets.bottom, 12),
             gap: 12,
-            maxHeight: '88%',
+            width: '100%',
+            maxWidth: central ? layout.folhaLargura : undefined,
+            alignSelf: 'center',
+            maxHeight: central ? '80%' : '88%',
           }}
         >
-          <View
-            accessibilityLabel="Arrastar para fechar"
-            style={{
-              alignSelf: 'center',
-              width: 36,
-              height: 4,
-              borderRadius: 999,
-              backgroundColor: colors.hairlineStrong,
-            }}
-          />
+          {central ? null : (
+            <View
+              accessibilityLabel="Arrastar para fechar"
+              style={{
+                alignSelf: 'center',
+                width: 36,
+                height: 4,
+                borderRadius: 999,
+                backgroundColor: colors.hairlineStrong,
+              }}
+            />
+          )}
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text variant="section" style={{ flex: 1, fontSize: 22 }}>
               Nova entrada
@@ -423,7 +438,7 @@ export function NovaEntradaSheet()
                       borderColor: colors.hairlineStrong,
                     }}
                   >
-                    <Text variant="caption">{chip.label}  ×</Text>
+                    <Text variant="caption" style={{ fontVariant: ['tabular-nums'] }}>{chip.label}  ×</Text>
                   </Pressable>
                 ))}
               </View>

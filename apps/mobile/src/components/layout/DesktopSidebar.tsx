@@ -6,9 +6,10 @@ import { Icon } from '../../ui/Icon'
 import { ShieldCheckIcon as ShieldCheck } from 'phosphor-react-native/src/icons/ShieldCheck'
 import { Text } from '../../ui'
 import { BrandMark, SunFyWordmark } from '../BrandMark'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useWorkspace } from '../../layout/useWorkspace'
-import { useCaptureStore, captureForTab, captureFabLabel } from '../../store/captureStore'
+import { useCaptureStore, captureForTab } from '../../store/captureStore'
 import { useAuthStore } from '../../store/authStore'
 import { usePrefsStore } from '../../store/prefsStore'
 import { resolveAxelName } from '../../lib/axelName'
@@ -17,7 +18,7 @@ const NAV = [
   { href: '/(tabs)', match: '/(tabs)', exact: true, label: 'Início', icon: 'home-outline' as const },
   { href: '/(tabs)/kanban', match: 'kanban', label: 'Tarefas', icon: 'list-outline' as const },
   { href: '/(tabs)/saude', match: 'saude', label: 'Saúde', icon: 'heart-outline' as const },
-  { href: '/(tabs)/financeiro', match: 'financeiro', label: 'Finanças', icon: 'wallet-outline' as const },
+  { href: '/(tabs)/financeiro', match: 'financeiro', label: 'Carteira', icon: 'wallet-outline' as const },
 ]
 
 export const DESKTOP_SIDEBAR_WIDTH = 256
@@ -31,6 +32,7 @@ const NOTCH = 14
 export function DesktopSidebar()
 {
   const { space, colors } = useTheme()
+  const insets = useSafeAreaInsets()
   const { isTablet, isDesktop } = useWorkspace()
   const router = useRouter()
   const modules = useModules()
@@ -57,7 +59,7 @@ export function DesktopSidebar()
   const [tabletExpanded, setTabletExpanded] = useState(false)
   const collapsed = isTablet && !isDesktop ? !tabletExpanded : prefsCollapsed
 
-  const width = collapsed ? DESKTOP_SIDEBAR_COLLAPSED : DESKTOP_SIDEBAR_WIDTH
+  const width = (collapsed ? DESKTOP_SIDEBAR_COLLAPSED : DESKTOP_SIDEBAR_WIDTH) + insets.left
   // Escuro: barra petróleo. Claro: barra branca com contorno. O item ativo "encaixa" na página (mesma cor do fundo)
   const ORANGE = colors.axel
   const CREAM = colors.heroInk
@@ -96,9 +98,10 @@ export function DesktopSidebar()
         width,
         alignSelf: 'stretch',
         backgroundColor: sidebarBg,
-        paddingTop: space.lg,
-        paddingBottom: space.lg,
-        paddingLeft: collapsed ? 0 : 12,
+        // tablet: a barra não entra sob a câmera, o relógio nem os botões do sistema
+        paddingTop: space.lg + insets.top,
+        paddingBottom: space.lg + insets.bottom,
+        paddingLeft: (collapsed ? 0 : 12) + insets.left,
         justifyContent: 'space-between',
         // Transição suave (web)
         ...(Platform.OS === 'web'
@@ -279,15 +282,17 @@ export function DesktopSidebar()
           })}
         </View>
 
+        {/* no tablet nativo o + fica no cabeçalho de cada aba */}
+        {Platform.OS === 'web' ? (
         <Pressable
           onPress={() =>
           {
-            const spec = captureForTab(pathname)
-            openCapture(spec.kind, null, { studio: spec.studio })
+            // a mesma folha do + do cabeçalho
+            openCapture(captureForTab(pathname).kind === 'expense' ? 'expense' : 'task', null, { studio: false })
           }}
           accessibilityRole="button"
-          accessibilityLabel={captureFabLabel(captureForTab(pathname).kind)}
-          {...(Platform.OS === 'web' ? { title: 'Capturar' } : null)}
+          accessibilityLabel="Nova entrada"
+          {...(Platform.OS === 'web' ? { title: 'Nova entrada' } : null)}
           style={({ pressed }) => ({
             marginTop: space.sm,
             marginRight: collapsed ? 0 : 12,
@@ -307,10 +312,11 @@ export function DesktopSidebar()
             <Icon name="add" size={20} color={ctaFg} />
           ) : (
             <Text variant="label" style={{ color: ctaFg, fontSize: 12, fontWeight: '700' }}>
-              + Capturar
+              Nova entrada
             </Text>
           )}
         </Pressable>
+        ) : null}
       </View>
 
       <Pressable

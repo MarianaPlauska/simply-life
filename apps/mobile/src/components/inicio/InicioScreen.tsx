@@ -15,6 +15,8 @@ import { Modal } from '../../ui/Modal'
 import { TabShell } from '../dashboard/TabShell'
 import { MoreMenuExit } from '../dashboard/MoreMenuExit'
 import { HeaderPlus } from '../captura/HeaderPlus'
+import { LadoDoDia } from './LadoDoDia'
+import { useWorkspace } from '../../layout/useWorkspace'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAuthStore } from '../../store/authStore'
 import { useDataStore } from '../../store/dataStore'
@@ -114,6 +116,7 @@ export function InicioScreen()
   const addHumor = useDataStore((s) => s.addHumor)
   const prefs = usePrefsStore((s) => s.prefs)
   const hydratePrefs = usePrefsStore((s) => s.hydrate)
+  const duas = useWorkspace().layout.colunasInicio === 2
   const [menuOpen, setMenuOpen] = useState(false)
   const [checkError, setCheckError] = useState<string | null>(null)
 
@@ -167,7 +170,7 @@ export function InicioScreen()
       onRefresh={() => void refreshAll({ isGuest })}
     >
       <TabShell>
-        <View style={{ gap: space.lg, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
+        <View style={{ gap: space.lg, maxWidth: duas ? 1040 : 560, width: '100%', alignSelf: 'center' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
             <Text variant="body" color={colors.inkMuted} style={{ flex: 1, fontVariant: ['tabular-nums'] }}>
               {dataTopo}
@@ -196,6 +199,8 @@ export function InicioScreen()
             {nome ? `${saudacao(agora.getHours())}, ${nome}` : saudacao(agora.getHours())}
           </Text>
 
+          <View style={duas ? { flexDirection: 'row', gap: space.xl, alignItems: 'flex-start' } : { gap: space.lg }}>
+          <View style={{ flex: duas ? 3 : undefined, minWidth: 0, gap: space.lg }}>
           {atrasadas.length > 0 ? (
             <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
               <Text variant="caption" color={colors.axel}>
@@ -327,6 +332,9 @@ export function InicioScreen()
               ) : null}
             </View>
           ) : null}
+          </View>
+          {duas ? <LadoDoDia tasks={tasks} humores={humor.map((h) => h.humor)} hoje={hoje} /> : null}
+          </View>
         </View>
       </TabShell>
 

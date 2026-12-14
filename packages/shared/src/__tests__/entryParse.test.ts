@@ -99,3 +99,42 @@ describe('parseEntrada', () =>
     expect(a).toEqual(b)
   })
 })
+
+describe('parseEntrada: data escrita', () =>
+{
+  it('lê data ISO', () =>
+  {
+    const lido = parseEntrada('entregar relatório 2026-12-18', REF)
+    expect(lido.date).toBe('2026-12-18')
+    expect(lido.titulo).toBe('entregar relatório')
+    expect(lido.chips.find((c) => c.id === 'date')?.label).toBe('18 dez')
+  })
+
+  it('lê dia/mês com hora', () =>
+  {
+    const lido = parseEntrada('dentista 18/12 15h', REF)
+    expect(lido.date).toBe('2026-12-18')
+    expect(lido.time).toBe('15:00')
+    expect(lido.titulo).toBe('dentista')
+  })
+
+  it('dia/mês que já passou há muito vai para o ano seguinte', () =>
+  {
+    expect(parseEntrada('fechar mês 05/01', REF).date).toBe('2027-01-05')
+    expect(parseEntrada('venceu 10/12', REF).date).toBe('2026-12-10')
+  })
+
+  it('data inválida não vira data', () =>
+  {
+    const lido = parseEntrada('codigo 31/02', REF)
+    expect(lido.chips.some((c) => c.id === 'date')).toBe(false)
+  })
+
+  it('link de imagem e duração seguem no mesmo item', () =>
+  {
+    const lido = parseEntrada('quadro https://cdn.x.com/q.webp 45 min', REF)
+    expect(lido.linkKind).toBe('image')
+    expect(lido.durationMin).toBe(45)
+    expect(lido.titulo).toBe('quadro')
+  })
+})

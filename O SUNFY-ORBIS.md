@@ -117,9 +117,11 @@ Prova de cada pedido (`api/_lib/resolveWebhookAuth.js`):
 2. Header `Authorization: Bearer` com o segredo em texto puro.
 3. Header `X-Webhook-Signature`: HMAC-SHA256 do corpo cru, em hex. Pode vir com o prefixo `sha256=`.
 
-Limite da rota m2m: cerca de 60 pedidos por minuto.
+Limite das duas rotas: cerca de 60 pedidos por minuto. A rota `ingest` aceita até 50 itens por pedido.
 
-### Porta recomendada para o Orbis
+### Porta recomendada para o Orbis e outros apps
+
+O contrato é o mesmo para qualquer app parceiro. O que muda é o `source`: `orbis` ou o identificador do outro app (letras minúsculas, números, `-` ou `_`, de 2 a 32 caracteres). O tipo está em `packages/shared/src/integrations/parceiros.ts` (`EntradaExterna`). A leitura fica em `api/_lib/entradaExterna.js`, sem modelo e sem rede.
 
 `POST https://simply-life.vercel.app/api/webhooks/ingest`
 
@@ -131,7 +133,9 @@ Um item:
   "source": "orbis",
   "title": "Fechar o relatório da semana",
   "content": "Entregar sexta. Estimativa 90 min.",
-  "priority": "alta"
+  "priority": "alta",
+  "external_ref": "T-1042",
+  "url": "https://orbis.app/t/1042"
 }
 ```
 
@@ -147,9 +151,24 @@ Vários de uma vez:
 }
 ```
 
-Antes de gravar, o servidor tenta achar um prazo no texto. Se achar, preenche `data_vencimento` e a tarefa pode entrar no Meu Mundo. O campo `due_at` do JSON, hoje, não é o que grava a data. A data que vale é a que o texto deixa claro (`sexta`, `amanhã 10:00`, `2026-12-18`).
+| Campo | Obrigatório | O que faz |
+| --- | --- | --- |
+| `user_id` | sim | UUID da conta SunFy |
+| `source` | sim | App de origem. Vai para `origem` da tarefa. Num lote pode vir uma vez, no topo. |
+| `title` | sim | Título, até 200 caracteres |
+| `content` | não | Texto livre. Vira a nota da tarefa. |
+| `external_ref` | não | Id estável no app de origem. Repetido, devolve a tarefa existente (`duplicate: true`). |
+| `due_at` | não | `YYYY-MM-DD` ou ISO com hora. Vence a data escrita no texto. Com fuso (`Z`, `-03:00`), vira a hora local da pessoa. |
+| `priority` | não | `alta`, `media`, `baixa` ou 1, 2, 3. Alta aparece como o ponto coral. |
+| `url` | não | Só `https://`. Vira o link da tarefa. Se terminar em png, jpg, webp ou gif, vira imagem. |
+| `duration_min` | não | Minutos. Vira o timer na lista do dia e entra na conta do dia. |
+| `timezone` | não | No topo do corpo. Padrão `America/Sao_Paulo`. |
 
-Resposta: `status: orchestrated`, com `processed`, `succeeded` e `results` (`id`, `due_at`, `rationale`).
+Sem `due_at`, o servidor procura a data no título e no conteúdo, com as mesmas regras da captura do app: `hoje`, `amanhã`, `depois de amanhã`, `sexta` (a próxima sexta, sem virar repetição), `2026-12-18`, `18/12` e a hora `10:00` ou `10h`. "90 min" no texto vira duração, e um link no texto vira o link da tarefa. Nada disso passa por modelo: a mesma frase, no mesmo dia, grava sempre a mesma coisa. Antes, esta rota chamava Groq ou Gemini quando havia chave, e isso saiu.
+
+Idempotência: o servidor grava `external_ref` como `{source}:{external_ref}`, e assim dois apps com o mesmo id não colidem. Sem `external_ref`, a referência é `{source}:t:{hash do título e do dia}`: o mesmo título no mesmo dia não duplica.
+
+Resposta: `status: orchestrated`, com `processed`, `succeeded` e `results` (`id`, `duplicate`, `source`, `external_ref`, `due_at`, `prioridade`, `rationale`). `rationale` diz de onde veio a data: `due_at`, `texto: amanhã`, `texto: dia da semana` ou `sem data`.
 
 A outra porta, `POST /api/webhooks/m2m` (nome antigo `/api/webhook-ingest`), grava tarefa sem preencher o dia. Serve para fila. Não serve para a semana. Ela aceita `external_ref`: se o mesmo id do Orbis já virou tarefa viva, devolve a existente e não duplica.
 
@@ -161,7 +180,8 @@ A outra porta, `POST /api/webhooks/m2m` (nome antigo `/api/webhook-ingest`), gra
 | --- | --- |
 | Cair na lista, sem dia | Título só. Usa `m2m` ou `ingest` sem data no texto. |
 | Aparecer num dia do Meu Mundo | Uma data que o texto deixe óbvia: `2026-12-18` ou `amanhã 10:00`. |
-| Não duplicar | `external_ref` estável na rota `m2m`. Na rota `ingest`, o Orbis evita reenviar o mesmo título no mesmo dia. |
+| Não duplicar | `external_ref` estável. Sem ele, o mesmo título no mesmo dia já não duplica. |
+| Hora e duração certas | `due_at` com hora e `duration_min`. |
 | Etiqueta de projeto | O texto pode trazer `[SST]`, `[FINALLY]`, `[HUB]` ou `[CORE]`. O servidor liga a etiqueta se reconhecer. |
 
 O que o vínculo ainda não faz, e o Orbis não deve assumir:
@@ -172,6 +192,17 @@ O que o vínculo ainda não faz, e o Orbis não deve assumir:
 - Não avisa sozinho "veio tarefa do Orbis". A tarefa aparece na lista. O aviso segue as regras da seção 2 (hora, boleto, remédio, bloco).
 
 Publicar um ICS do trabalho e colar em Suas agendas mostra a semana por cima. Não transforma cada compromisso em tarefa.
+
+### Onde a pessoa vê o vínculo
+
+Em Configurações, aba Apps:
+
+- O status: Ativo ou Sem segredo.
+- O endereço, os campos e o `user_id`.
+- O botão Gerar novo segredo. O segredo aparece uma vez só, e o anterior deixa de valer.
+- As origens: cada app com o número de tarefas abertas e atrasadas.
+
+Em tablet, a Início mostra De fora na coluna lateral, com os minutos que cada app pôs no dia de hoje.
 
 ---
 
