@@ -216,8 +216,45 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
   const rrule = weekdays.length > 0 ? `FREQ=WEEKLY;BYDAY=${weekdays.join(',')}` : null
   if (!saidDate && weekdays.length > 0) date = nextWeekday(today, ref, weekdays)
 
-  const tipoSugerido: EntradaTipo = amountCents != null ? 'gasto' : 'tarefa'
-  if (!saidDate && weekdays.length === 0 && tipoSugerido === 'tarefa') date = today
+  // Intenção de compra/pagamento: aceita valor inteiro sem "reais"/vírgula (depois de tirar hora, data e duração)
+  const temIntencaoCompra = INTENCAO_COMPRA.test(rest)
+  if (amountCents == null && temIntencaoCompra)
+  {
+    const bareMoney = take(
+      rest,
+      /(?<!\bdia\s)(?<!n[º°]\s)(?<!#)\b(\d{1,3}(?:\.\d{3})+|\d{1,6})\b(?!\s*(?:x|vezes|itens|unidades|p[aã]es|pessoas|dias|semanas|meses|horas|min)\b)/i,
+    )
+    if (bareMoney.hit)
+    {
+      const reais = Number((bareMoney.hit[1] ?? '0').replace(/\./g, ''))
+      if (Number.isFinite(reais) && reais > 0)
+      {
+        amountCents = reais * 100
+        rest = bareMoney.rest
+      }
+    }
+  }
+
+  const gastoSemValor = amountCents == null && (
+    GASTO_DIRETO.test(rest)
+    || (!saidDate && weekdays.length === 0 && time == null && GASTO_CONTEXTO.test(rest))
+  )
+  const tipoSugerido: EntradaTipo = amountCents != null || gastoSemValor ? 'gasto' : 'tarefa'
+
+  if (!saidDate && weekdays.length === 0 && tipoSugerido === 'tarefa')
+  {
+    const nowMin = ref.getHours() * 60 + ref.getMinutes()
+    if (horaMinutos != null && horaMinutos < nowMin)
+    {
+      date = shiftIso(today, 1)
+      dateLabel = 'Amanhã'
+      saidDate = true
+    }
+    else
+    {
+      date = today
+    }
+  }
 
   const tituloBruto = cleanTitle(rest)
   const tituloBase = tipoSugerido === 'gasto' ? limparTituloGasto(tituloBruto) : tituloBruto
@@ -259,11 +296,15 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
 
 export type DespejoItem = EntradaLida & { linha: string }
 
+const INTENCAO_COMPRA = /\b(?:comprar|comprei|pagar|paguei|gastar|gastei|custou|mercado|supermercado|presente|boleto|fatura|pix|aluguel|farm[aá]cia|uber|lanche)\b/i
+const GASTO_DIRETO = /\b(?:comprei|paguei|gastei|custou)\b/i
+const GASTO_CONTEXTO = /\b(?:pagar|gastar|mercado|supermercado|presente|boleto|fatura)\b/i
+
 function limparTituloGasto(raw: string): string
 {
   const limpo = cleanTitle(
     raw.replace(
-      /^(?:(?:eu\s+)?(?:tenho\s+que|preciso|vou|quero)\s+)?(?:gastar|gastei|pagar|paguei|custou)\s+(?:(?:no|na|nos|nas|com|em|de|do|da|dos|das|pro|pra|para)\s+)?/i,
+      /^(?:(?:eu\s+)?(?:tenho\s+que|preciso|vou|quero)\s+)?(?:gastar|gastei|pagar|paguei|comprar|comprei|custou)\s+(?:(?:no|na|nos|nas|com|em|de|do|da|dos|das|pro|pra|para|um|uma)\s+)?/i,
       '',
     ),
   )

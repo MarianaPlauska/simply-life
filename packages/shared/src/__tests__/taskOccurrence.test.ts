@@ -25,6 +25,21 @@ describe('tarefaNoDia', () =>
     expect(tarefaNoDia(feita, '2026-12-16', '2026-12-13')).toBe(false)
   })
 
+  it('tarefa futura nunca entra na seção Hoje e aparece na data correspondente', () =>
+  {
+    const hoje = '2026-12-13'
+    const amanha = { dataVencimento: '2026-12-14', anotacao: '', status: 'todo' as const }
+    const sexta = { dataVencimento: '2026-12-18T15:00:00', anotacao: '', status: 'todo' as const }
+    const deHoje = { dataVencimento: hoje, anotacao: '', status: 'todo' as const }
+
+    expect(tarefaNoDia(amanha, hoje, hoje)).toBe(false)
+    expect(tarefaNoDia(sexta, hoje, hoje)).toBe(false)
+    expect(tarefaNoDia(deHoje, hoje, hoje)).toBe(true)
+
+    expect(tarefaNoDia(amanha, '2026-12-14', hoje)).toBe(true)
+    expect(tarefaNoDia(sexta, '2026-12-18', hoje)).toBe(true)
+  })
+
   it('lê duração e link das marcas', () =>
   {
     const meta = metaDaTarefa(base.anotacao)

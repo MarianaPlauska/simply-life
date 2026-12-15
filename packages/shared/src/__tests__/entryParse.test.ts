@@ -180,4 +180,46 @@ describe('parseEntrada: data escrita', () =>
     expect(pontoEVirgula[1].link).toBe('https://exemplo.com/nota')
     expect(pontoEVirgula[2].titulo).toBe('ligar mãe')
   })
+
+  it('horário que já passou hoje sem data explícita agenda automaticamente para amanhã', () =>
+  {
+    const agora2130 = new Date(2026, 11, 13, 21, 30, 0)
+    const passou21 = parseEntrada('reunião 21:00', agora2130)
+    expect(passou21.tipoSugerido).toBe('tarefa')
+    expect(passou21.time).toBe('21:00')
+    expect(passou21.date).toBe('2026-12-14')
+    expect(passou21.chips.find((c) => c.id === 'date')?.label).toBe('Amanhã')
+
+    const passou18 = parseEntrada('academia 18h', agora2130)
+    expect(passou18.date).toBe('2026-12-14')
+    expect(passou18.time).toBe('18:00')
+
+    const aindaHoje = parseEntrada('revisar plano 22:00', agora2130)
+    expect(aindaHoje.date).toBe('2026-12-13')
+
+    const disseHoje = parseEntrada('ligar hoje 18h', agora2130)
+    expect(disseHoje.date).toBe('2026-12-13')
+  })
+
+  it('reconhece palavras de compra e pagamento como gasto com valor ou contexto claro', () =>
+  {
+    const mercado = parseEntrada('mercado 150', REF)
+    expect(mercado.tipoSugerido).toBe('gasto')
+    expect(mercado.amountCents).toBe(15000)
+    expect(mercado.titulo).toBe('mercado')
+
+    const presente = parseEntrada('comprar presente 80', REF)
+    expect(presente.tipoSugerido).toBe('gasto')
+    expect(presente.amountCents).toBe(8000)
+    expect(presente.titulo).toBe('presente')
+
+    const pagar = parseEntrada('pagar luz 120', REF)
+    expect(pagar.tipoSugerido).toBe('gasto')
+    expect(pagar.amountCents).toBe(12000)
+    expect(pagar.titulo).toBe('luz')
+
+    const contextoSemValor = parseEntrada('presente do evandro', REF)
+    expect(contextoSemValor.tipoSugerido).toBe('gasto')
+    expect(contextoSemValor.amountCents).toBeNull()
+  })
 })

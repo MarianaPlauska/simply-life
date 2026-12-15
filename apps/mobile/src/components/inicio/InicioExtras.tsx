@@ -362,36 +362,34 @@ export function PlanoDaNoite({ tasks, hoje }: { tasks: MobileTask[]; hoje: strin
 
   const marcadas = tasks.filter((t) => t.status !== 'done' && tarefaNoDia(t, amanha, hoje)).length
 
+  const resumo = marcadas === 0
+    ? 'O que entra amanhã?'
+    : marcadas === 1
+      ? 'O que entra amanhã? 1 já marcada.'
+      : `O que entra amanhã? ${marcadas} já marcadas.`
+
   return (
     <View style={linha(colors.hairline)}>
       <Text variant="caption" color={colors.inkMuted}>
         Amanhã
       </Text>
-      <Text variant="body">O que entra amanhã?</Text>
-      <Text variant="caption" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
-        {marcadas === 0 ? 'Nada marcado ainda.' : marcadas === 1 ? '1 já marcada.' : `${marcadas} já marcadas.`}
+      <Text variant="body" style={{ fontVariant: ['tabular-nums'] }}>
+        {resumo}
       </Text>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push('/planejar-amanha')}
-          style={{
-            minHeight: 44,
-            paddingHorizontal: 20,
-            borderRadius: 12,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: colors.axelFill,
-          }}
+          style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
         >
-          <Text variant="label" color={colors.axelOnFill}>
+          <Text variant="label" color={colors.axel}>
             Planejar amanhã
           </Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
           onPress={() => dispensar(hoje)}
-          style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}
+          style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
         >
           <Text variant="label" color={colors.inkMuted}>
             Agora não

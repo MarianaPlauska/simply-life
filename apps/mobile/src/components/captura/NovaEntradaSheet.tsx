@@ -181,12 +181,30 @@ function aplicar(base: EntradaLida, hide: Set<EntradaChipId>, manual: Manual, ho
   const rrule = weekdays && weekdays.length > 0
     ? `FREQ=WEEKLY;BYDAY=${weekdays.join(',')}`
     : null
-  const date = manual.date !== undefined
+  const time = manual.time !== undefined ? manual.time : (hide.has('time') ? null : base.time)
+  let date = manual.date !== undefined
     ? manual.date
     : hide.has('date')
       ? (rrule ? base.date : null)
       : base.date
-  const time = manual.time !== undefined ? manual.time : (hide.has('time') ? null : base.time)
+  let autoAmanha = false
+  if (
+    manual.time != null
+    && manual.date === undefined
+    && !hide.has('date')
+    && !base.chips.some((c) => c.id === 'date')
+    && (!weekdays || weekdays.length === 0)
+  )
+  {
+    const mins = horaParaMinutos(manual.time)
+    const now = new Date()
+    const nowMin = now.getHours() * 60 + now.getMinutes()
+    if (mins != null && mins < nowMin)
+    {
+      date = shiftIso(hoje, 1)
+      autoAmanha = true
+    }
+  }
   const duration = manual.duration !== undefined
     ? manual.duration
     : (hide.has('duration') ? null : base.durationMin)
@@ -195,6 +213,7 @@ function aplicar(base: EntradaLida, hide: Set<EntradaChipId>, manual: Manual, ho
   const linkKind = hide.has('link') ? null : base.linkKind
   return {
     date,
+    autoAmanha,
     time,
     duration,
     weekdays: weekdays ?? [],
@@ -342,7 +361,7 @@ export function NovaEntradaSheet()
 
   const chips: { id: EntradaChipId; label: string }[] = []
   if (efetivo.time) chips.push({ id: 'time', label: efetivo.time })
-  if (efetivo.date && (base.chips.some((c) => c.id === 'date') || manual.date))
+  if (efetivo.date && (base.chips.some((c) => c.id === 'date') || manual.date || efetivo.autoAmanha))
   {
     chips.push({ id: 'date', label: rotuloData(efetivo.date, hoje) })
   }
@@ -393,11 +412,18 @@ export function NovaEntradaSheet()
   const metaDespejo = (item: DespejoItem, tipoItem: EntradaTipo): string | null =>
   {
     const partes: string[] = []
-    if (tipoItem === 'gasto' && item.amountCents != null)
+    if (tipoItem === 'gasto')
     {
-      const reais = Math.floor(item.amountCents / 100)
-      const cent = String(item.amountCents % 100).padStart(2, '0')
-      partes.push(`R$ ${reais},${cent}`)
+      if (item.amountCents != null)
+      {
+        const reais = Math.floor(item.amountCents / 100)
+        const cent = String(item.amountCents % 100).padStart(2, '0')
+        partes.push(`R$ ${reais},${cent}`)
+      }
+      else
+      {
+        partes.push('Sem valor')
+      }
     }
     if (tipoItem !== 'nota' && item.date && item.date !== hoje)
     {

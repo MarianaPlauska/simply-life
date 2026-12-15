@@ -242,20 +242,29 @@ export function FinanceHomeTab({
     >
       <FinanceBalancePanel />
 
-      <View style={{ gap: 8, alignSelf: 'stretch' }}>
-        <PrimaryButton
-          label="Anotar gasto"
-          icon="swap-vertical-outline"
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Anotar gasto"
           onPress={() => openCapture('expense', null, { studio: true })}
-          style={{ alignSelf: 'stretch', minHeight: 48 }}
-        />
-        <PrimaryButton
-          label="Anotar entrada"
-          variant="secondary"
-          icon="download-outline"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
+        >
+          <Icon name="swap-vertical-outline" size={16} color={colors.axel} />
+          <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+            Anotar gasto
+          </Text>
+        </PressableScale>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Anotar entrada"
           onPress={() => openCapture('expense', null, { studio: true, lancamento: 'receita' })}
-          style={{ alignSelf: 'stretch', minHeight: 48 }}
-        />
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
+        >
+          <Icon name="download-outline" size={16} color={colors.brandInk} />
+          <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>
+            Anotar entrada
+          </Text>
+        </PressableScale>
       </View>
     </View>
   )

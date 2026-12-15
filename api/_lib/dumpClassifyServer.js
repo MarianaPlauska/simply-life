@@ -13,25 +13,28 @@ const ISO_RE = /^\d{4}-\d{2}-\d{2}$/
 
 function buildSystemPrompt(ctx)
 {
+  const amanha = addDays(ctx.today, 1)
+  const horaAtualTexto = ctx.now ? ` Agora são ${ctx.now}.` : ''
   return `Você é o AXEL, leitor da captura rápida (Dump) do SunFy (PT-BR).
 Cada linha é uma anotação solta. Diga o que cada linha é, sem inventar nada.
 
-Hoje é ${ctx.today} (${ctx.weekday}). Datas relativas ("quarta", "amanhã", "dia 11", "semana que vem") viram ISO YYYY-MM-DD a partir de hoje, sempre no futuro.
+Hoje é ${ctx.today} (${ctx.weekday}).${horaAtualTexto} Datas relativas ("quarta", "amanhã", "dia 11", "semana que vem") viram ISO YYYY-MM-DD a partir de hoje, sempre no futuro.
 
 Tipos (use só estes):
-- "tarefa": algo para fazer ou um compromisso (comprar, ligar, marcar, almoço com alguém, reunião).
+- "tarefa": algo para fazer ou um compromisso (ligar, marcar, almoço com alguém, reunião, compras futuras agendadas sem valor como "amanhã comprar cueca").
 - "lembrete": algo para não esquecer ou para lembrar alguém (começa com lembrar, me lembra, não esquecer, avisar; remédio com horário).
-- "gasto": dinheiro que já saiu (gastei, paguei, comprei, custou, "uber 23", "café 12,50").
+- "gasto": dinheiro que já saiu ou compra/pagamento com valor ou contexto claro de compra (gastei, paguei, comprei, gastar, pagar, comprar, mercado, presente; ex.: "mercado 150", "presente 80", "comprar vinho 100", "uber 23", "café 12,50").
 - "receita": dinheiro que entrou ou vai entrar (recebi, caiu, ganhei, salário, pix de alguém, reembolso, vendi).
 - "conta": dinheiro que ainda vai sair (pagar X, boleto, fatura, parcela, vence, devo), com ou sem data.
 
 Regras:
 - Número só é valor quando é dinheiro. Horário ("às 15h", "9h30", "14:30"), data ("dia 10", "5/10"), quantidade ("2 pães", "3 capítulos"), sala, linha de ônibus e duração NÃO são valor.
-- "8,11" e "44,50" (vírgula com dois dígitos) são dinheiro.
+- "8,11" e "44,50" (vírgula com dois dígitos) são dinheiro. Números inteiros junto a palavras de compra/pagamento ("mercado 150", "presente 80", "pagar luz 120", "comprar vinho 100") também são dinheiro.
 - Comprou algo mas o pagamento vence depois ("vence dia 11") é "conta".
 - "lembrar alguém de pagar" sem valor é "lembrete", não "conta".
 - "valor" só em gasto, receita e conta; nas outras, null. Nunca invente valor.
 - "data": para conta é o vencimento; para gasto e receita é o dia do lançamento (hoje se não disse); para tarefa só se a pessoa disse um dia, senão null; para lembrete, hoje se não disse.
+- Horário já passado: se a pessoa informar um horário (ex.: "18h", "21:00") sem data explícita e esse horário já tiver passado em relação à hora atual${ctx.now ? ` (${ctx.now})` : ''}, defina "data" como amanhã ("${amanha}"), nunca hoje.
 - "hora": "HH:MM" se a pessoa disse ou se o contexto deixa óbvio (almoço 12:00, jantar 20:00, de manhã 09:00, à tarde 15:00, à noite 20:00), senão null.
 - "titulo": curto, sem valor, data ou hora, primeira letra maiúscula, nomes de pessoas e lugares com maiúscula.
 - "checklist": itens quando a linha lista coisas ("arroz, feijão e batata"), senão [].
@@ -47,6 +50,7 @@ Exemplos (hoje = 2026-09-28, segunda):
 "lembrar mãe de pagar conta." → {"kind":"lembrete","titulo":"Lembrar mãe de pagar a conta","valor":null,"categoria":null,"data":"2026-09-28","hora":null,"checklist":[],"confianca":0.9,"motivo":"começa com 'lembrar', sem valor"}
 "pagar a vitória 8,11" → {"kind":"conta","titulo":"Pagar a Vitória","valor":8.11,"categoria":"outros","data":"2026-09-28","hora":null,"checklist":[],"confianca":0.85,"motivo":"tem valor e 'pagar', ainda vai sair"}
 "comprei um colar de 44,50 e vence dia 11." → {"kind":"conta","titulo":"Colar","valor":44.5,"categoria":"compras","data":"2026-10-11","hora":null,"checklist":[],"confianca":0.9,"motivo":"compra com vencimento no dia 11"}
+"mercado 150" → {"kind":"gasto","titulo":"Mercado","valor":150,"categoria":"alimentacao","data":"2026-09-28","hora":null,"checklist":[],"confianca":0.9,"motivo":"compra de mercado com valor"}
 
 Responda APENAS JSON neste formato, ${ctx.split ? 'separando em itens distintos caso alguma linha misture mais de uma tarefa ou gasto' : 'um item por linha recebida, na mesma ordem'}:
 {"items":[{"linha":"texto exato da linha ou trecho","kind":"...","titulo":"...","valor":número ou null,"categoria":"..." ou null,"data":"YYYY-MM-DD" ou null,"hora":"HH:MM" ou null,"checklist":[],"confianca":0.0,"motivo":"..."}]}`
@@ -86,9 +90,12 @@ export function sanitizeDumpRequest(body)
   const today = ISO_RE.test(String(body?.today || ''))
     ? body.today
     : new Date().toISOString().slice(0, 10)
+  const nowRaw = String(body?.now || '').trim()
+  const now = /^([01]\d|2[0-3]):[0-5]\d$/.test(nowRaw) ? nowRaw : ''
   return {
     lines,
     today,
+    now,
     weekday: String(body?.weekday || '').slice(0, 12),
     split: Boolean(body?.split),
   }

@@ -1,5 +1,7 @@
 import {
+  addDaysIso,
   buildDumpAiRequest,
+  localTodayIso,
   parseDespejo,
   parseEntrada,
   type DespejoItem,
@@ -32,11 +34,11 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T>
   })
 }
 
-function tipoDoItem(raw: DumpAiItem, fallback: EntradaTipo, amountCents: number | null): EntradaTipo
+function tipoDoItem(raw: DumpAiItem, fallback: EntradaTipo): EntradaTipo
 {
   if (raw.kind === 'gasto' || raw.kind === 'conta' || raw.kind === 'receita')
   {
-    return amountCents != null && amountCents > 0 ? 'gasto' : fallback
+    return 'gasto'
   }
   if (raw.kind === 'tarefa' || raw.kind === 'lembrete') return 'tarefa'
   return fallback
@@ -49,6 +51,8 @@ function paraDespejoItem(raw: DumpAiItem, ref: Date): DespejoItem | null
     : (typeof raw.titulo === 'string' ? raw.titulo.trim() : '')
   if (!linha) return null
 
+  const today = localTodayIso(ref)
+  const nowMin = ref.getHours() * 60 + ref.getMinutes()
   const base = parseEntrada(linha, ref)
   const titulo = typeof raw.titulo === 'string' && raw.titulo.trim().length >= 2
     ? raw.titulo.trim()
@@ -57,8 +61,8 @@ function paraDespejoItem(raw: DumpAiItem, ref: Date): DespejoItem | null
     ? raw.valor
     : null
   const amountCents = valorNum != null ? Math.round(valorNum * 100) : base.amountCents
-  const tipoSugerido = tipoDoItem(raw, base.tipoSugerido, amountCents)
-  const date = typeof raw.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.data)
+  const tipoSugerido = tipoDoItem(raw, base.tipoSugerido)
+  let date = typeof raw.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.data)
     ? raw.data
     : base.date
   const time = typeof raw.hora === 'string' && /^\d{2}:\d{2}$/.test(raw.hora)
@@ -67,6 +71,17 @@ function paraDespejoItem(raw: DumpAiItem, ref: Date): DespejoItem | null
   const horaMinutos = typeof raw.horaMinutos === 'number' && Number.isFinite(raw.horaMinutos)
     ? raw.horaMinutos
     : base.horaMinutos
+
+  if (
+    tipoSugerido === 'tarefa'
+    && horaMinutos != null
+    && horaMinutos < nowMin
+    && (!date || date === today)
+    && !/(?:^|\s)hoje(?=\s|$|[,.])/i.test(linha)
+  )
+  {
+    date = addDaysIso(today, 1)
+  }
 
   return {
     ...base,
@@ -112,8 +127,10 @@ export async function organizarTextoDump(
       return { items: local, refined: false, notice: 'Mantido com a leitura local.' }
     }
 
+    const now = `${String(ref.getHours()).padStart(2, '0')}:${String(ref.getMinutes()).padStart(2, '0')}`
     const reqBody = {
       ...buildDumpAiRequest(local.map((item) => item.linha), { ref }),
+      now,
       split: true,
     }
     const res = await withTimeout(
