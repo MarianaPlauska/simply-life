@@ -118,10 +118,10 @@ export function EloHeatmap({ semanas = 26, compact }: Props)
   return (
     <View style={inPanel ? { gap: 16 } : { gap: 16, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text variant={compact ? 'bodyStrong' : 'section'}>Mapa de dias</Text>
-          <Text variant="caption" muted>
-            {cumpridos} dia{cumpridos === 1 ? '' : 's'} com algo seu · {faixaPt(mapa.de, mapa.ate)}
+          <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+            {cumpridos} dia{cumpridos === 1 ? '' : 's'} · {faixaPt(mapa.de, mapa.ate)}
           </Text>
         </View>
         {compact ? (
@@ -201,12 +201,12 @@ export function EloHeatmap({ semanas = 26, compact }: Props)
       </View>
 
       {sel ? (
-        <View style={{ gap: 2 }} accessibilityLiveRegion="polite">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} accessibilityLiveRegion="polite">
           <Text variant="label" style={{ fontWeight: '700' }}>
             {sel.iso === elo.hoje ? 'Hoje' : eloDataPt(sel.iso)}
           </Text>
           <Text variant="caption" muted>
-            {eloDetalheDoDia(sel)}
+            {sel.iso === elo.hoje && sel.status === 'pendente' ? 'Sem registro' : eloDetalheDoDia(sel)}
           </Text>
         </View>
       ) : null}

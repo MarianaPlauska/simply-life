@@ -15,8 +15,12 @@ export type EntradaChip = {
 }
 
 export type EntradaLida = {
-  /** Gasto quando há valor em reais. Nos outros casos, tarefa. Nota só se a pessoa escolher. */
+  /** Gasto quando há valor em reais ou gasto direto. Nos outros casos, tarefa. Nota só se a pessoa escolher. */
   tipoSugerido: EntradaTipo
+  /** true quando o item também faz sentido como tarefa (ex.: "comprar presente 80", "tenho que gastar 100 reais no vinho") */
+  tambemTarefa?: boolean
+  /** true quando o item tem intenção de compra/pagamento (pode ir também para gastos) */
+  tambemGasto?: boolean
   titulo: string
   /** YYYY-MM-DD. Nulo em gasto sem data dita. */
   date: string | null
@@ -237,9 +241,11 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
 
   const gastoSemValor = amountCents == null && (
     GASTO_DIRETO.test(rest)
-    || (!saidDate && weekdays.length === 0 && time == null && GASTO_CONTEXTO.test(rest))
+    || (!saidDate && weekdays.length === 0 && time == null && !ACAO_COMPRAR.test(rest) && GASTO_CONTEXTO.test(rest))
   )
   const tipoSugerido: EntradaTipo = amountCents != null || gastoSemValor ? 'gasto' : 'tarefa'
+  const tambemTarefa = tipoSugerido === 'tarefa' || ACAO_TAREFA_COMPRA.test(rest)
+  const tambemGasto = amountCents != null || temIntencaoCompra
 
   if (!saidDate && weekdays.length === 0 && tipoSugerido === 'tarefa')
   {
@@ -280,6 +286,8 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
 
   return {
     tipoSugerido,
+    tambemTarefa,
+    tambemGasto,
     titulo,
     date,
     time,
@@ -299,6 +307,8 @@ export type DespejoItem = EntradaLida & { linha: string }
 const INTENCAO_COMPRA = /\b(?:comprar|comprei|pagar|paguei|gastar|gastei|custou|mercado|supermercado|presente|boleto|fatura|pix|aluguel|farm[aá]cia|uber|lanche)\b/i
 const GASTO_DIRETO = /\b(?:comprei|paguei|gastei|custou)\b/i
 const GASTO_CONTEXTO = /\b(?:pagar|gastar|mercado|supermercado|presente|boleto|fatura)\b/i
+const ACAO_COMPRAR = /\bcomprar\b/i
+const ACAO_TAREFA_COMPRA = /\b(?:comprar|pagar|gastar|tenho\s+que|preciso|vou)\b/i
 
 function limparTituloGasto(raw: string): string
 {
@@ -309,6 +319,64 @@ function limparTituloGasto(raw: string): string
     ),
   )
   return limpo || raw
+}
+
+const CLAUSULA_INDEPENDENTE = /^(?:(?:amanh[aã]|hoje|ontem|depois de amanh[aã])\s+|(?:tenho\s+que|preciso|vou|quero|lembrar|comprar|comprei|pagar|paguei|gastar|gastei|ligar|ir|fazer|ver|ler|mercado|farm[aá]cia|uber)\b)/i
+const PREFIXO_OBJETO_PREP = /^((?:(?:amanh[aã]|hoje|depois de amanh[aã])\s+)?(?:(?:tenho\s+que|preciso|vou)\s+)?(?:comprar|pagar|gastar|levar|entregar|fazer|buscar|mandar|enviar|ligar)\s+(?:(?:o|a|os|as|um|uma)\s+)?[^\s,]+(?:\s+[^\s,]+){0,2})\s+(do|da|dos|das|de|pro|pra|para)\s+(.+)$/i
+const PREFIXO_VERBO = /^((?:(?:amanh[aã]|hoje|depois de amanh[aã])\s+)?(?:(?:tenho\s+que|preciso|vou)\s+)?(?:comprar|pagar|gastar|levar|buscar|fazer))\s+(.+)$/i
+const COMECA_PREP = /^(?:do|da|dos|das|de|pro|pra|para)\s+/i
+const SO_DATA_INICIO = /^(?:hoje|amanh[aã]|ontem|depois de amanh[aã]|\d{1,2}\/\d{1,2}(?:\/\d{4})?)\s*,/i
+
+function expandirListaVirgula(seg: string): string[]
+{
+  if (!/,\s+/.test(seg) || SO_DATA_INICIO.test(seg)) return [seg]
+  const porVirgula = seg.split(/,\s+/).map((p) => p.trim()).filter(Boolean)
+  if (porVirgula.length < 2) return [seg]
+
+  const partes: string[] = []
+  porVirgula.forEach((parte, idx) =>
+  {
+    if (idx === porVirgula.length - 1 && /\s+e\s+/i.test(parte))
+    {
+      const sub = parte.split(/\s+e\s+/i).map((s) => s.trim()).filter(Boolean)
+      partes.push(...sub)
+    }
+    else
+    {
+      partes.push(parte)
+    }
+  })
+
+  const primeira = partes[0] ?? ''
+  const resto = partes.slice(1)
+
+  const mObj = PREFIXO_OBJETO_PREP.exec(primeira)
+  if (mObj)
+  {
+    const base = mObj[1]!.trim()
+    const prep = mObj[2]!.trim()
+    return [
+      primeira,
+      ...resto.map((item) =>
+      {
+        if (CLAUSULA_INDEPENDENTE.test(item)) return item
+        if (COMECA_PREP.test(item)) return `${base} ${item}`
+        return `${base} ${prep} ${item}`
+      }),
+    ]
+  }
+
+  const mVerbo = PREFIXO_VERBO.exec(primeira)
+  if (mVerbo)
+  {
+    const verbo = mVerbo[1]!.trim()
+    return [
+      primeira,
+      ...resto.map((item) => (CLAUSULA_INDEPENDENTE.test(item) ? item : `${verbo} ${item}`)),
+    ]
+  }
+
+  return partes
 }
 
 function splitDespejoSegmentos(text: string): string[]
@@ -325,9 +393,10 @@ function splitDespejoSegmentos(text: string): string[]
     .split(/\r?\n|;\s*|\.\s+/)
     .map((parte) => parte.replace(/__URL_(\d+)__/g, (_, i) => urls[Number(i)] ?? '').trim())
     .filter((linha) => linha.length > 0)
+    .flatMap(expandirListaVirgula)
 }
 
-/** Várias coisas, por linha, ponto final ou ponto e vírgula. Cada trecho passa por `parseEntrada`. */
+/** Várias coisas, por linha, ponto final, ponto e vírgula ou lista com vírgulas. Cada trecho passa por `parseEntrada`. */
 export function parseDespejo(text: string, ref = new Date()): DespejoItem[]
 {
   return splitDespejoSegmentos(text).map((linha) => ({ linha, ...parseEntrada(linha, ref) }))

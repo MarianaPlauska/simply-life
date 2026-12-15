@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
+import { Pressable, ScrollView, TextInput, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import
 {
@@ -11,7 +11,7 @@ import
   tarefaNoDia,
   type MobileTask,
 } from '@simply-life/shared'
-import { Card, Field, ListRow, Screen, Text } from '../../ui'
+import { Card, ListRow, Screen, Text } from '../../ui'
 import { Modal } from '../../ui/Modal'
 import { TabShell } from '../dashboard/TabShell'
 import { MoreMenuExit } from '../dashboard/MoreMenuExit'
@@ -125,6 +125,8 @@ export function InicioScreen()
   const duas = useWorkspace().layout.colunasInicio === 2
   const [menuOpen, setMenuOpen] = useState(false)
   const [checkError, setCheckError] = useState<string | null>(null)
+  const [humorEscolhido, setHumorEscolhido] = useState<number | null>(null)
+  const [salvandoHumor, setSalvandoHumor] = useState(false)
   const [notaHumor, setNotaHumor] = useState('')
   const humorDispensado = usePlanLogStore((s) => s.humorInicioDismissed)
   const dispensarHumor = usePlanLogStore((s) => s.dismissHumorInicio)
@@ -158,6 +160,10 @@ export function InicioScreen()
   )
   const noHoje = useMemo(
     () => tasks.filter((t) => tarefaNoDia(t, hoje, hoje)),
+    [tasks, hoje],
+  )
+  const futurasCount = useMemo(
+    () => tasks.filter((t) => t.status !== 'done' && t.dataVencimento && t.dataVencimento.slice(0, 10) > hoje).length,
     [tasks, hoje],
   )
   const feitas = noHoje.filter((t) => t.status === 'done').length
@@ -290,9 +296,22 @@ export function InicioScreen()
               />
             </View>
             {proximas.length === 0 ? (
-              <Text variant="body" color={colors.inkMuted}>
-                Nada para hoje.
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 36 }}>
+                <Text variant="body" color={colors.inkMuted}>
+                  Nada para hoje.
+                </Text>
+                {futurasCount > 0 ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push('/(tabs)/kanban')}
+                    style={{ minHeight: 44, justifyContent: 'center' }}
+                  >
+                    <Text variant="caption" color={colors.brandInk} style={{ fontVariant: ['tabular-nums'] }}>
+                      {futurasCount === 1 ? '1 próxima' : `${futurasCount} próximas`}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
             ) : (
               proximas.map((task) =>
               {
@@ -324,38 +343,94 @@ export function InicioScreen()
           </View>
 
           {humorHoje == null && humorDispensado !== hoje ? (
-            <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
+            <View style={{ gap: 10, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text variant="caption" color={colors.inkMuted} style={{ flex: 1 }}>
                   Humor
                 </Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Agora não"
-                  onPress={() => dispensarHumor(hoje)}
+                  accessibilityLabel={humorEscolhido != null ? 'Cancelar' : 'Agora não'}
+                  onPress={() =>
+                  {
+                    if (humorEscolhido != null)
+                    {
+                      setHumorEscolhido(null)
+                      setNotaHumor('')
+                      setCheckError(null)
+                    }
+                    else
+                    {
+                      dispensarHumor(hoje)
+                    }
+                  }}
                   style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
                 >
-                  <Text variant="label" color={colors.inkMuted}>Agora não</Text>
+                  <Text variant="label" color={colors.inkMuted}>
+                    {humorEscolhido != null ? 'Cancelar' : 'Agora não'}
+                  </Text>
                 </Pressable>
               </View>
               <MoodFaceRow
-                value={null}
+                value={humorEscolhido}
                 onChange={(n) =>
                 {
                   setCheckError(null)
-                  void addHumor(n, notaHumor.trim() || undefined, isGuest).catch(() =>
-                  {
-                    setCheckError('Não foi possível registrar.')
-                  })
+                  setHumorEscolhido(n)
                 }}
               />
-              <Field
-                label="Anotação do dia"
-                value={notaHumor}
-                onChangeText={setNotaHumor}
-                placeholder="Uma frase, se quiser"
-                multiline
-              />
+              {humorEscolhido != null ? (
+                <View style={{ gap: 8 }}>
+                  <TextInput
+                    value={notaHumor}
+                    onChangeText={setNotaHumor}
+                    placeholder="Quer anotar algo? (opcional)"
+                    placeholderTextColor={colors.inkFaint}
+                    multiline
+                    style={{
+                      minHeight: 44,
+                      paddingVertical: 10,
+                      borderBottomWidth: 1,
+                      borderBottomColor: colors.hairlineStrong,
+                      color: colors.ink,
+                      fontSize: 15,
+                    }}
+                  />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 16 }}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Salvar humor"
+                      disabled={salvandoHumor}
+                      onPress={() =>
+                      {
+                        if (salvandoHumor) return
+                        setSalvandoHumor(true)
+                        setCheckError(null)
+                        void addHumor(humorEscolhido, notaHumor.trim() || undefined, isGuest)
+                          .then(() =>
+                          {
+                            setHumorEscolhido(null)
+                            setNotaHumor('')
+                          })
+                          .catch(() =>
+                          {
+                            setCheckError('Não foi possível registrar.')
+                          })
+                          .finally(() => setSalvandoHumor(false))
+                      }}
+                      style={({ pressed }) => ({
+                        minHeight: 44,
+                        justifyContent: 'center',
+                        opacity: salvandoHumor ? 0.5 : pressed ? 0.7 : 1,
+                      })}
+                    >
+                      <Text variant="label" color={colors.axel}>
+                        {salvandoHumor ? 'Salvando...' : 'Salvar'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ) : null}
               {checkError ? (
                 <Text variant="caption" color={colors.danger}>
                   {checkError}

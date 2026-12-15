@@ -43,6 +43,7 @@ import { useMonthProjection } from '../finance/FinanceForecastCards'
 import { useKanbanListsStore } from '../../store/kanbanListsStore'
 
 type Modo = 'despejar' | EntradaTipo
+type TipoDump = EntradaTipo | 'ambos'
 
 const MODOS: { id: Modo; label: string }[] = [
   { id: 'despejar', label: 'Dump' },
@@ -160,11 +161,44 @@ function chaveLinha(i: number, linha: string): string
   return `${i}:${linha}`
 }
 
-function proximoTipo(atual: EntradaTipo, permitidos: EntradaTipo[]): EntradaTipo
+function tiposPermitidosDump(tiposOk: EntradaTipo[]): TipoDump[]
 {
-  const lista = permitidos.length > 0 ? permitidos : (['tarefa'] as EntradaTipo[])
+  const podeAmbos = tiposOk.includes('tarefa') && tiposOk.includes('gasto')
+  const lista: TipoDump[] = []
+  if (tiposOk.includes('tarefa')) lista.push('tarefa')
+  if (podeAmbos) lista.push('ambos')
+  if (tiposOk.includes('gasto')) lista.push('gasto')
+  if (tiposOk.includes('nota')) lista.push('nota')
+  return lista.length > 0 ? lista : ['tarefa']
+}
+
+function proximoTipoDump(atual: TipoDump, permitidos: TipoDump[]): TipoDump
+{
+  const lista = permitidos.length > 0 ? permitidos : (['tarefa'] as TipoDump[])
   const i = lista.indexOf(atual)
   return lista[(i + 1) % lista.length] ?? 'tarefa'
+}
+
+function rotuloTipoDump(tipo: TipoDump): string
+{
+  if (tipo === 'ambos') return 'Tarefa + Gasto'
+  if (tipo === 'gasto') return 'Gasto'
+  if (tipo === 'nota') return 'Nota'
+  return 'Tarefa'
+}
+
+function centavosDeTexto(raw: string): number | null
+{
+  const trimmed = raw.trim().replace(/^r\$\s*/i, '')
+  if (!trimmed) return null
+  const normalized = trimmed.includes(',')
+    ? trimmed.replace(/\./g, '').replace(',', '.')
+    : trimmed
+  const limpo = normalized.replace(/[^\d.]/g, '')
+  if (!limpo) return null
+  const n = Number(limpo)
+  if (!Number.isFinite(n) || n <= 0) return null
+  return Math.round(n * 100)
 }
 
 function horaParaMinutos(time: string | null): number | null
@@ -251,7 +285,8 @@ export function NovaEntradaSheet()
   const [text, setText] = useState('')
   const [locked, setLocked] = useState<EntradaTipo | null>(null)
   const [modoLock, setModoLock] = useState<Modo | null>(null)
-  const [tipoLinha, setTipoLinha] = useState<Record<string, EntradaTipo>>({})
+  const [tipoLinha, setTipoLinha] = useState<Record<string, TipoDump>>({})
+  const [valorLinha, setValorLinha] = useState<Record<string, string>>({})
   const [fora, setFora] = useState<Set<string>>(() => new Set())
   const [hide, setHide] = useState<Set<EntradaChipId>>(() => new Set())
   const [manual, setManual] = useState<Manual>({})
@@ -279,6 +314,7 @@ export function NovaEntradaSheet()
     setLocked(null)
     setModoLock(kind === 'dump' ? 'despejar' : null)
     setTipoLinha({})
+    setValorLinha({})
     setFora(new Set())
     setHide(new Set())
     setManual({})
@@ -305,6 +341,8 @@ export function NovaEntradaSheet()
   const aberto = tipoAberto(kind)
   const modos = modosDoKind(kind)
   const tiposOk = modos.map((m) => m.id).filter((id): id is EntradaTipo => id !== 'despejar')
+  const tiposDumpOk = tiposPermitidosDump(tiposOk)
+  const podeAmbos = tiposDumpOk.includes('ambos')
   const tipoBruto: EntradaTipo = locked ?? (efetivo.cents != null && tiposOk.includes('gasto') ? 'gasto' : aberto)
   const tipo: EntradaTipo = tiposOk.includes(tipoBruto) ? tipoBruto : (tiposOk[0] ?? 'tarefa')
   const modoLockOk = modoLock && modos.some((m) => m.id === modoLock) ? modoLock : null
@@ -313,12 +351,19 @@ export function NovaEntradaSheet()
     .map((item, i) =>
     {
       const chave = chaveLinha(i, item.linha)
-      const sugerido = tiposOk.includes(item.tipoSugerido) ? item.tipoSugerido : 'tarefa'
+      const sugerido: TipoDump = podeAmbos && item.tambemTarefa && item.tambemGasto
+        ? 'ambos'
+        : tiposOk.includes(item.tipoSugerido)
+          ? item.tipoSugerido
+          : 'tarefa'
       const escolhido = tipoLinha[chave]
+      const tipoItem: TipoDump = escolhido && tiposDumpOk.includes(escolhido) ? escolhido : sugerido
+      const centsEfetivo = centavosDeTexto(valorLinha[chave] ?? '') ?? item.amountCents
       return {
         item,
         chave,
-        tipoItem: escolhido && tiposOk.includes(escolhido) ? escolhido : sugerido,
+        tipoItem,
+        centsEfetivo,
       }
     })
     .filter((row) => !fora.has(row.chave))
@@ -400,6 +445,7 @@ export function NovaEntradaSheet()
       const res = await organizarTextoDump(text, { isGuest })
       setOrganizados(res.items)
       setTipoLinha({})
+      setValorLinha({})
       setFora(new Set())
       if (res.notice) setAvisoOrganizar(res.notice)
     }
@@ -409,38 +455,36 @@ export function NovaEntradaSheet()
     }
   }
 
-  const metaDespejo = (item: DespejoItem, tipoItem: EntradaTipo): string | null =>
+  const metaDespejo = (item: DespejoItem, tipoItem: TipoDump, centsEfetivo: number | null): string | null =>
   {
     const partes: string[] = []
-    if (tipoItem === 'gasto')
+    if ((tipoItem === 'gasto' || tipoItem === 'ambos') && centsEfetivo != null)
     {
-      if (item.amountCents != null)
-      {
-        const reais = Math.floor(item.amountCents / 100)
-        const cent = String(item.amountCents % 100).padStart(2, '0')
-        partes.push(`R$ ${reais},${cent}`)
-      }
-      else
-      {
-        partes.push('Sem valor')
-      }
+      const reais = Math.floor(centsEfetivo / 100)
+      const cent = String(centsEfetivo % 100).padStart(2, '0')
+      partes.push(`R$ ${reais},${cent}`)
     }
     if (tipoItem !== 'nota' && item.date && item.date !== hoje)
     {
       partes.push(rotuloData(item.date, hoje))
     }
-    if (tipoItem === 'tarefa' && item.time)
+    if ((tipoItem === 'tarefa' || tipoItem === 'ambos') && item.time)
     {
       partes.push(item.time)
     }
     return partes.length > 0 ? partes.join(' · ') : null
   }
 
-  const salvarLinha = async (item: EntradaLida, tipoItem: EntradaTipo, frase: string) =>
+  const salvarLinha = async (
+    item: EntradaLida,
+    tipoItem: TipoDump,
+    frase: string,
+    centsEfetivo: number | null,
+  ) =>
   {
     const titulo = (item.titulo || frase).trim()
     const data = tipoItem === 'nota' ? null : (item.date ?? hoje)
-    if (tipoItem === 'tarefa')
+    if (tipoItem === 'tarefa' || tipoItem === 'ambos')
     {
       const marcas = [
         item.rrule ? `RRULE:${item.rrule}` : '',
@@ -454,15 +498,26 @@ export function NovaEntradaSheet()
         horaMinutos: item.horaMinutos,
         ...(item.durationMin ? { estimativaMinutos: item.durationMin } : {}),
       })
+      if (tipoItem === 'ambos' && centsEfetivo != null && centsEfetivo > 0)
+      {
+        const valor = centsEfetivo / 100
+        const tituloGasto = titulo.replace(/^(?:comprar|pagar|gastar)\s+/i, '').trim() || titulo
+        const res = await addExpenseFromText(`${tituloGasto} ${valor.toFixed(2).replace('.', ',')}`, isGuest, {
+          lido: { titulo: tituloGasto, valor },
+          data: data ?? hoje,
+          tipo: 'despesa',
+        })
+        if (!res.ok) throw new Error(res.error || 'Não foi possível salvar o gasto')
+      }
       return
     }
     if (tipoItem === 'gasto')
     {
-      if (item.amountCents == null || item.amountCents <= 0)
+      if (centsEfetivo == null || centsEfetivo <= 0)
       {
-        throw new Error(`Falta o valor em "${titulo || frase}".`)
+        throw new Error(`Informe o valor em "${titulo || frase}" ou mude para Tarefa.`)
       }
-      const valor = item.amountCents / 100
+      const valor = centsEfetivo / 100
       const res = await addExpenseFromText(`${titulo} ${valor.toFixed(2).replace('.', ',')}`, isGuest, {
         lido: { titulo, valor },
         data: data ?? hoje,
@@ -491,7 +546,7 @@ export function NovaEntradaSheet()
       {
         for (const row of linhasVivas)
         {
-          await salvarLinha(row.item, row.tipoItem, row.item.linha)
+          await salvarLinha(row.item, row.tipoItem, row.item.linha, row.centsEfetivo)
         }
         hapticLight()
         closeCapture()
@@ -770,7 +825,7 @@ export function NovaEntradaSheet()
                 setManual({})
                 setError(null)
               }}
-              placeholder={modo === 'despejar' ? 'Uma ideia por linha, ponto ou ponto e vírgula' : modo === 'nota' ? 'A nota' : 'Tarefa, horário ou valor'}
+              placeholder={modo === 'despejar' ? 'Uma ideia por linha, ponto ou vírgula' : modo === 'nota' ? 'A nota' : 'Tarefa, horário ou valor'}
               placeholderTextColor={colors.inkFaint}
               autoFocus
               multiline
@@ -814,10 +869,11 @@ export function NovaEntradaSheet()
             ) : null}
 
             {modo === 'despejar' && linhasVivas.length > 0 ? (
-              <View style={{ gap: 8 }}>
-                {linhasVivas.map((row) =>
+              <View>
+                {linhasVivas.map((row, idx) =>
                 {
-                  const meta = metaDespejo(row.item, row.tipoItem)
+                  const meta = metaDespejo(row.item, row.tipoItem, row.centsEfetivo)
+                  const pedirValor = (row.tipoItem === 'ambos' || row.tipoItem === 'gasto') && row.item.amountCents == null
                   return (
                     <View
                       key={row.chave}
@@ -825,7 +881,10 @@ export function NovaEntradaSheet()
                         flexDirection: 'row',
                         alignItems: 'center',
                         gap: 8,
-                        minHeight: 44,
+                        minHeight: 46,
+                        paddingVertical: 6,
+                        borderBottomWidth: idx < linhasVivas.length - 1 ? 1 : 0,
+                        borderBottomColor: colors.hairline,
                       }}
                     >
                       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
@@ -838,32 +897,62 @@ export function NovaEntradaSheet()
                           </Text>
                         ) : null}
                       </View>
-                      {tiposOk.length > 1 ? (
+                      {pedirValor ? (
+                        <TextInput
+                          value={valorLinha[row.chave] ?? ''}
+                          onChangeText={(next) =>
+                          {
+                            setValorLinha((atual) => ({ ...atual, [row.chave]: next }))
+                            setError(null)
+                          }}
+                          placeholder="R$ 0"
+                          placeholderTextColor={colors.inkFaint}
+                          keyboardType="decimal-pad"
+                          accessibilityLabel={`Valor para ${row.item.titulo || row.item.linha}`}
+                          style={{
+                            width: 64,
+                            minHeight: 34,
+                            paddingVertical: 4,
+                            paddingHorizontal: 2,
+                            borderBottomWidth: 1,
+                            borderBottomColor: colors.hairlineStrong,
+                            color: colors.ink,
+                            fontSize: 13,
+                            textAlign: 'right',
+                            fontVariant: ['tabular-nums'],
+                          }}
+                        />
+                      ) : null}
+                      {tiposDumpOk.length > 1 ? (
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`Tipo ${row.tipoItem}. Toque para trocar.`}
+                        accessibilityLabel={`Tipo ${rotuloTipoDump(row.tipoItem)}. Toque para trocar.`}
                         onPress={() =>
                         {
                           setTipoLinha((atual) => ({
                             ...atual,
-                            [row.chave]: proximoTipo(row.tipoItem, tiposOk),
+                            [row.chave]: proximoTipoDump(row.tipoItem, tiposDumpOk),
                           }))
+                          setError(null)
                         }}
-                        style={{
+                        hitSlop={6}
+                        style={({ pressed }) => ({
                           minHeight: 36,
-                          paddingHorizontal: 10,
-                          borderRadius: 999,
+                          paddingHorizontal: 4,
                           alignItems: 'center',
                           justifyContent: 'center',
-                          backgroundColor: colors.fill,
-                        }}
+                          opacity: pressed ? 0.65 : 1,
+                        })}
                       >
-                        <Text variant="caption">
-                          {row.tipoItem === 'gasto' ? 'Gasto' : row.tipoItem === 'nota' ? 'Nota' : 'Tarefa'}
+                        <Text
+                          variant="micro"
+                          color={row.tipoItem === 'ambos' || row.tipoItem === 'gasto' ? colors.brandInk : colors.inkMuted}
+                        >
+                          {rotuloTipoDump(row.tipoItem)}
                         </Text>
                       </Pressable>
                       ) : (
-                        <Text variant="caption" color={colors.inkMuted}>Tarefa</Text>
+                        <Text variant="micro" color={colors.inkMuted}>Tarefa</Text>
                       )}
                       <Pressable
                         accessibilityRole="button"
@@ -873,7 +962,7 @@ export function NovaEntradaSheet()
                           setFora((atual) => new Set(atual).add(row.chave))
                         }}
                         hitSlop={8}
-                        style={{ minWidth: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' }}
+                        style={{ minWidth: 32, minHeight: 36, alignItems: 'center', justifyContent: 'center' }}
                       >
                         <Icon name="close" size={16} color={colors.inkMuted} />
                       </Pressable>

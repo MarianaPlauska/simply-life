@@ -222,4 +222,29 @@ describe('parseEntrada: data escrita', () =>
     expect(contextoSemValor.tipoSugerido).toBe('gasto')
     expect(contextoSemValor.amountCents).toBeNull()
   })
+
+  it('separa lista com vírgulas e e ao vivo e marca compra para tarefa e gasto', () =>
+  {
+    const itens = parseDespejo('comprar o presente do evandro, da vovó, vovô e pai', REF)
+    expect(itens).toHaveLength(4)
+    expect(itens.map((i) => i.titulo)).toEqual([
+      'comprar o presente do evandro',
+      'comprar o presente da vovó',
+      'comprar o presente do vovô',
+      'comprar o presente do pai',
+    ])
+    for (const item of itens)
+    {
+      expect(item.tipoSugerido).toBe('tarefa')
+      expect(item.tambemTarefa).toBe(true)
+      expect(item.tambemGasto).toBe(true)
+    }
+
+    const comValores = parseDespejo('comprar o presente do evandro 100, da vovó 80', REF)
+    expect(comValores).toHaveLength(2)
+    expect(comValores[0].amountCents).toBe(10000)
+    expect(comValores[0].tambemTarefa).toBe(true)
+    expect(comValores[0].tambemGasto).toBe(true)
+    expect(comValores[1].amountCents).toBe(8000)
+  })
 })

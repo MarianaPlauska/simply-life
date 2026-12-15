@@ -801,8 +801,11 @@ export const useDataStore = create<DataState>((set, get) => ({
       })
     const t = localTask()
     set({ tasks: [t, ...get().tasks] })
+    await writeOffline(get())
     if (useLocal(isGuest)) return
-    // A tela não espera a rede. Se o servidor demorar, a tarefa já está no aparelho.
+    // Marca como pendente antes da rede para um refreshAll paralelo não apagar a tarefa local.
+    await enqueue('task', t.id)
+    // A tela não espera a rede. Se o servidor demorar, a tarefa já está salva no aparelho.
     void (async () =>
     {
       try
@@ -817,16 +820,27 @@ export const useDataStore = create<DataState>((set, get) => ({
           }),
           new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000)),
         ])
-        if (!get().tasks.some((x) => x.id === t.id)) return
-        set({ tasks: get().tasks.map((x) => (x.id === t.id ? { ...saved, checklist: x.checklist } : x)) })
+        await dropPending('task', t.id)
+        const current = get().tasks
+        const hasLocal = current.some((x) => x.id === t.id)
+        const hasSaved = current.some((x) => x.id === saved.id)
+        const nextTasks = hasLocal
+          ? current.map((x) => (x.id === t.id ? { ...saved, checklist: x.checklist } : x))
+          : hasSaved
+            ? current
+            : [saved, ...current]
+        set({ tasks: nextTasks })
+        await writeOffline(get())
         for (const texto of checklist)
         {
           await get().addChecklistItem(saved.id, texto, isGuest)
         }
       }
-      catch
+      catch (e)
       {
+        console.warn('[task] não sincronizou agora:', e instanceof Error ? e.message : e)
         await enqueue('task', t.id)
+        await writeOffline(get())
       }
     })()
   },

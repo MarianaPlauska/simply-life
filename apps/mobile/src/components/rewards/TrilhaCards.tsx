@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import {
   CHAMA_WEEK_GOAL_DAYS,
@@ -7,9 +7,7 @@ import {
   chamaWeeks,
   collectionProgress,
   divisionName,
-  lastWeekLine,
   localIsoDaysAgo,
-  midWeekLine,
 } from '@simply-life/shared'
 import { Card, Icon, Text, type IconName } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
@@ -25,12 +23,11 @@ function shortWeek(iso: string): string
 }
 
 /**
- * Divisão contra você mesmo: degrau atual, alvo desta semana (da sua média)
- * e uma frase calma. Semana que não sobe nunca aparece em vermelho.
+ * Divisão pessoal: bloco plano com progresso semanal direto e sem texto explicativo.
  */
 export function PersonalDivisionCard()
 {
-  const { colors, space } = useTheme()
+  const { colors } = useTheme()
   const weekXp = useGamificationStore((s) => s.weekXp)
   const hydrate = useGamificationStore((s) => s.hydrate)
 
@@ -40,31 +37,29 @@ export function PersonalDivisionCard()
   }, [hydrate])
 
   const d = useMemo(() => buildPersonalDivision(weekXp), [weekXp])
-  const last = lastWeekLine(d.lastWeek)
   const recent = d.history.slice(0, 6).reverse()
 
   return (
-    <Card style={{ gap: space.md }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Icon name="leaf-outline" size={22} color={colors.brand} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="section">Sua divisão: {d.name}</Text>
-          <Text variant="caption" muted>
-            Só você contra você. Bateu o alvo da semana, sobe um degrau. Não bateu, fica onde está.
-          </Text>
+    <View
+      style={{
+        gap: 12,
+        paddingTop: 16,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: colors.hairline,
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Icon name="leaf-outline" size={20} color={colors.brandInk} />
+          <Text variant="section">{d.name}</Text>
         </View>
+        <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+          {d.current.xp}/{d.current.target} XP
+        </Text>
       </View>
 
       <View style={{ gap: 6 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text variant="caption" muted>
-            Esta semana
-          </Text>
-          <Text variant="caption" muted>
-            {d.current.xp} de {d.current.target} XP
-          </Text>
-        </View>
-        <View style={{ height: 8, borderRadius: 999, backgroundColor: colors.hairline, overflow: 'hidden' }}>
+        <View style={{ height: 4, borderRadius: 999, backgroundColor: colors.hairline, overflow: 'hidden' }}>
           <View
             style={{
               width: `${Math.round(d.current.pct * 100)}%`,
@@ -75,54 +70,36 @@ export function PersonalDivisionCard()
           />
         </View>
         <Text variant="caption" muted>
-          {midWeekLine(d.current.xp, d.current.target)}
-          {d.current.hit ? '' : ` Bater leva você para ${divisionName(d.step + 1)}.`}
+          {d.current.hit ? 'Alvo da semana atingido' : `Próxima: ${divisionName(d.step + 1)}`}
         </Text>
       </View>
 
-      {last ? (
-        <View
-          style={{
-            padding: space.md,
-            borderRadius: 14,
-            backgroundColor: d.lastWeek?.hit ? colors.axelMuted : colors.brandMuted,
-          }}
-        >
-          <Text variant="body">{last}</Text>
-        </View>
-      ) : null}
-
       {recent.length > 0 ? (
-        <View style={{ gap: 8 }}>
-          <Text variant="caption" muted>
-            Últimas semanas
-          </Text>
-          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            {recent.map((w) => (
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', paddingTop: 4 }}>
+          {recent.map((w) => (
+            <View
+              key={w.start}
+              accessibilityLabel={`Semana de ${shortWeek(w.start)}: ${w.hit ? 'subiu' : 'ficou'}`}
+              style={{ alignItems: 'center', gap: 4, minWidth: 44 }}
+            >
               <View
-                key={w.start}
-                accessibilityLabel={`Semana de ${shortWeek(w.start)}: ${w.hit ? 'subiu' : 'ficou'}`}
-                style={{ alignItems: 'center', gap: 4, minWidth: 44 }}
-              >
-                <View
-                  style={{
-                    width: 18,
-                    height: 18,
-                    borderRadius: 999,
-                    backgroundColor: w.hit ? colors.brand : 'transparent',
-                    borderWidth: 2,
-                    borderColor: colors.brand,
-                  }}
-                />
-                <Text variant="micro" muted>
-                  {shortWeek(w.start)}
-                </Text>
-              </View>
-            ))}
-          </View>
+                style={{
+                  width: 14,
+                  height: 14,
+                  borderRadius: 999,
+                  backgroundColor: w.hit ? colors.brand : 'transparent',
+                  borderWidth: 1.5,
+                  borderColor: colors.brand,
+                }}
+              />
+              <Text variant="micro" muted style={{ fontVariant: ['tabular-nums'] }}>
+                {shortWeek(w.start)}
+              </Text>
+            </View>
+          ))}
         </View>
       ) : null}
-    </Card>
+    </View>
   )
 }
 

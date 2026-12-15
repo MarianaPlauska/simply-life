@@ -76,6 +76,13 @@ A largura útil desconta a barra lateral: 76 fechada e 256 aberta.
 - Datas lidas: hoje, amanhã, depois de amanhã, ontem, dias da semana, `2026-12-18`, `18/12` e `18/12/2026`. Dia e mês sem ano que caiam mais de 60 dias atrás vão para o ano seguinte.
 - Nenhum emoji em texto ou componente.
 
+## Texto mínimo e visual nativo
+
+- Referência de limpeza visual: app nativo de banco (estilo Itaú) — superfície limpa, poucas palavras, dados diretos, quase sem sensação de `div`/container/card envolvendo cada bloco.
+- Sem parágrafos explicativos, textos terapêuticos ou frases motivacionais na tela principal (explicações opcionais ficam atrás do botão `?`).
+- Títulos de 1 a 3 palavras; números e datas em `tabular-nums`; ações secundárias em texto limpo sem caixa de fundo.
+- Fluxos com etapa opcional (ex.: Humor + anotação do dia) nunca desaparecem no primeiro toque: deixam selecionar, opcionalmente anotar e confirmar em `Salvar`.
+
 ## Proibido
 
 - Gradiente em botão ou título.
