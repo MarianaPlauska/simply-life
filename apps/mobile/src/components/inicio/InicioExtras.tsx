@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, TextInput, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import
 {
@@ -35,6 +35,17 @@ const linha = (cor: string) => ({ gap: 8, borderTopWidth: 1, borderTopColor: cor
 const COPOS_ML = [200, 250, 300, 500] as const
 const METAS_COPOS = [4, 6, 8, 10, 12] as const
 const METAS_LITROS = [1.5, 2, 2.5, 3] as const
+
+export function formatarVolumeAgua(ml: number): string
+{
+  const limpo = Math.max(0, Math.round(ml))
+  if (limpo >= 1000)
+  {
+    const litros = Number((limpo / 1000).toFixed(2))
+    return `${String(litros).replace('.', ',')} L`
+  }
+  return `${limpo} ml`
+}
 
 function Opcao({
   label,
@@ -73,28 +84,101 @@ function exibirDe(agua: HabitoDiario): 'copos' | 'litros'
 
 export function SeletorAgua({ isGuest }: { isGuest?: boolean })
 {
+  const { colors } = useTheme()
   const agua = findHabit(useDataStore((s) => s.habits) ?? [], 'agua')
   const patchAgua = useDataStore((s) => s.patchAguaHabit)
+  const [editandoOutro, setEditandoOutro] = useState(false)
+  const [outroMl, setOutroMl] = useState('')
   if (!agua) return null
   const meta = Math.max(1, agua.metaDiaria)
   const exibir = exibirDe(agua)
   const mlCopo = aguaMlPorCopo(agua)
+  const ehPersonalizado = !(COPOS_ML as readonly number[]).includes(mlCopo)
+
+  const aplicarMlCopo = (ml: number) =>
+  {
+    const valido = Math.max(50, Math.min(2000, Math.round(ml)))
+    if (exibir === 'litros')
+    {
+      const metaMlAtual = aguaMetaMl(agua)
+      void patchAgua({
+        mlPorCopo: valido,
+        metaMl: metaMlAtual,
+        metaDiaria: aguaMetaCopos(metaMlAtual / 1000, valido),
+      }, isGuest)
+    }
+    else
+    {
+      void patchAgua({ mlPorCopo: valido, metaMl: meta * valido }, isGuest)
+    }
+    setEditandoOutro(false)
+  }
+
+  const salvarOutro = () =>
+  {
+    const n = Number(outroMl.replace(/\D+/g, ''))
+    if (!Number.isFinite(n) || n < 50 || n > 2000) return
+    aplicarMlCopo(n)
+  }
+
   return (
     <View style={{ gap: 4 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         <Opcao label="Copos" ativo={exibir === 'copos'} onPress={() => void patchAgua({ exibir: 'copos' }, isGuest)} />
         <Opcao label="Litros" ativo={exibir === 'litros'} onPress={() => void patchAgua({ exibir: 'litros' }, isGuest)} />
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
         {COPOS_ML.map((ml) => (
           <Opcao
             key={ml}
             label={`${ml} ml`}
-            ativo={mlCopo === ml}
-            onPress={() => void patchAgua({ mlPorCopo: ml, metaMl: meta * ml }, isGuest)}
+            ativo={mlCopo === ml && !editandoOutro}
+            onPress={() => aplicarMlCopo(ml)}
           />
         ))}
+        <Opcao
+          label={ehPersonalizado && !editandoOutro ? `${mlCopo} ml` : 'Outro'}
+          ativo={ehPersonalizado || editandoOutro}
+          onPress={() =>
+          {
+            setOutroMl(String(mlCopo))
+            setEditandoOutro((v) => !v)
+          }}
+        />
       </View>
+      {editandoOutro ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 }}>
+          <TextInput
+            value={outroMl}
+            onChangeText={(next) => setOutroMl(next.replace(/\D+/g, '').slice(0, 4))}
+            onSubmitEditing={salvarOutro}
+            keyboardType="number-pad"
+            placeholder="350"
+            placeholderTextColor={colors.inkFaint}
+            accessibilityLabel="Volume do copo em ml"
+            autoFocus
+            style={{
+              width: 88,
+              minHeight: 44,
+              borderBottomWidth: 1,
+              borderBottomColor: colors.hairlineStrong,
+              color: colors.ink,
+              fontSize: 15,
+              paddingHorizontal: 4,
+              fontVariant: ['tabular-nums'],
+            }}
+          />
+          <Text variant="caption" color={colors.inkMuted}>ml</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Aplicar volume do copo"
+            onPress={salvarOutro}
+            style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
+          >
+            <Text variant="caption" color={colors.brandInk}>Aplicar</Text>
+          </Pressable>
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {exibir === 'litros'
           ? METAS_LITROS.map((l) => (
@@ -125,17 +209,16 @@ export function SeletorAgua({ isGuest }: { isGuest?: boolean })
     </View>
   )
 }
-function rotuloAgua(agua: HabitoDiario): string
+export function rotuloAgua(agua: HabitoDiario): string
 {
   const ml = aguaMlPorCopo(agua)
+  const atualMl = agua.progressoAtual * ml
   const metaMl = aguaMetaMl(agua)
   if (exibirDe(agua) === 'litros')
   {
-    const atualMl = agua.progressoAtual * ml
-    const litros = (metaMl / 1000).toFixed(1).replace('.', ',')
-    return `${atualMl} ml / ${litros} L`
+    return `${formatarVolumeAgua(atualMl)} / ${formatarVolumeAgua(metaMl)}`
   }
-  return `${agua.progressoAtual}/${agua.metaDiaria}`
+  return `${agua.progressoAtual}/${agua.metaDiaria} · ${formatarVolumeAgua(atualMl)}`
 }
 
 export function AxelLinha({ fala }: { fala: string })

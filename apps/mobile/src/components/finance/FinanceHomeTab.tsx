@@ -54,7 +54,7 @@ export function FinanceHomeTab({
   onCardsFocusChange,
 }: Props)
 {
-  const { colors, space, elevation } = useTheme()
+  const { colors, space } = useTheme()
   const { showRail, isDesktop } = useWorkspace()
   const desk = useWebDesk()
   const deskGrid = useFinanceDeskGrid()
@@ -227,35 +227,21 @@ export function FinanceHomeTab({
     )
   }
 
-  // blocos da Carteira: no celular um embaixo do outro; no computador em duas colunas
+  // blocos da Carteira: plano sobre o fundo petróleo, separado por divisória 1px
   const blocoSaldo = (
     <View
       style={{
-        borderRadius: 16,
-        padding: 16,
         gap: 16,
-        backgroundColor: colors.elevated,
+        paddingBottom: 16,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.hairline,
         alignSelf: 'stretch',
         width: '100%',
         maxWidth: isDesktop ? 520 : undefined,
-        ...elevation.card,
       }}
     >
-      <View style={{ gap: 1 }}>
-        <Text variant="section" style={{ fontSize: 16 }}>
-          Saldo da conta
-        </Text>
-        <Text variant="caption" muted style={{ fontSize: 12 }}>
-          {currentMonthLabel()}
-        </Text>
-      </View>
-
-      {/* saldo da conta separado: a área de cartões mostra só cartões de crédito */}
       <FinanceBalancePanel />
 
-      <Text variant="caption" muted>
-        Este número é o dinheiro da conta. Compra no cartão só entra aqui quando a fatura é paga.
-      </Text>
       <View style={{ gap: 8, alignSelf: 'stretch' }}>
         <PrimaryButton
           label="Anotar gasto"
@@ -304,12 +290,12 @@ export function FinanceHomeTab({
     </>
   )
 
-  // computador: painel de finanças de verdade (grade alinhada, ações em barra, extrato em tabela)
+  // computador: saldo plano sobre o fundo petróleo, separado por divisória 1px
   if (desk)
   {
     const recentDesk = [...txs].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 8)
     return (
-      <View style={{ gap: 16 }}>
+      <View style={{ gap: 20 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
           <Text variant="caption" muted>
             Resumo de {currentMonthLabel()}. Cartões e categorias abrem nas abas deles.
@@ -352,11 +338,12 @@ export function FinanceHomeTab({
         {/* aviso que só aparece no dia do salário: largura toda, acima da grade */}
         <SalaryConfirmCard />
 
+        <View style={{ paddingBottom: 20, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+          <FinanceBalancePanel />
+        </View>
+
         <View style={deskGrid.grid}>
-          <Panel>
-            <FinanceBalancePanel />
-          </Panel>
-          <Panel>
+          <Panel style={deskGrid.span2}>
             <MonthProjectionCard />
           </Panel>
           <Panel style={deskGrid.span2}>

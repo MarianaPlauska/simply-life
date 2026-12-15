@@ -151,4 +151,33 @@ describe('parseEntrada: data escrita', () =>
     expect(itens[2].titulo).toBe('lembrar de levar a garrafa')
     expect(parseDespejo('  \n\n só uma \n', REF)).toHaveLength(1)
   })
+
+  it('despejo quebra parágrafo corrido por ponto final e ponto e vírgula', () =>
+  {
+    const itens = parseDespejo(
+      'amanhã comprar para o meu pai uma cueca. tenho que gastar 100 reais no vinho do evandro. lembrar de terminar o livro',
+      REF,
+    )
+    expect(itens).toHaveLength(3)
+    expect(itens[0].tipoSugerido).toBe('tarefa')
+    expect(itens[0].date).toBe('2026-12-14')
+    expect(itens[0].titulo).toBe('comprar para o meu pai uma cueca')
+
+    expect(itens[1].tipoSugerido).toBe('gasto')
+    expect(itens[1].amountCents).toBe(10000)
+    expect(itens[1].titulo).toBe('vinho do evandro')
+
+    expect(itens[2].tipoSugerido).toBe('tarefa')
+    expect(itens[2].titulo).toBe('lembrar de terminar o livro')
+
+    const pontoEVirgula = parseDespejo(
+      'mercado R$ 1.250,40; ler https://exemplo.com/nota. ligar mãe',
+      REF,
+    )
+    expect(pontoEVirgula).toHaveLength(3)
+    expect(pontoEVirgula[0].amountCents).toBe(125040)
+    expect(pontoEVirgula[0].titulo).toBe('mercado')
+    expect(pontoEVirgula[1].link).toBe('https://exemplo.com/nota')
+    expect(pontoEVirgula[2].titulo).toBe('ligar mãe')
+  })
 })

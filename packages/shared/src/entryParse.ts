@@ -132,15 +132,18 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
   }
 
   let amountCents: number | null = null
-  const money = take(rest, /(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+),(\d{2})\b/i)
-  if (money.hit)
+  const moneyDecimal = take(rest, /(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+),(\d{2})(?:\s*(?:reais|real)\b)?/i)
+  const moneyReais = moneyDecimal.hit ? null : take(rest, /(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+)\s*(?:reais|real)\b/i)
+  const moneyPrefix = moneyDecimal.hit || moneyReais?.hit ? null : take(rest, /r\$\s*(\d{1,3}(?:\.\d{3})+|\d+)\b/i)
+  const moneyHit = moneyDecimal.hit ?? moneyReais?.hit ?? moneyPrefix?.hit ?? null
+  if (moneyHit)
   {
-    const reais = Number((money.hit[1] ?? '0').replace(/\./g, ''))
-    const cents = Number(money.hit[2] ?? '0')
+    const reais = Number((moneyHit[1] ?? '0').replace(/\./g, ''))
+    const cents = moneyDecimal.hit ? Number(moneyHit[2] ?? '0') : 0
     if (Number.isFinite(reais) && Number.isFinite(cents))
     {
       amountCents = reais * 100 + cents
-      rest = money.rest
+      rest = moneyDecimal.hit ? moneyDecimal.rest : (moneyReais?.hit ? moneyReais.rest : (moneyPrefix?.rest ?? rest))
     }
   }
 
@@ -216,7 +219,8 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
   const tipoSugerido: EntradaTipo = amountCents != null ? 'gasto' : 'tarefa'
   if (!saidDate && weekdays.length === 0 && tipoSugerido === 'tarefa') date = today
 
-  const tituloBase = cleanTitle(rest)
+  const tituloBruto = cleanTitle(rest)
+  const tituloBase = tipoSugerido === 'gasto' ? limparTituloGasto(tituloBruto) : tituloBruto
   const titulo = tituloBase || (tipoSugerido === 'gasto' ? 'Gasto' : 'Tarefa')
 
   const chips: EntradaChip[] = []
@@ -255,14 +259,37 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
 
 export type DespejoItem = EntradaLida & { linha: string }
 
-/** Várias coisas, uma por linha. Cada linha passa pela mesma leitura de `parseEntrada`. */
+function limparTituloGasto(raw: string): string
+{
+  const limpo = cleanTitle(
+    raw.replace(
+      /^(?:(?:eu\s+)?(?:tenho\s+que|preciso|vou|quero)\s+)?(?:gastar|gastei|pagar|paguei|custou)\s+(?:(?:no|na|nos|nas|com|em|de|do|da|dos|das|pro|pra|para)\s+)?/i,
+      '',
+    ),
+  )
+  return limpo || raw
+}
+
+function splitDespejoSegmentos(text: string): string[]
+{
+  const urls: string[] = []
+  const protegido = text.replace(/https?:\/\/[^\s]+/gi, (match) =>
+  {
+    const limpo = match.replace(/[.;]+$/g, '')
+    const sobra = match.slice(limpo.length)
+    const idx = urls.push(limpo) - 1
+    return `__URL_${idx}__${sobra}`
+  })
+  return protegido
+    .split(/\r?\n|;\s*|\.\s+/)
+    .map((parte) => parte.replace(/__URL_(\d+)__/g, (_, i) => urls[Number(i)] ?? '').trim())
+    .filter((linha) => linha.length > 0)
+}
+
+/** Várias coisas, por linha, ponto final ou ponto e vírgula. Cada trecho passa por `parseEntrada`. */
 export function parseDespejo(text: string, ref = new Date()): DespejoItem[]
 {
-  return text
-    .split(/\r?\n/)
-    .map((linha) => linha.trim())
-    .filter((linha) => linha.length > 0)
-    .map((linha) => ({ linha, ...parseEntrada(linha, ref) }))
+  return splitDespejoSegmentos(text).map((linha) => ({ linha, ...parseEntrada(linha, ref) }))
 }
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']

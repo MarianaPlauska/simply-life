@@ -20,6 +20,7 @@ import
   isoMonthsFrom,
   stampListTag,
   tomDoLimite,
+  type DespejoItem,
   type EntradaChipId,
   type EntradaLida,
   type EntradaTipo,
@@ -34,6 +35,7 @@ import { useDataStore } from '../../store/dataStore'
 import { useNotesStore } from '../../store/notesStore'
 import { hapticLight } from '../../lib/haptics'
 import { friendlyError } from '../../lib/friendlyError'
+import { organizarTextoDump } from '../../lib/dumpOrganizeApi'
 import { useWorkspace } from '../../layout/useWorkspace'
 import { GastoForm, gastoVazio, type GastoRascunho } from './GastoForm'
 import { FolhaNativa } from './FolhaNativa'
@@ -240,6 +242,9 @@ export function NovaEntradaSheet()
   const [contexto, setContexto] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [organizados, setOrganizados] = useState<DespejoItem[] | null>(null)
+  const [organizando, setOrganizando] = useState(false)
+  const [avisoOrganizar, setAvisoOrganizar] = useState<string | null>(null)
   const [snap, setSnap] = useState<'meio' | 'alto'>('meio')
   const [gasto, setGasto] = useState<GastoRascunho>(() => gastoVazio(localTodayIso()))
   const [pastaId, setPastaId] = useState<string | null>(null)
@@ -264,6 +269,9 @@ export function NovaEntradaSheet()
     setContexto('')
     setSaving(false)
     setError(null)
+    setOrganizados(null)
+    setOrganizando(false)
+    setAvisoOrganizar(null)
     setSnap('meio')
     setGasto(gastoVazio(localTodayIso()))
     setPastaId(null)
@@ -272,7 +280,8 @@ export function NovaEntradaSheet()
 
   const hoje = localTodayIso()
   const base = useMemo(() => parseEntrada(text, new Date()), [text])
-  const despejo = useMemo(() => parseDespejo(text, new Date()), [text])
+  const despejoLocal = useMemo(() => parseDespejo(text, new Date()), [text])
+  const despejo = organizados ?? despejoLocal
   const efetivo = useMemo(() => aplicar(base, hide, manual, hoje), [base, hide, manual, hoje])
   const aberto = tipoAberto(kind)
   const modos = modosDoKind(kind)
@@ -359,6 +368,46 @@ export function NovaEntradaSheet()
   {
     setPainel((atual) => (atual === id ? null : id))
     if (id === 'hora') setHoraRascunho(efetivo.time ?? '')
+  }
+
+  const organizarTexto = async () =>
+  {
+    if (!text.trim() || organizando) return
+    setOrganizando(true)
+    setAvisoOrganizar(null)
+    setError(null)
+    try
+    {
+      const res = await organizarTextoDump(text, { isGuest })
+      setOrganizados(res.items)
+      setTipoLinha({})
+      setFora(new Set())
+      if (res.notice) setAvisoOrganizar(res.notice)
+    }
+    finally
+    {
+      setOrganizando(false)
+    }
+  }
+
+  const metaDespejo = (item: DespejoItem, tipoItem: EntradaTipo): string | null =>
+  {
+    const partes: string[] = []
+    if (tipoItem === 'gasto' && item.amountCents != null)
+    {
+      const reais = Math.floor(item.amountCents / 100)
+      const cent = String(item.amountCents % 100).padStart(2, '0')
+      partes.push(`R$ ${reais},${cent}`)
+    }
+    if (tipoItem !== 'nota' && item.date && item.date !== hoje)
+    {
+      partes.push(rotuloData(item.date, hoje))
+    }
+    if (tipoItem === 'tarefa' && item.time)
+    {
+      partes.push(item.time)
+    }
+    return partes.length > 0 ? partes.join(' · ') : null
   }
 
   const salvarLinha = async (item: EntradaLida, tipoItem: EntradaTipo, frase: string) =>
@@ -689,11 +738,13 @@ export function NovaEntradaSheet()
               onChangeText={(next) =>
               {
                 setText(next)
+                setOrganizados(null)
+                setAvisoOrganizar(null)
                 setHide(new Set())
                 setManual({})
                 setError(null)
               }}
-              placeholder={modo === 'despejar' ? 'Uma coisa por linha' : modo === 'nota' ? 'A nota' : 'Tarefa, horário ou valor'}
+              placeholder={modo === 'despejar' ? 'Uma ideia por linha, ponto ou ponto e vírgula' : modo === 'nota' ? 'A nota' : 'Tarefa, horário ou valor'}
               placeholderTextColor={colors.inkFaint}
               autoFocus
               multiline
@@ -711,62 +762,98 @@ export function NovaEntradaSheet()
             />
             )}
 
+            {modo === 'despejar' && text.trim().length > 0 ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                <Text variant="micro" color={colors.inkMuted} style={{ flex: 1 }}>
+                  {avisoOrganizar ?? ''}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Organizar texto"
+                  disabled={organizando}
+                  onPress={() => void organizarTexto()}
+                  hitSlop={8}
+                  style={({ pressed }) => ({
+                    minHeight: 32,
+                    justifyContent: 'center',
+                    paddingHorizontal: 2,
+                    opacity: organizando ? 0.5 : pressed ? 0.7 : 1,
+                  })}
+                >
+                  <Text variant="micro" color={colors.inkMuted}>
+                    {organizando ? 'Organizando...' : 'Organizar texto'}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
+
             {modo === 'despejar' && linhasVivas.length > 0 ? (
               <View style={{ gap: 8 }}>
-                {linhasVivas.map((row) => (
-                  <View
-                    key={row.chave}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 8,
-                      minHeight: 44,
-                    }}
-                  >
-                    <Text variant="body" numberOfLines={1} style={{ flex: 1 }}>
-                      {row.item.titulo || row.item.linha}
-                    </Text>
-                    {tiposOk.length > 1 ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Tipo ${row.tipoItem}. Toque para trocar.`}
-                      onPress={() =>
-                      {
-                        setTipoLinha((atual) => ({
-                          ...atual,
-                          [row.chave]: proximoTipo(row.tipoItem, tiposOk),
-                        }))
-                      }}
+                {linhasVivas.map((row) =>
+                {
+                  const meta = metaDespejo(row.item, row.tipoItem)
+                  return (
+                    <View
+                      key={row.chave}
                       style={{
-                        minHeight: 36,
-                        paddingHorizontal: 10,
-                        borderRadius: 999,
+                        flexDirection: 'row',
                         alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: colors.fill,
+                        gap: 8,
+                        minHeight: 44,
                       }}
                     >
-                      <Text variant="caption">
-                        {row.tipoItem === 'gasto' ? 'Gasto' : row.tipoItem === 'nota' ? 'Nota' : 'Tarefa'}
-                      </Text>
-                    </Pressable>
-                    ) : (
-                      <Text variant="caption" color={colors.inkMuted}>Tarefa</Text>
-                    )}
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Tirar da lista"
-                      onPress={() =>
-                      {
-                        setFora((atual) => new Set(atual).add(row.chave))
-                      }}
-                      hitSlop={8}
-                      style={{ minWidth: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' }}
-                    >
-                      <Icon name="close" size={16} color={colors.inkMuted} />
-                    </Pressable>
-                  </View>
-                ))}
+                      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                        <Text variant="body" numberOfLines={1}>
+                          {row.item.titulo || row.item.linha}
+                        </Text>
+                        {meta ? (
+                          <Text variant="micro" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+                            {meta}
+                          </Text>
+                        ) : null}
+                      </View>
+                      {tiposOk.length > 1 ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Tipo ${row.tipoItem}. Toque para trocar.`}
+                        onPress={() =>
+                        {
+                          setTipoLinha((atual) => ({
+                            ...atual,
+                            [row.chave]: proximoTipo(row.tipoItem, tiposOk),
+                          }))
+                        }}
+                        style={{
+                          minHeight: 36,
+                          paddingHorizontal: 10,
+                          borderRadius: 999,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: colors.fill,
+                        }}
+                      >
+                        <Text variant="caption">
+                          {row.tipoItem === 'gasto' ? 'Gasto' : row.tipoItem === 'nota' ? 'Nota' : 'Tarefa'}
+                        </Text>
+                      </Pressable>
+                      ) : (
+                        <Text variant="caption" color={colors.inkMuted}>Tarefa</Text>
+                      )}
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Tirar da lista"
+                        onPress={() =>
+                        {
+                          setFora((atual) => new Set(atual).add(row.chave))
+                        }}
+                        hitSlop={8}
+                        style={{ minWidth: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' }}
+                      >
+                        <Icon name="close" size={16} color={colors.inkMuted} />
+                      </Pressable>
+                    </View>
+                  )
+                })}
               </View>
             ) : null}
 

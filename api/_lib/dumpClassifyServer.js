@@ -48,8 +48,8 @@ Exemplos (hoje = 2026-09-28, segunda):
 "pagar a vitória 8,11" → {"kind":"conta","titulo":"Pagar a Vitória","valor":8.11,"categoria":"outros","data":"2026-09-28","hora":null,"checklist":[],"confianca":0.85,"motivo":"tem valor e 'pagar', ainda vai sair"}
 "comprei um colar de 44,50 e vence dia 11." → {"kind":"conta","titulo":"Colar","valor":44.5,"categoria":"compras","data":"2026-10-11","hora":null,"checklist":[],"confianca":0.9,"motivo":"compra com vencimento no dia 11"}
 
-Responda APENAS JSON neste formato, um item por linha recebida, na mesma ordem:
-{"items":[{"linha":"texto exato da linha","kind":"...","titulo":"...","valor":número ou null,"categoria":"..." ou null,"data":"YYYY-MM-DD" ou null,"hora":"HH:MM" ou null,"checklist":[],"confianca":0.0,"motivo":"..."}]}`
+Responda APENAS JSON neste formato, ${ctx.split ? 'separando em itens distintos caso alguma linha misture mais de uma tarefa ou gasto' : 'um item por linha recebida, na mesma ordem'}:
+{"items":[{"linha":"texto exato da linha ou trecho","kind":"...","titulo":"...","valor":número ou null,"categoria":"..." ou null,"data":"YYYY-MM-DD" ou null,"hora":"HH:MM" ou null,"checklist":[],"confianca":0.0,"motivo":"..."}]}`
 }
 
 function str(v, max)
@@ -90,6 +90,7 @@ export function sanitizeDumpRequest(body)
     lines,
     today,
     weekday: String(body?.weekday || '').slice(0, 12),
+    split: Boolean(body?.split),
   }
 }
 
@@ -163,13 +164,15 @@ export async function classifyDumpWithAI(ctx)
     try
     {
       const parsed = parseJsonFromText(await run())
-      const rawItems = Array.isArray(parsed?.items) ? parsed.items.slice(0, ctx.lines.length) : []
+      const maxOut = ctx.split ? MAX_LINES : ctx.lines.length
+      const rawItems = Array.isArray(parsed?.items) ? parsed.items.slice(0, maxOut) : []
       const items = []
       rawItems.forEach((raw, i) =>
       {
-        // a linha devolvida precisa ser uma das enviadas; senão vale a posição
         const said = typeof raw?.linha === 'string' ? raw.linha.trim() : ''
-        const linha = ctx.lines.includes(said) ? said : ctx.lines[i]
+        const linha = ctx.split
+          ? (said || ctx.lines[i] || str(raw?.titulo, MAX_LINE))
+          : (ctx.lines.includes(said) ? said : ctx.lines[i])
         const item = linha ? sanitizeDumpAiItem(raw, linha, ctx.today) : null
         if (item) items.push(item)
       })

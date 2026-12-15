@@ -1,11 +1,11 @@
 import { View } from 'react-native'
 import { Icon } from '../../../ui/Icon'
-import { findHabit, habitPct, aguaMetaMl, aguaMlPorCopo } from '@simply-life/shared'
+import { findHabit, habitPct, aguaMlPorCopo } from '@simply-life/shared'
 import { PrimaryButton, PressableScale, ProgressRing, Text } from '../../../ui'
 import { useTheme } from '../../../theme/ThemeProvider'
 import { useDataStore } from '../../../store/dataStore'
 import { useAuthStore } from '../../../store/authStore'
-import { SeletorAgua } from '../../inicio/InicioExtras'
+import { rotuloAgua, SeletorAgua } from '../../inicio/InicioExtras'
 
 export function HydrationPanel()
 {
@@ -13,17 +13,13 @@ export function HydrationPanel()
   const habits = useDataStore((s) => s.habits)
   const addWaterCup = useDataStore((s) => s.addWaterCup)
   const removeWaterCup = useDataStore((s) => s.removeWaterCup)
-  const patchAgua = useDataStore((s) => s.patchAguaHabit)
   const isGuest = useAuthStore((s) => s.isGuest)
   const agua = findHabit(habits, 'agua')
   const ml = aguaMlPorCopo(agua)
   const pct = habitPct(agua)
   const atual = agua?.progressoAtual ?? 0
   const meta = agua?.metaDiaria ?? 10
-  const exibir = agua?.config?.exibir_agua === 'litros' ? 'litros' : 'copos'
-  const progresso = exibir === 'litros'
-    ? `${atual * ml} ml / ${(aguaMetaMl(agua) / 1000).toFixed(1).replace('.', ',')} L`
-    : `${atual} de ${meta} copos`
+  const progresso = agua ? rotuloAgua(agua) : `${atual}/${meta} · 0 ml`
 
   const cups = (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -91,20 +87,9 @@ export function HydrationPanel()
           <Text variant="bodyStrong" style={{ fontSize: 19, lineHeight: 24, fontVariant: ['tabular-nums'] }}>
             {progresso}
           </Text>
-          <View style={{ flexDirection: 'row', gap: 16 }}>
-            {(['copos', 'litros'] as const).map((id) => (
-              <PressableScale
-                key={id}
-                accessibilityRole="button"
-                onPress={() => void patchAgua({ exibir: id }, isGuest)}
-                style={{ minHeight: 36, justifyContent: 'center', borderBottomWidth: exibir === id ? 2 : 0, borderBottomColor: colors.brandInk }}
-              >
-                <Text variant="caption" color={exibir === id ? colors.ink : colors.inkMuted}>
-                  {id === 'copos' ? 'Copos' : 'Litros'}
-                </Text>
-              </PressableScale>
-            ))}
-          </View>
+          <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+            Copo de {ml} ml
+          </Text>
         </View>
       </View>
 

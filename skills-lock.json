@@ -7,6 +7,20 @@
       "source": "wwewtech/anti-slop-design",
       "sourceType": "github"
     },
+    "antislop-design": {
+      "commit": "3972e178b4d1a1b7c7da0dd35dee5d19250fd7c5",
+      "computedHash": "fc0cd71f17e0ba92cf88a68f7db1301e393423b36404fc71535e25758d2323f9",
+      "skillPath": "SKILL.md",
+      "source": "Vanszs/AntiSlopUI",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
     "no-slop-ui": {
       "commit": "3e380e878707b4fa0f16eac408e16946de54ea45",
       "computedHash": "a9412c9523ce873332474bfe17f8cb067e3e26a575eae18c37524012d8a9c1e7",

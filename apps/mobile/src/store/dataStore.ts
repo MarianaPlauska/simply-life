@@ -250,6 +250,8 @@ type DataState = {
   removeFinanceTx: (id: string, isGuest?: boolean) => Promise<{ ok: boolean; error?: string }>
   /** apaga vários (parcelas de uma compra) */
   removeFinanceTxs: (ids: string[], isGuest?: boolean) => Promise<{ ok: boolean; error?: string }>
+  /** apaga os lançamentos do mês atual e zera o saldo inicial */
+  resetCurrentMonth: (isGuest?: boolean) => Promise<{ ok: boolean; removed: number; error?: string }>
   addFinanceGoal: (titulo: string, meta: number) => void
   /** guardar dinheiro numa meta (valor negativo = retirar) */
   contributeFinanceGoal: (id: number, valor: number) => Promise<{ ok: boolean; error?: string }>
@@ -1509,16 +1511,56 @@ export const useDataStore = create<DataState>((set, get) => ({
     const before = get().finance
     const drop = new Set(ids)
     set({ finance: before.filter((t) => !drop.has(t.id)) })
-    if (useLocal(isGuest)) return { ok: true }
+    if (useLocal(isGuest))
+    {
+      await writeOffline(get())
+      return { ok: true }
+    }
     try
     {
       await deleteDespesas(ids)
+      await writeOffline(get())
       return { ok: true }
     }
     catch (e)
     {
       set({ finance: before })
       return { ok: false, error: friendlyError(e, 'Não consegui apagar') }
+    }
+  },
+
+  resetCurrentMonth: async (isGuest) =>
+  {
+    const mesAtual = localTodayIso().slice(0, 7)
+    const beforeFinance = get().finance
+    const beforeCash = get().cashAccount
+    const ids = beforeFinance
+      .filter((t) => String(t.data ?? '').slice(0, 7) === mesAtual)
+      .map((t) => t.id)
+    const drop = new Set(ids)
+
+    set({
+      finance: beforeFinance.filter((t) => !drop.has(t.id)),
+      cashAccount: { ...beforeCash, saldoInicial: 0 },
+    })
+
+    if (useLocal(isGuest))
+    {
+      await writeOffline(get())
+      return { ok: true, removed: ids.length }
+    }
+
+    try
+    {
+      if (ids.length > 0) await deleteDespesas(ids)
+      await upsertCashAccount(0)
+      await writeOffline(get())
+      return { ok: true, removed: ids.length }
+    }
+    catch (e)
+    {
+      set({ finance: beforeFinance, cashAccount: beforeCash })
+      return { ok: false, removed: 0, error: friendlyError(e, 'Não consegui recomeçar o mês') }
     }
   },
 
