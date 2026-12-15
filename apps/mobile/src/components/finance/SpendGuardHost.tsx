@@ -56,24 +56,13 @@ export function SpendGuardHost({ host = 'root' }: { host?: SpendGuardHostId })
             ...elevation.fab,
           }}
         >
-          <View
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 999,
-              backgroundColor: `${colors.attention}1F`,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Icon name="wallet-outline" size={24} color={colors.attention} weight="duotone" />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Icon name="wallet-outline" size={22} color={colors.attention} weight="regular" />
+            <Text variant="section" style={{ flex: 1 }}>{mine.titulo}</Text>
           </View>
-          <View style={{ gap: 6 }}>
-            <Text variant="section">{mine.titulo}</Text>
-            <Text variant="body" muted>{mine.mensagem}</Text>
-          </View>
+          <Text variant="body" muted>{mine.mensagem}</Text>
           {pior ? (
-            <View style={{ gap: 8, padding: 12, borderRadius: 14, backgroundColor: colors.hairline }}>
+            <View style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.hairline }}>
               <Text variant="caption" muted>{mes}</Text>
               <Row label="Sobra prevista" value={formatBRL(pior.sobraAntes)} />
               <Row label="Esse gasto" value={`-${formatBRL(pior.impacto)}`} />
@@ -90,7 +79,7 @@ export function SpendGuardHost({ host = 'root' }: { host?: SpendGuardHostId })
             {mine.bloquear ? null : (
               <PrimaryButton
                 label={wait > 0 ? `Salvar mesmo assim (${wait})` : 'Salvar mesmo assim'}
-                variant="ghost"
+                variant="link"
                 disabled={wait > 0}
                 onPress={() =>
                 {
@@ -111,7 +100,7 @@ function Row({ label, value, strong, color }: { label: string; value: string; st
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <Text variant={strong ? 'bodyStrong' : 'body'} style={{ flex: 1, fontSize: 14 }}>{label}</Text>
-      <Text variant={strong ? 'bodyStrong' : 'body'} style={{ fontSize: 14 }} color={color}>{value}</Text>
+      <Text variant={strong ? 'bodyStrong' : 'body'} style={{ fontSize: 14, fontVariant: ['tabular-nums'] }} color={color}>{value}</Text>
     </View>
   )
 }

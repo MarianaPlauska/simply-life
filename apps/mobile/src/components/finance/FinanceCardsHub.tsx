@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { Icon } from '../../ui/Icon'
 import { formatBRL, cardFaturaAbertaDisplay, cardUso, type FinanceCard } from '@simply-life/shared'
 import {
-  Card,
   Text,
-  ListRow,
   EmptyState,
-  PressableScale,
   SectionHeader,
   PrimaryButton,
 } from '../../ui'
@@ -20,7 +17,6 @@ import { CardInvoiceSpendSheet } from './CardInvoiceSpendSheet'
 import { FinanceCardEditSheet } from './FinanceCardEditSheet'
 import { FinanceCardLedgerSheet } from './FinanceCardLedgerSheet'
 import { CardExtraSheet } from './CardExtraSheet'
-import { Panel } from '../../ui/Panel'
 import { useWebDesk } from '../dashboard/web/webBox'
 import { WebHoverable } from '../dashboard/web/WebHoverable'
 import { webStyle } from '../dashboard/web/webStyle'
@@ -44,13 +40,13 @@ const ACTIONS = [
 ]
 
 /**
- * Aba Cartões - carousel, CRUD local, lançamentos e gasto.
+ * Aba Cartões - carousel, CRUD local, lançamentos e gasto em layout plano.
  */
 export function FinanceCardsHub({
   cards,
 }: Props)
 {
-  const { colors, space, radius } = useTheme()
+  const { colors, space } = useTheme()
   const txs = useDataStore((s) => s.finance)
   const payCardInvoice = useDataStore((s) => s.payCardInvoice)
   const isGuest = useAuthStore((s) => s.isGuest)
@@ -69,9 +65,8 @@ export function FinanceCardsHub({
   const uso = primary ? cardUso(primary, txs) : null
   const faturaPrimary = uso?.fatura ?? 0
   const usadoPct = uso?.usadoPct ?? 0
-  // limite de {x}, mais o adicional do ciclo quando houver
   const limiteTexto = uso
-    ? `${formatBRL(primary!.limite)}${uso.adicional > 0 ? ` + ${formatBRL(uso.adicional)} de adicional` : ''}`
+    ? `${formatBRL(primary!.limite)}${uso.adicional > 0 ? ` + ${formatBRL(uso.adicional)} adicional` : ''}`
     : ''
 
   useEffect(() =>
@@ -93,13 +88,11 @@ export function FinanceCardsHub({
   {
     return (
       <View style={{ gap: space.md }}>
-        <Card tone="elevated" style={{ gap: space.md }}>
-          <EmptyState
-            title="Nenhum cartão"
-            body="Crie o primeiro cartão aqui. Não precisa da web."
-          />
-          <PrimaryButton label="Novo cartão" onPress={() => setCreateOpen(true)} />
-        </Card>
+        <EmptyState
+          title="Nenhum cartão"
+          body="Crie o primeiro cartão para acompanhar limite e fatura."
+        />
+        <PrimaryButton label="Novo cartão" onPress={() => setCreateOpen(true)} />
         <FinanceCardEditSheet
           card={null}
           mode="create"
@@ -161,7 +154,6 @@ export function FinanceCardsHub({
     </>
   )
 
-  // computador: ações numa barra de botões, cartão e fatura lado a lado, lista em tabela
   if (desk)
   {
     const cols = 'minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)'
@@ -169,31 +161,48 @@ export function FinanceCardsHub({
       gasto: 'Gasto no cartão',
       lancamentos: 'Lançamentos',
       editar: 'Editar',
-      adicional: 'Adicional do mês',
-      fatura: 'Ver fatura',
+      adicional: 'Adicional',
+      fatura: 'Fatura',
     }
     return (
-      <View style={{ gap: 16 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      <View style={{ gap: 20 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 16,
+            flexWrap: 'wrap',
+            paddingBottom: 12,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.hairline,
+          }}
+        >
           <Text variant="caption" muted style={{ marginRight: 'auto' }}>
-            {primary ? `Selecionado: ${primary.nome}` : 'Cartões'}
+            {primary ? primary.nome : 'Cartões'}
           </Text>
           {ACTIONS.map((a) => (
-            <PrimaryButton
+            <Pressable
               key={a.id}
-              label={deskLabel[a.id] ?? a.label}
-              size="sm"
-              variant="ghost"
-              icon={a.icon}
+              accessibilityRole="button"
               onPress={() => onAction(a.id)}
-              style={{ minWidth: 0 }}
-            />
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40, opacity: pressed ? 0.65 : 1 })}
+            >
+              <Icon name={a.icon} size={16} weight="regular" color={colors.inkMuted} />
+              <Text variant="label" color={colors.inkMuted}>{deskLabel[a.id] ?? a.label}</Text>
+            </Pressable>
           ))}
-          <PrimaryButton label="Novo cartão" size="sm" icon="add" onPress={() => setCreateOpen(true)} style={{ minWidth: 0 }} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setCreateOpen(true)}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40, opacity: pressed ? 0.65 : 1 })}
+          >
+            <Icon name="add" size={16} weight="regular" color={colors.axel} />
+            <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>Novo cartão</Text>
+          </Pressable>
         </View>
 
         <View style={deskGrid.grid}>
-          <Panel>
+          <View>
             <CardCarousel
               cards={cards}
               selectedId={visibleId}
@@ -205,108 +214,100 @@ export function FinanceCardsHub({
               onVisibleChange={setVisibleId}
               maxCardWidth={320}
             />
-          </Panel>
+          </View>
           {primary ? (
-            <Panel style={deskGrid.span2}>
-              <View style={{ gap: 16 }}>
-                <DeskPanelHeader title="Limite e fatura" subtitle={primary.nome} />
-                <View style={{ flexDirection: 'row', columnGap: 48, rowGap: 12, flexWrap: 'wrap' }}>
-                  <View style={{ gap: 2 }}>
-                    <Text variant="caption" muted>Disponível</Text>
-                    <Text style={{ fontFamily: WEB_DISPLAY_FONT, fontSize: 32, lineHeight: 40, color: colors.health }}>
-                      {formatBRL(uso?.disponivel ?? 0)}
-                    </Text>
-                  </View>
-                  <View style={{ gap: 2 }}>
-                    <Text variant="caption" muted>Fatura aberta</Text>
-                    <Text style={{ fontFamily: WEB_DISPLAY_FONT, fontSize: 32, lineHeight: 40, color: colors.ink }}>
-                      {formatBRL(faturaPrimary)}
-                    </Text>
-                  </View>
-                  <View style={{ gap: 2 }}>
-                    <Text variant="caption" muted>Vencimento</Text>
-                    <Text style={{ fontFamily: WEB_DISPLAY_FONT, fontSize: 32, lineHeight: 40, color: colors.ink }}>
-                      Dia {String(primary.diaVencimento).padStart(2, '0')}
-                    </Text>
-                  </View>
-                </View>
-                <View style={{ gap: 8 }}>
-                  <View style={{ height: 8, borderRadius: 999, backgroundColor: colors.hairline, overflow: 'hidden' }}>
-                    <View style={{ width: `${usadoPct}%`, height: '100%', backgroundColor: colors.axelFill }} />
-                  </View>
-                  <Text variant="caption" muted>
-                    {usadoPct}% do limite de {limiteTexto}. {uso?.reseta ? 'Volta ao valor cheio no dia do fechamento.' : 'O crédito só sai do saldo quando a fatura é paga.'}
+            <View style={[deskGrid.span2, { gap: 16, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.hairline }]}>
+              <DeskPanelHeader title="Limite e fatura" subtitle={primary.nome} />
+              <View style={{ flexDirection: 'row', columnGap: 48, rowGap: 12, flexWrap: 'wrap' }}>
+                <View style={{ gap: 2 }}>
+                  <Text variant="caption" muted>Disponível</Text>
+                  <Text style={{ fontFamily: WEB_DISPLAY_FONT, fontSize: 32, lineHeight: 40, color: colors.health, fontVariant: ['tabular-nums'] }}>
+                    {formatBRL(uso?.disponivel ?? 0)}
                   </Text>
                 </View>
-                {faturaPrimary > 0 ? (
-                  <PrimaryButton
-                    label="Pagar fatura"
-                    size="sm"
-                    onPress={() => void payCardInvoice(primary.id, isGuest)}
-                  />
-                ) : null}
+                <View style={{ gap: 2 }}>
+                  <Text variant="caption" muted>Fatura aberta</Text>
+                  <Text style={{ fontFamily: WEB_DISPLAY_FONT, fontSize: 32, lineHeight: 40, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+                    {formatBRL(faturaPrimary)}
+                  </Text>
+                </View>
+                <View style={{ gap: 2 }}>
+                  <Text variant="caption" muted>Vencimento</Text>
+                  <Text style={{ fontFamily: WEB_DISPLAY_FONT, fontSize: 32, lineHeight: 40, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+                    Dia {String(primary.diaVencimento).padStart(2, '0')}
+                  </Text>
+                </View>
               </View>
-            </Panel>
+              <View style={{ gap: 6 }}>
+                <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.hairline, overflow: 'hidden' }}>
+                  <View style={{ width: `${usadoPct}%`, height: '100%', backgroundColor: colors.axelFill }} />
+                </View>
+                <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+                  {usadoPct}% de {limiteTexto}
+                </Text>
+              </View>
+              {faturaPrimary > 0 ? (
+                <PrimaryButton
+                  label="Pagar fatura"
+                  size="sm"
+                  onPress={() => void payCardInvoice(primary.id, isGuest)}
+                />
+              ) : null}
+            </View>
           ) : null}
 
-          <Panel style={deskGrid.spanAll}>
-            <View>
-              <DeskPanelHeader title="Seus cartões" />
-              <View style={{ marginHorizontal: -20, marginBottom: -16 }}>
-                <View
-                  style={webStyle({
-                    display: 'grid',
-                    gridTemplateColumns: cols,
-                    columnGap: 16,
-                    paddingHorizontal: 20,
-                    paddingBottom: 10,
-                    borderBottomWidth: 1,
-                    borderBottomColor: colors.hairline,
-                  })}
-                >
-                  {['Cartão', 'Bandeira', 'Vencimento', 'Fatura aberta', 'Limite'].map((h, i) => (
-                    <Text key={h} variant="label" muted style={i >= 3 ? { textAlign: 'right' } : undefined}>{h}</Text>
-                  ))}
-                </View>
-                {cards.map((card, i) => (
-                  <WebHoverable
-                    key={`row-${card.id}`}
-                    onPress={() =>
-                    {
-                      setVisibleId(card.id)
-                      setDetailId(card.id)
-                    }}
-                    accessibilityLabel={`Abrir ${card.nome}`}
-                    style={(hovered) => webStyle({
-                      display: 'grid',
-                      gridTemplateColumns: cols,
-                      columnGap: 16,
-                      alignItems: 'center',
-                      minHeight: 52,
-                      paddingHorizontal: 20,
-                      paddingVertical: 10,
-                      borderBottomWidth: i < cards.length - 1 ? 1 : 0,
-                      borderBottomColor: colors.hairline,
-                      backgroundColor: hovered ? colors.surface : 'transparent',
-                      cursor: 'pointer',
-                    })}
-                  >
-                    <Text variant="body" style={{ fontSize: 16, lineHeight: 22 }} numberOfLines={1}>
-                      {card.nome}{card.status === 'ativo' ? '' : ' (bloqueado)'}
-                    </Text>
-                    <Text variant="caption" muted>{card.bandeira === 'visa' ? 'Visa' : 'Mastercard'}</Text>
-                    <Text variant="caption" muted>Dia {String(card.diaVencimento).padStart(2, '0')}</Text>
-                    <Text variant="body" style={{ fontSize: 16, lineHeight: 22, textAlign: 'right', fontVariant: ['tabular-nums'] }}>
-                      {formatBRL(cardFaturaAbertaDisplay(card, txs))}
-                    </Text>
-                    <Text variant="body" style={{ fontSize: 16, lineHeight: 22, textAlign: 'right', fontVariant: ['tabular-nums'] }}>
-                      {formatBRL(card.limite)}
-                    </Text>
-                  </WebHoverable>
-                ))}
-              </View>
+          <View style={deskGrid.spanAll}>
+            <DeskPanelHeader title="Seus cartões" />
+            <View
+              style={webStyle({
+                display: 'grid',
+                gridTemplateColumns: cols,
+                columnGap: 16,
+                paddingBottom: 10,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.hairline,
+              })}
+            >
+              {['Cartão', 'Bandeira', 'Vencimento', 'Fatura aberta', 'Limite'].map((h, i) => (
+                <Text key={h} variant="label" muted style={i >= 3 ? { textAlign: 'right' } : undefined}>{h}</Text>
+              ))}
             </View>
-          </Panel>
+            {cards.map((card, i) => (
+              <WebHoverable
+                key={`row-${card.id}`}
+                onPress={() =>
+                {
+                  setVisibleId(card.id)
+                  setDetailId(card.id)
+                }}
+                accessibilityLabel={`Abrir ${card.nome}`}
+                style={(hovered) => webStyle({
+                  display: 'grid',
+                  gridTemplateColumns: cols,
+                  columnGap: 16,
+                  alignItems: 'center',
+                  minHeight: 52,
+                  paddingVertical: 10,
+                  borderBottomWidth: i < cards.length - 1 ? 1 : 0,
+                  borderBottomColor: colors.hairline,
+                  backgroundColor: hovered ? colors.surface : 'transparent',
+                  cursor: 'pointer',
+                })}
+              >
+                <Text variant="body" style={{ fontSize: 16, lineHeight: 22 }} numberOfLines={1}>
+                  {card.nome}{card.status === 'ativo' ? '' : ' (bloqueado)'}
+                </Text>
+                <Text variant="caption" muted>{card.bandeira === 'visa' ? 'Visa' : 'Mastercard'}</Text>
+                <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>Dia {String(card.diaVencimento).padStart(2, '0')}</Text>
+                <Text variant="body" style={{ fontSize: 16, lineHeight: 22, textAlign: 'right', fontVariant: ['tabular-nums'] }}>
+                  {formatBRL(cardFaturaAbertaDisplay(card, txs))}
+                </Text>
+                <Text variant="body" style={{ fontSize: 16, lineHeight: 22, textAlign: 'right', fontVariant: ['tabular-nums'] }}>
+                  {formatBRL(card.limite)}
+                </Text>
+              </WebHoverable>
+            ))}
+          </View>
         </View>
         {sheets}
       </View>
@@ -314,14 +315,25 @@ export function FinanceCardsHub({
   }
 
   return (
-    <View style={{ gap: space.lg }}>
+    <View style={{ gap: space.md }}>
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-        <PrimaryButton
-          label="+ Novo cartão"
-          size="sm"
-          variant="secondary"
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Novo cartão"
           onPress={() => setCreateOpen(true)}
-        />
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            minHeight: 44,
+            opacity: pressed ? 0.65 : 1,
+          })}
+        >
+          <Icon name="add" size={16} weight="regular" color={colors.axel} />
+          <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+            Novo cartão
+          </Text>
+        </Pressable>
       </View>
 
       <CardCarousel
@@ -339,73 +351,58 @@ export function FinanceCardsHub({
         style={{
           flexDirection: 'row',
           justifyContent: 'space-between',
-          gap: space.sm,
+          gap: 4,
+          paddingVertical: 8,
+          borderTopWidth: 1,
+          borderBottomWidth: 1,
+          borderColor: colors.hairline,
         }}
       >
         {ACTIONS.map((a) => (
-          <PressableScale
+          <Pressable
             key={a.id}
             onPress={() => onAction(a.id)}
             accessibilityRole="button"
             accessibilityLabel={a.label}
-            style={{
+            style={({ pressed }) => ({
               flex: 1,
               alignItems: 'center',
-              gap: 12,
-              minHeight: 72,
+              gap: 6,
+              minHeight: 56,
               justifyContent: 'center',
-            }}
+              opacity: pressed ? 0.65 : 1,
+            })}
           >
-            <View
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: 14,
-                backgroundColor: colors.elevated,
-                borderWidth: 1,
-                borderColor: colors.hairline,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Icon name={a.icon} size={20} color={colors.ink} />
-            </View>
+            <Icon name={a.icon} size={20} weight="regular" color={colors.inkMuted} />
             <Text variant="micro" muted style={{ fontSize: 12 }}>
               {a.label}
             </Text>
-          </PressableScale>
+          </Pressable>
         ))}
       </View>
 
       {primary ? (
-        <Card tone="elevated" style={{ gap: space.md, borderRadius: radius.sheet }}>
-          <SectionHeader
-            title="Limite & fatura"
-            subtitle={primary.nome}
-          />
+        <View style={{ gap: space.sm, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+          <SectionHeader title="Limite e fatura" subtitle={primary.nome} />
           <View style={{ flexDirection: 'row', gap: space.md }}>
-            <View style={{ flex: 1, gap: 6 }}>
-              <Text variant="caption" muted>
-                Disponível
-              </Text>
-              <Text variant="title" color={colors.health} style={{ fontSize: 19 }}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text variant="caption" muted>Disponível</Text>
+              <Text variant="title" color={colors.health} style={{ fontSize: 20, fontVariant: ['tabular-nums'] }}>
                 {formatBRL(uso?.disponivel ?? 0)}
               </Text>
             </View>
-            <View style={{ flex: 1, gap: 6 }}>
-              <Text variant="caption" muted>
-                Fatura aberta
-              </Text>
-              <Text variant="title" color={colors.finance} style={{ fontSize: 19 }}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text variant="caption" muted>Fatura aberta</Text>
+              <Text variant="title" color={colors.ink} style={{ fontSize: 20, fontVariant: ['tabular-nums'] }}>
                 {formatBRL(faturaPrimary)}
               </Text>
             </View>
           </View>
           <View
             style={{
-              height: 8,
-              borderRadius: 999,
-              backgroundColor: colors.axelMuted,
+              height: 6,
+              borderRadius: 3,
+              backgroundColor: colors.hairline,
               overflow: 'hidden',
             }}
           >
@@ -417,8 +414,8 @@ export function FinanceCardsHub({
               }}
             />
           </View>
-          <Text variant="caption" muted>
-            {formatBRL(faturaPrimary)} / {limiteTexto} · {uso?.reseta ? 'volta ao valor cheio no fechamento' : 'crédito não sai do saldo até pagar'}
+          <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+            {formatBRL(faturaPrimary)} / {limiteTexto}
           </Text>
           {faturaPrimary > 0 ? (
             <PrimaryButton
@@ -427,27 +424,48 @@ export function FinanceCardsHub({
               onPress={() => void payCardInvoice(primary.id, isGuest)}
             />
           ) : null}
-        </Card>
+        </View>
       ) : null}
 
-      <View style={{ gap: space.sm }}>
+      <View style={{ gap: space.xs }}>
         <SectionHeader title="Seus cartões" />
-        <Card tone="inset" style={{ paddingVertical: space.sm }}>
+        <View>
           {cards.map((card, i) => (
-            <ListRow
+            <Pressable
               key={`row-${card.id}`}
-              title={card.nome}
-              subtitle={`${card.bandeira === 'visa' ? 'Visa' : 'Mastercard'} · vence dia ${String(card.diaVencimento).padStart(2, '0')}`}
-              right={card.status === 'ativo' ? formatBRL(card.limite) : 'Bloq.'}
-              showSeparator={i < cards.length - 1}
+              accessibilityRole="button"
+              accessibilityLabel={`Abrir ${card.nome}`}
               onPress={() =>
               {
                 setVisibleId(card.id)
                 setDetailId(card.id)
               }}
-            />
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                minHeight: 56,
+                paddingVertical: 10,
+                borderTopWidth: i > 0 ? 1 : 0,
+                borderTopColor: colors.hairline,
+                opacity: pressed ? 0.65 : 1,
+              })}
+            >
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Lexend_500Medium' }}>
+                  {card.nome}
+                </Text>
+                <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+                  {card.bandeira === 'visa' ? 'Visa' : 'Mastercard'} · vence dia {String(card.diaVencimento).padStart(2, '0')}
+                </Text>
+              </View>
+              <Text variant="body" style={{ fontFamily: 'Lexend_500Medium', fontVariant: ['tabular-nums'] }}>
+                {card.status === 'ativo' ? formatBRL(card.limite) : 'Bloq.'}
+              </Text>
+              <Icon name="chevron-forward" size={16} color={colors.inkFaint} />
+            </Pressable>
           ))}
-        </Card>
+        </View>
       </View>
 
       {sheets}

@@ -1,23 +1,18 @@
 import { type ReactNode, useMemo, useState } from 'react'
-import { TextInput, View, type TextStyle } from 'react-native'
+import { Pressable, TextInput, View, type TextStyle } from 'react-native'
 import { formatBRL } from '@simply-life/shared'
 import {
   SectionHeader,
-  ListRow,
   PrimaryButton,
   EmptyState,
   SubNavTabs,
   Text,
   Icon,
   SwipeRow,
-  GroupedList,
-  GroupedRow,
-  RowGlyph,
 } from '../../ui'
 import { useRouter } from 'expo-router'
 import { confirmDestructive } from '../../lib/confirmDestructive'
 import { useAuthStore } from '../../store/authStore'
-import { Panel } from '../../ui/Panel'
 import { useWebDesk } from '../dashboard/web/webBox'
 import { WebHoverable } from '../dashboard/web/WebHoverable'
 import { webStyle } from '../dashboard/web/webStyle'
@@ -29,7 +24,7 @@ import { FinanceSpreadsheetPane } from './FinanceSpreadsheetPane'
 import { FinanceCsvPanel } from './FinanceCsvPanel'
 import { FinanceFoldersPane } from './FinanceFoldersPane'
 import { MOVIMENTOS_SUB_TABS, type MovimentosSubTab } from './financeNav'
-import { financeTxSubtitle } from '../../lib/financeTxLabel'
+import { financeTxSubtitle, normalizeFinanceTitle } from '../../lib/financeTxLabel'
 import { FinanceTxEditSheet } from './FinanceTxEditSheet'
 
 /** quantos lançamentos aparecem de cada vez no celular */
@@ -70,7 +65,7 @@ export function FinanceMovimentosTab({ subTab, onSubTabChange, summary }: Props)
   }
 
   const shown = rows.slice(0, limit)
-  // celular: um nível só. A lista fica direto; Planilha e Pastas abrem em tela própria.
+  // celular: extrato plano no estilo bancário nativo, separado por divisórias 1px
   return (
     <View style={{ gap: space.md }}>
       {summary}
@@ -78,19 +73,41 @@ export function FinanceMovimentosTab({ subTab, onSubTabChange, summary }: Props)
       <SectionHeader
         title="Lançamentos"
         action={
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <PrimaryButton
-              label="+ Receita"
-              variant="secondary"
-              size="sm"
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Nova receita"
               onPress={() => openCapture('expense', null, { studio: true, lancamento: 'receita' })}
-            />
-            <PrimaryButton
-              label="− Gasto"
-              variant="secondary"
-              size="sm"
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                minHeight: 44,
+                opacity: pressed ? 0.65 : 1,
+              })}
+            >
+              <Icon name="add" size={16} weight="regular" color={colors.health} />
+              <Text variant="label" color={colors.health} style={{ fontFamily: 'Lexend_500Medium' }}>
+                Receita
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Novo gasto"
               onPress={() => openCapture('expense', null, { studio: true })}
-            />
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                minHeight: 44,
+                opacity: pressed ? 0.65 : 1,
+              })}
+            >
+              <Icon name="remove" size={16} weight="regular" color={colors.axel} />
+              <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+                Gasto
+              </Text>
+            </Pressable>
           </View>
         }
       />
@@ -102,30 +119,60 @@ export function FinanceMovimentosTab({ subTab, onSubTabChange, summary }: Props)
           body="Ex.: lanche 8,00 na conta, compra no crédito ou reembolso 75."
         />
       ) : (
-        <View style={{ gap: 8 }}>
-          <GroupedList dividerLeft={12}>
-            {shown.map((t) => (
+        <View>
+          {shown.map((t, idx) =>
+          {
+            const titulo = normalizeFinanceTitle(t.titulo)
+            const isIncome = t.tipo === 'receita'
+            const valorTexto = t.valor > 0
+              ? `${isIncome ? '+' : '-'}${formatBRL(t.valor)}`
+              : 'Sem valor'
+            return (
               <SwipeRow
                 key={t.id}
-                bg={colors.elevated}
+                bg={colors.canvas}
                 right={{
                   label: 'Apagar',
                   icon: 'trash-outline',
                   color: colors.danger,
                   onPress: () =>
-                    confirmDestructive('Apagar lançamento?', t.titulo, () => void removeFinanceTx(t.id, isGuest), 'Apagar'),
+                    confirmDestructive('Apagar lançamento?', titulo, () => void removeFinanceTx(t.id, isGuest), 'Apagar'),
                 }}
               >
-                <ListRow
-                  title={t.titulo}
-                  subtitle={financeTxSubtitle(t)}
-                  right={t.valor > 0 ? `${formatBRL(t.valor)}` : 'Sem valor'}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${titulo}, ${valorTexto}. Editar`}
                   onPress={() => setEditingTx(t.id)}
-                  showSeparator={false}
-                />
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    minHeight: 56,
+                    paddingVertical: 10,
+                    borderTopWidth: idx > 0 ? 1 : 0,
+                    borderTopColor: colors.hairline,
+                    opacity: pressed ? 0.65 : 1,
+                  })}
+                >
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Lexend_500Medium' }}>
+                      {titulo}
+                    </Text>
+                    <Text variant="caption" muted numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>
+                      {financeTxSubtitle(t)}
+                    </Text>
+                  </View>
+                  <Text
+                    variant="body"
+                    color={t.valor <= 0 ? colors.inkMuted : isIncome ? colors.health : colors.ink}
+                    style={{ fontFamily: 'Lexend_500Medium', fontVariant: ['tabular-nums'] }}
+                  >
+                    {valorTexto}
+                  </Text>
+                </Pressable>
               </SwipeRow>
-            ))}
-          </GroupedList>
+            )
+          })}
           {rows.length > limit ? (
             <PrimaryButton
               label={`Mostrar mais (${rows.length - limit})`}
@@ -136,21 +183,48 @@ export function FinanceMovimentosTab({ subTab, onSubTabChange, summary }: Props)
         </View>
       )}
 
-      <GroupedList>
-        <GroupedRow
-          leading={<RowGlyph name="grid" color={colors.finance} />}
-          title="Planilha"
-          subtitle="Editar em grade e importar CSV"
+      <View style={{ borderTopWidth: 1, borderTopColor: colors.hairline }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Planilha"
           onPress={() => router.push('/financas/planilha' as never)}
-          chevron
-        />
-        <GroupedRow
-          leading={<RowGlyph name="folder" color={colors.finance} />}
-          title="Pastas de gastos"
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            minHeight: 52,
+            paddingVertical: 10,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.hairline,
+            opacity: pressed ? 0.65 : 1,
+          })}
+        >
+          <Icon name="grid" size={20} weight="regular" color={colors.inkMuted} />
+          <Text variant="body" style={{ flex: 1 }}>
+            Planilha
+          </Text>
+          <Icon name="chevron-forward" size={16} color={colors.inkFaint} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Pastas de gastos"
           onPress={() => router.push('/financas/pastas' as never)}
-          chevron
-        />
-      </GroupedList>
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            minHeight: 52,
+            paddingVertical: 10,
+            opacity: pressed ? 0.65 : 1,
+          })}
+        >
+          <Icon name="folder" size={20} weight="regular" color={colors.inkMuted} />
+          <Text variant="body" style={{ flex: 1 }}>
+            Pastas de gastos
+          </Text>
+          <Icon name="chevron-forward" size={16} color={colors.inkFaint} />
+        </Pressable>
+      </View>
       <FinanceTxEditSheet txId={editingTx} onClose={() => setEditingTx(null)} />
     </View>
   )
@@ -158,7 +232,7 @@ export function FinanceMovimentosTab({ subTab, onSubTabChange, summary }: Props)
 
 type Filtro = 'tudo' | 'despesa' | 'receita'
 
-/** Extrato no computador: números do mês, barra de busca e filtro, e a tabela. */
+/** Extrato no computador: números do mês, barra de busca e filtro, e a tabela plana. */
 function FinanceMovimentosDesk({
   subTab,
   onSubTabChange,
@@ -200,23 +274,25 @@ function FinanceMovimentosDesk({
         value={subTab}
         onChange={onSubTabChange}
         accent="finance"
+        variant="line"
       />
 
       {summary}
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 16,
+          flexWrap: 'wrap',
+          paddingBottom: 12,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.hairline,
+        }}
+      >
         {isTable ? (
           <>
-            <View
-              style={{
-                flexDirection: 'row',
-                padding: 3,
-                borderRadius: 10,
-                borderWidth: 1,
-                borderColor: colors.hairline,
-                backgroundColor: colors.elevated,
-              }}
-            >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
               {filtros.map((f) =>
               {
                 const on = f.id === filtro
@@ -226,14 +302,17 @@ function FinanceMovimentosDesk({
                     onPress={() => setFiltro(f.id)}
                     accessibilityLabel={`Mostrar ${f.label.toLowerCase()}`}
                     style={(hovered) => webStyle({
-                      paddingHorizontal: 14,
-                      paddingVertical: 6,
-                      borderRadius: 8,
-                      backgroundColor: on ? colors.surface : hovered ? colors.canvas : 'transparent',
+                      minHeight: 40,
+                      justifyContent: 'center',
+                      borderBottomWidth: 2,
+                      borderBottomColor: on ? colors.finance : 'transparent',
+                      opacity: hovered && !on ? 0.75 : 1,
                       cursor: 'pointer',
                     })}
                   >
-                    <Text variant="caption" color={on ? colors.ink : colors.inkMuted}>{f.label}</Text>
+                    <Text variant="caption" color={on ? colors.ink : colors.inkMuted} style={{ fontFamily: on ? 'Lexend_500Medium' : 'Lexend_400Regular' }}>
+                      {f.label}
+                    </Text>
                   </WebHoverable>
                 )
               })}
@@ -244,13 +323,10 @@ function FinanceMovimentosDesk({
                 alignItems: 'center',
                 gap: 8,
                 height: 40,
-                width: 280,
+                width: 260,
                 maxWidth: '100%',
-                paddingHorizontal: 12,
-                borderRadius: 14,
-                borderWidth: 1,
-                borderColor: colors.hairline,
-                backgroundColor: colors.elevated,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.hairline,
               }}
             >
               <Icon name="search" size={16} color={colors.inkMuted} />
@@ -263,7 +339,7 @@ function FinanceMovimentosDesk({
                 style={webStyle({
                   flex: 1,
                   minWidth: 0,
-                  fontSize: 16,
+                  fontSize: 15,
                   fontFamily: 'Lexend_400Regular',
                   color: colors.ink,
                   outlineStyle: 'none',
@@ -273,8 +349,40 @@ function FinanceMovimentosDesk({
           </>
         ) : null}
         <View style={{ flex: 1 }} />
-        <PrimaryButton label="Nova receita" size="sm" variant="ghost" icon="download-outline" onPress={onNewIncome} style={{ minWidth: 0 }} />
-        <PrimaryButton label="Novo gasto" size="sm" icon="add" onPress={onNewExpense} style={{ minWidth: 0 }} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Nova receita"
+          onPress={onNewIncome}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            minHeight: 44,
+            opacity: pressed ? 0.65 : 1,
+          })}
+        >
+          <Icon name="add" size={16} weight="regular" color={colors.health} />
+          <Text variant="label" color={colors.health} style={{ fontFamily: 'Lexend_500Medium' }}>
+            Receita
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Novo gasto"
+          onPress={onNewExpense}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            minHeight: 44,
+            opacity: pressed ? 0.65 : 1,
+          })}
+        >
+          <Icon name="remove" size={16} weight="regular" color={colors.axel} />
+          <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+            Gasto
+          </Text>
+        </Pressable>
       </View>
 
       {subTab === 'pastas' ? (
@@ -285,7 +393,7 @@ function FinanceMovimentosDesk({
           <FinanceCsvPanel />
         </>
       ) : (
-        <Panel>
+        <View>
           {rows.length === 0 ? (
             <EmptyState
               title="Nenhum lançamento"
@@ -296,7 +404,7 @@ function FinanceMovimentosDesk({
           ) : (
             <FinanceTxTable rows={shown} onPress={setEditingTx} groupByDay={subTab === 'diario'} />
           )}
-        </Panel>
+        </View>
       )}
       <FinanceTxEditSheet txId={editingTx} onClose={() => setEditingTx(null)} />
     </View>

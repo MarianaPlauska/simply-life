@@ -1,17 +1,14 @@
 import { useEffect, useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { formatBRL, parseBrlNumber } from '@simply-life/shared'
 import {
-  Card,
   Text,
   SectionHeader,
   EmptyState,
   SubNavTabs,
-  GroupedList,
-  GroupedRow,
-  RowGlyph,
   Field,
   PrimaryButton,
+  Icon,
 } from '../../ui'
 import { confirmDestructive } from '../../lib/confirmDestructive'
 import { useTheme } from '../../theme/ThemeProvider'
@@ -26,7 +23,6 @@ import { FoodSpendCard } from '../food/FoodSpendCard'
 import { FinanceCareMoney } from './FinanceCareMoney'
 import { visibleAnaliseTabs, type AnaliseSubTab } from './financeNav'
 import { useModules } from '../../hooks/useModules'
-import { Panel } from '../../ui/Panel'
 import { useWebDesk } from '../dashboard/web/webBox'
 import { WEB_DISPLAY_FONT } from '../dashboard/web/webTypography'
 import { useFinanceDeskGrid } from './desk/deskLayout'
@@ -71,26 +67,46 @@ export function FinanceAnaliseTab({ subTab, onSubTabChange, hideTabs, onOpenSub 
     void hydrateCats()
   }, [hydrateCats])
 
-  // celular: lista com seta; cada item abre a sua tela (sem abas dentro de abas)
+  const analiseIcon = (id: AnaliseSubTab) =>
+    id === 'visao-geral' ? 'analytics' as const
+      : id === 'orcamentos' ? 'wallet' as const
+        : id === 'metas' ? 'flag' as const
+          : 'trending-up' as const
+
+  // celular: linhas planas nativas separadas por 1px, ícone monocromático sem caixa
   if (!desk && !hideTabs)
   {
     return (
-      <GroupedList>
-        {subTabs.map((t) => (
-          <GroupedRow
-            key={t.id}
-            leading={
-              <RowGlyph
-                name={t.id === 'visao-geral' ? 'analytics' : t.id === 'orcamentos' ? 'wallet' : t.id === 'metas' ? 'flag' : 'sparkles'}
-                color={colors.finance}
-              />
-            }
-            title={t.id === 'visao-geral' ? 'Visão do mês' : t.label}
-            onPress={() => onOpenSub?.(t.id)}
-            chevron
-          />
-        ))}
-      </GroupedList>
+      <View>
+        {subTabs.map((t, idx) =>
+        {
+          const title = t.id === 'visao-geral' ? 'Visão do mês' : t.label
+          return (
+            <Pressable
+              key={t.id}
+              accessibilityRole="button"
+              accessibilityLabel={title}
+              onPress={() => onOpenSub?.(t.id)}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                minHeight: 56,
+                paddingVertical: 10,
+                borderTopWidth: idx > 0 ? 1 : 0,
+                borderTopColor: colors.hairline,
+                opacity: pressed ? 0.65 : 1,
+              })}
+            >
+              <Icon name={analiseIcon(t.id)} size={20} weight="regular" color={colors.inkMuted} />
+              <Text variant="body" style={{ flex: 1 }}>
+                {title}
+              </Text>
+              <Icon name="chevron-forward" size={16} color={colors.inkFaint} />
+            </Pressable>
+          )
+        })}
+      </View>
     )
   }
 
@@ -98,6 +114,7 @@ export function FinanceAnaliseTab({ subTab, onSubTabChange, hideTabs, onOpenSub 
     <View style={{ gap: space.md }}>
       {hideTabs ? null : (
         <SubNavTabs
+          variant="line"
           tabs={subTabs}
           value={subTab}
           onChange={onSubTabChange}
@@ -113,78 +130,84 @@ export function FinanceAnaliseTab({ subTab, onSubTabChange, hideTabs, onOpenSub 
       {subTab === 'orcamentos' && <FinancePlanningPanel />}
 
       {subTab === 'metas' && desk && (
-        // computador: uma meta por célula da grade, e o formulário de nova meta junto
+        // computador: metas planas separadas por divisória 1px
         <View style={{ gap: 16 }}>
           <View style={deskGrid.grid}>
             {goals.map((goal) =>
             {
               const pct = goal.meta > 0 ? Math.min(100, Math.round((goal.atual / goal.meta) * 100)) : 0
               return (
-                <Panel key={goal.id}>
-                  <View style={{ gap: 12 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
-                      <Text variant="section" numberOfLines={1} style={{ flex: 1, fontSize: 19, lineHeight: 26 }}>{goal.titulo}</Text>
-                      <Text style={{ fontFamily: WEB_DISPLAY_FONT, fontSize: 28, lineHeight: 36, color: colors.ink }}>{pct}%</Text>
-                    </View>
-                    <View style={{ height: 8, borderRadius: radius.pill, backgroundColor: colors.hairline, overflow: 'hidden' }}>
-                      <View style={{ width: `${pct}%`, height: '100%', backgroundColor: colors.finance }} />
-                    </View>
-                    <Text variant="caption" muted>
-                      {formatBRL(goal.atual)} de {formatBRL(goal.meta)}
-                    </Text>
-                    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
-                      <View style={{ flex: 1 }}>
-                        <Field
-                          label="Valor"
-                          placeholder="Ex.: 150"
-                          keyboardType="decimal-pad"
-                          value={goalInput[goal.id] ?? ''}
-                          onChangeText={(v) => setGoalInput({ ...goalInput, [goal.id]: v })}
-                          style={{ backgroundColor: colors.canvas, minHeight: 44 }}
-                        />
-                      </View>
-                      <PrimaryButton label="Guardar" size="sm" onPress={() => void moveGoal(goal.id, 1)} style={{ minWidth: 0, alignSelf: 'flex-end' }} />
-                      <PrimaryButton label="Retirar" size="sm" variant="ghost" onPress={() => void moveGoal(goal.id, -1)} style={{ minWidth: 0, alignSelf: 'flex-end' }} />
-                    </View>
-                    <PrimaryButton
-                      label="Apagar meta"
-                      size="sm"
-                      variant="link"
-                      style={{ alignSelf: 'flex-start' }}
-                      onPress={() => confirmDestructive('Apagar meta', `"${goal.titulo}" será removida.`, () => void removeFinanceGoal(goal.id))}
-                    />
+                <View key={goal.id} style={{ gap: 12, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+                    <Text variant="section" numberOfLines={1} style={{ flex: 1, fontSize: 19, lineHeight: 26 }}>{goal.titulo}</Text>
+                    <Text style={{ fontFamily: WEB_DISPLAY_FONT, fontSize: 28, lineHeight: 36, color: colors.ink, fontVariant: ['tabular-nums'] }}>{pct}%</Text>
                   </View>
-                </Panel>
+                  <View style={{ height: 6, borderRadius: radius.pill, backgroundColor: colors.hairline, overflow: 'hidden' }}>
+                    <View style={{ width: `${pct}%`, height: '100%', backgroundColor: colors.finance }} />
+                  </View>
+                  <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+                    {formatBRL(goal.atual)} de {formatBRL(goal.meta)}
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
+                    <View style={{ flex: 1 }}>
+                      <Field
+                        label="Valor"
+                        placeholder="Ex.: 150"
+                        keyboardType="decimal-pad"
+                        value={goalInput[goal.id] ?? ''}
+                        onChangeText={(v) => setGoalInput({ ...goalInput, [goal.id]: v })}
+                        style={{ minHeight: 44 }}
+                      />
+                    </View>
+                    <PrimaryButton label="Guardar" size="sm" onPress={() => void moveGoal(goal.id, 1)} style={{ minWidth: 0, alignSelf: 'flex-end' }} />
+                    <PrimaryButton label="Retirar" size="sm" variant="ghost" onPress={() => void moveGoal(goal.id, -1)} style={{ minWidth: 0, alignSelf: 'flex-end' }} />
+                  </View>
+                  <PrimaryButton
+                    label="Apagar meta"
+                    size="sm"
+                    variant="link"
+                    style={{ alignSelf: 'flex-start' }}
+                    onPress={() => confirmDestructive('Apagar meta', `"${goal.titulo}" será removida.`, () => void removeFinanceGoal(goal.id))}
+                  />
+                </View>
               )
             })}
-            <Panel>
+            <View style={{ paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
               <FinanceGoalWizard />
-            </Panel>
+            </View>
           </View>
           {goalMsg ? <Text variant="caption" color={colors.danger}>{goalMsg}</Text> : null}
         </View>
       )}
 
       {subTab === 'metas' && !desk && (
-        <Card tone="elevated" style={{ gap: space.md }}>
+        <View style={{ gap: space.md }}>
           <SectionHeader title="Metas financeiras" />
           {goals.length === 0 ? (
-            <EmptyState title="Sem metas" body="Crie a primeira meta logo abaixo." />
+            <EmptyState title="Sem metas" body="Crie a primeira meta abaixo." />
           ) : (
-            goals.map((goal) =>
+            goals.map((goal, idx) =>
             {
               const pct = goal.meta > 0 ? Math.min(100, Math.round((goal.atual / goal.meta) * 100)) : 0
               return (
-                <View key={goal.id} style={{ gap: 8 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text variant="bodyStrong">{goal.titulo}</Text>
-                    <Text variant="caption" muted>
+                <View
+                  key={goal.id}
+                  style={{
+                    gap: 8,
+                    paddingTop: idx > 0 ? space.md : 0,
+                    borderTopWidth: idx > 0 ? 1 : 0,
+                    borderTopColor: colors.hairline,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                    <Text variant="bodyStrong" style={{ flex: 1 }}>{goal.titulo}</Text>
+                    <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
                       {formatBRL(goal.atual)} / {formatBRL(goal.meta)}
                     </Text>
                   </View>
                   <View
                     style={{
-                      height: 8,
+                      height: 6,
                       borderRadius: radius.pill,
                       backgroundColor: colors.hairline,
                       overflow: 'hidden',
@@ -222,7 +245,7 @@ export function FinanceAnaliseTab({ subTab, onSubTabChange, hideTabs, onOpenSub 
             })
           )}
           {goalMsg ? <Text variant="caption" color={colors.danger}>{goalMsg}</Text> : null}
-        </Card>
+        </View>
       )}
 
       {subTab === 'metas' && !desk ? <FinanceGoalWizard collapsed={goals.length > 0} /> : null}

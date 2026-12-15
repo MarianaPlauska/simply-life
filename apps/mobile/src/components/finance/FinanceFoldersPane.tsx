@@ -1,23 +1,21 @@
 import { useEffect, useMemo } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import {
-  folderColor,
   formatBRL,
   monthExpenseTotal,
   monthIncomeTotal,
   txsForFolder,
 } from '@simply-life/shared'
-import { Card, Text, EmptyState, PrimaryButton, PressableScale } from '../../ui'
+import { Text, EmptyState, Icon } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useDataStore } from '../../store/dataStore'
 import { useKanbanListsStore } from '../../store/kanbanListsStore'
-import { FolderGlyph } from '../kanban/FolderGlyph'
 
 /** Mesmas pastas das tarefas — gastos relacionados compartilham histórico. */
 export function FinanceFoldersPane()
 {
-  const { colors, space, chart } = useTheme()
+  const { colors, space } = useTheme()
   const router = useRouter()
   const txs = useDataStore((s) => s.finance)
   const lists = useKanbanListsStore((s) => s.lists)
@@ -32,72 +30,97 @@ export function FinanceFoldersPane()
   const loose = useMemo(() => txsForFolder(txs, 'loose'), [txs])
   const rows = useMemo(
     () =>
-      lists.map((list, index) =>
+      lists.map((list) =>
       {
         const items = txsForFolder(txs, list.id)
         return {
           list,
-          color: folderColor(list.color, chart, index),
           items,
           gasto: monthExpenseTotal(items),
           receita: monthIncomeTotal(items),
         }
       }),
-    [lists, txs, chart],
+    [lists, txs],
   )
 
   return (
-    <View style={{ gap: space.md }}>
-      <Text variant="caption" muted>
-        São as mesmas pastas das tarefas. Um gasto de viagem, reforma ou projeto fica junto do resto.
-      </Text>
-      <PrimaryButton
-        label="Nova pasta"
-        size="sm"
-        variant="secondary"
-        onPress={() =>
-        {
-          const created = addList('Nova pasta')
-          if (created) router.push(`/pasta/${created.id}` as never)
-        }}
-      />
-      {rows.map((row) => (
-        <PressableScale
-          key={row.list.id}
-          onPress={() => router.push(`/pasta/${row.list.id}` as never)}
-          style={{
+    <View style={{ gap: space.sm }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Nova pasta"
+          onPress={() =>
+          {
+            const created = addList('Nova pasta')
+            if (created) router.push(`/pasta/${created.id}` as never)
+          }}
+          style={({ pressed }) => ({
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 16,
-            minHeight: 72,
-            padding: 16,
-            borderRadius: 14,
-            backgroundColor: colors.elevated,
-          }}
+            gap: 4,
+            minHeight: 44,
+            opacity: pressed ? 0.65 : 1,
+          })}
         >
-          <FolderGlyph color={row.color} size={48} />
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text variant="bodyStrong">{row.list.name}</Text>
-            <Text variant="caption" muted>
+          <Icon name="add" size={16} weight="regular" color={colors.axel} />
+          <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+            Nova pasta
+          </Text>
+        </Pressable>
+      </View>
+
+      {rows.map((row, idx) => (
+        <Pressable
+          key={row.list.id}
+          accessibilityRole="button"
+          accessibilityLabel={row.list.name}
+          onPress={() => router.push(`/pasta/${row.list.id}` as never)}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            minHeight: 56,
+            paddingVertical: 10,
+            borderTopWidth: idx > 0 ? 1 : 0,
+            borderTopColor: colors.hairline,
+            opacity: pressed ? 0.65 : 1,
+          })}
+        >
+          <Icon name="folder" size={20} weight="regular" color={colors.inkMuted} />
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Lexend_500Medium' }}>
+              {row.list.name}
+            </Text>
+            <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
               {row.items.length} lançamento{row.items.length === 1 ? '' : 's'}
-              {row.gasto > 0 ? ` · gasto ${formatBRL(row.gasto)}` : ''}
-              {row.receita > 0 ? ` · entra ${formatBRL(row.receita)}` : ''}
+              {row.gasto > 0 ? ` · ${formatBRL(row.gasto)}` : ''}
+              {row.receita > 0 ? ` · +${formatBRL(row.receita)}` : ''}
             </Text>
           </View>
-        </PressableScale>
+          <Icon name="chevron-forward" size={16} color={colors.inkFaint} />
+        </Pressable>
       ))}
+
       {loose.length > 0 ? (
-        <Card tone="inset" style={{ gap: 8 }}>
+        <View
+          style={{
+            gap: 2,
+            paddingVertical: 12,
+            borderTopWidth: 1,
+            borderTopColor: colors.hairline,
+          }}
+        >
           <Text variant="bodyStrong">Sem pasta</Text>
-          <Text variant="caption" muted>
-            {loose.length} lançamento{loose.length === 1 ? '' : 's'} ainda soltos · {formatBRL(monthExpenseTotal(loose))}
+          <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+            {loose.length} lançamento{loose.length === 1 ? '' : 's'} · {formatBRL(monthExpenseTotal(loose))}
           </Text>
-        </Card>
+        </View>
       ) : null}
+
       {lists.length === 0 ? (
         <EmptyState
-          title="Nenhuma pasta ainda"
-          body="Crie uma pasta (Viagem, reforma, casamento) e jogue os gastos relacionados lá."
+          title="Nenhuma pasta"
+          body="Crie uma pasta para agrupar gastos por projeto ou viagem."
           icon="folder-outline"
         />
       ) : null}

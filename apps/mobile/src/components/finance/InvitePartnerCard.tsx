@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Share, View } from 'react-native'
-import { Card, Text, SectionHeader, PrimaryButton } from '../../ui'
+import { Text, SectionHeader, PrimaryButton } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAuthStore } from '../../store/authStore'
 import {
@@ -11,7 +11,7 @@ import {
 
 export function InvitePartnerCard()
 {
-  const { space } = useTheme()
+  const { colors, space } = useTheme()
   const isGuest = useAuthStore((s) => s.isGuest)
   const [state, setState] = useState<PartnerWorkspaceState | null>(null)
   const [inviteUrl, setInviteUrl] = useState<string | null>(null)
@@ -39,25 +39,23 @@ export function InvitePartnerCard()
   }
 
   return (
-    <Card tone="elevated" style={{ gap: space.md }}>
-      <SectionHeader
-        title="Parceiro financeiro"
-        subtitle="Convite dedicado, sem Open Finance"
-      />
+    <View style={{ gap: space.sm, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.hairline }}>
+      <SectionHeader title="Parceiro financeiro" />
       {state?.partnerUserId ? (
-        <Text variant="body">
-          Conectado com {state.partnerDisplayName}. No gasto, escolha Pessoal ou
-          Casal. Pessoal pago na conta do casal fica marcado sem misturar totais.
+        <Text variant="body" muted>
+          Conectado com {state.partnerDisplayName}.
         </Text>
       ) : (
         <View style={{ gap: space.sm }}>
           <Text variant="caption" muted>
-            Gere um link /parceiro/… para conectar a conta do parceiro no mesmo
-            workspace.
+            Gere um convite para compartilhar lançamentos do casal.
           </Text>
           {!inviteUrl ? (
             <PrimaryButton
               label={busy ? 'Gerando…' : 'Gerar convite'}
+              variant="link"
+              size="sm"
+              style={{ alignSelf: 'flex-start' }}
               disabled={busy}
               onPress={() =>
               {
@@ -67,11 +65,11 @@ export function InvitePartnerCard()
                   setBusy(false)
                   if (!r)
                   {
-                    setMsg('Não foi possível gerar. Confira a migration 053.')
+                    setMsg('Não foi possível gerar o convite agora.')
                     return
                   }
                   setInviteUrl(r.url)
-                  setMsg('Link pronto por 7 dias')
+                  setMsg('Link válido por 7 dias')
                   void reload()
                 })
               }}
@@ -83,6 +81,7 @@ export function InvitePartnerCard()
               </Text>
               <PrimaryButton
                 label="Compartilhar link"
+                size="sm"
                 onPress={() =>
                 {
                   void Share.share({ message: inviteUrl, url: inviteUrl }).then(() =>
@@ -100,6 +99,6 @@ export function InvitePartnerCard()
           ) : null}
         </View>
       )}
-    </Card>
+    </View>
   )
 }

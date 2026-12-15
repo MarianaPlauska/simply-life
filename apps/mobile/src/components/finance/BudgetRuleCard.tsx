@@ -12,7 +12,7 @@ import {
   normalizeBudgetRule,
   type BudgetBucket,
 } from '@simply-life/shared'
-import { Card, Chip, CloseButton, PrimaryButton, Text } from '../../ui'
+import { Chip, CloseButton, PrimaryButton, Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAccents } from '../../theme/useAccents'
 import { useDataStore } from '../../store/dataStore'
@@ -28,7 +28,7 @@ const BUCKETS: BudgetBucket[] = ['needs', 'wants', 'savings']
 
 /**
  * Regra de orçamento por faixas sobre os gastos reais do mês.
- * Cada categoria cai numa faixa; a pessoa escolhe os percentuais e a faixa de cada categoria.
+ * Bloco plano sobre o fundo principal.
  */
 export function BudgetRuleCard()
 {
@@ -56,14 +56,14 @@ export function BudgetRuleCard()
   const barColor: Record<BudgetBucket, string> = { needs: accents.data2, wants: accents.data4, savings: accents.data }
 
   return (
-    <Card tone="elevated" style={{ gap: space.md }}>
+    <View style={{ gap: space.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="section">Regra {budgetRuleLabel(rule)}</Text>
-          <Text variant="caption" muted>
+          <Text variant="section" style={{ fontVariant: ['tabular-nums'] }}>Regra {budgetRuleLabel(rule)}</Text>
+          <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
             {split.hasIncome
-              ? `Sobre a receita do mês, ${formatBRL(split.income)}.`
-              : 'Divide a receita do mês em necessidades, desejos e reserva.'}
+              ? `Receita do mês: ${formatBRL(split.income)}`
+              : 'Necessidades, desejos e reserva'}
           </Text>
         </View>
         <PrimaryButton label="Ajustar" variant="link" size="sm" onPress={() => setOpen(true)} />
@@ -78,46 +78,49 @@ export function BudgetRuleCard()
           return (
             <View key={row.bucket} style={{ gap: 6 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.sm }}>
-                <Text variant="bodyStrong">{BUDGET_BUCKET_LABEL[row.bucket]} {row.pct}%</Text>
-                <Text variant="caption" color={over ? colors.attention : colors.inkMuted}>
+                <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
+                  {BUDGET_BUCKET_LABEL[row.bucket]} {row.pct}%
+                </Text>
+                <Text variant="caption" color={over ? colors.attention : colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
                   {formatBRL(row.used)} de {formatBRL(row.budget)}
                 </Text>
               </View>
-              <View style={{ height: 8, borderRadius: radius.pill, backgroundColor: colors.hairline, overflow: 'hidden' }}>
+              <View style={{ height: 6, borderRadius: radius.pill, backgroundColor: colors.hairline, overflow: 'hidden' }}>
                 <View style={{ width: `${pct}%`, height: '100%', borderRadius: radius.pill, backgroundColor: over ? colors.attention : barColor[row.bucket] }} />
               </View>
               {over ? (
-                <Text variant={micro} color={colors.attention}>Passou {formatBRL(row.used - row.budget)} do combinado.</Text>
+                <Text variant={micro} color={colors.attention} style={{ fontVariant: ['tabular-nums'] }}>
+                  Passou {formatBRL(row.used - row.budget)}
+                </Text>
               ) : short ? (
-                <Text variant={micro} muted>Faltam {formatBRL(row.budget - row.used)} para a meta de reserva.</Text>
+                <Text variant={micro} muted style={{ fontVariant: ['tabular-nums'] }}>
+                  Faltam {formatBRL(row.budget - row.used)} para a reserva
+                </Text>
               ) : null}
             </View>
           )
         })
       ) : (
-        // sem receita no mês: explica a regra e pede a primeira entrada, em vez de barras vazias
         <View style={{ gap: space.sm }}>
           {BUCKETS.map((b) => (
             <View key={b} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
-              <View style={{ width: 10, height: 10, borderRadius: 3, marginTop: 5, backgroundColor: barColor[b] }} />
-              <Text variant="caption" muted style={{ flex: 1 }}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 5, backgroundColor: barColor[b] }} />
+              <Text variant="caption" muted style={{ flex: 1, fontVariant: ['tabular-nums'] }}>
                 <Text variant="caption" style={{ fontFamily: 'Lexend_600SemiBold' }}>{BUDGET_BUCKET_LABEL[b]} {rule[b]}%.</Text> {BUDGET_BUCKET_HINT[b]}
               </Text>
             </View>
           ))}
-          <Text variant="caption" muted>
-            Para as barras aparecerem, o app precisa saber quanto entrou no mês.
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
             <PrimaryButton
-              label="Lançar uma entrada"
+              label="Lançar entrada"
               size="sm"
+              variant="link"
               onPress={() => openCapture('expense', null, { studio: true, lancamento: 'receita' })}
             />
             <PrimaryButton
               label="Cadastrar salário"
               size="sm"
-              variant="secondary"
+              variant="link"
               onPress={() => useFinanceFocusStore.getState().openContas('salario')}
             />
           </View>
@@ -132,7 +135,7 @@ export function BudgetRuleCard()
         labels={labels}
         onSave={(next) => void patch(next)}
       />
-    </Card>
+    </View>
   )
 }
 

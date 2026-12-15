@@ -10,7 +10,7 @@ import {
   parseBrlNumber,
   projectionMessage,
 } from '@simply-life/shared'
-import { Card, Text, Field, PrimaryButton } from '../../ui'
+import { Text, Field, PrimaryButton } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useDataStore } from '../../store/dataStore'
 import { useAuthStore } from '../../store/authStore'
@@ -54,19 +54,18 @@ export function SalaryConfirmCard()
   if (!pending) return null
 
   return (
-    <Card tone="elevated" accentTop="finance" style={{ gap: space.sm }}>
-      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <Icon name="cash-outline" size={20} color={colors.finance} />
+    <View style={{ gap: space.sm, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+        <Icon name="cash-outline" size={20} weight="regular" color={colors.inkMuted} />
         <Text variant="section" style={{ flex: 1 }}>Seu salário de {pending.label.split(' de ')[0]} caiu?</Text>
       </View>
-      <Text variant="caption" muted>
-        Previsto {formatBRL(pending.previsto)}{pending.forecast.totalHe > 0 ? ` (com ${formatBRL(pending.forecast.totalHe)} de horas extras)` : ''}.
-        Ajuste se o valor que caiu for diferente.
+      <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+        Previsto {formatBRL(pending.previsto)}{pending.forecast.totalHe > 0 ? ` · ${formatBRL(pending.forecast.totalHe)} de HE` : ''}
       </Text>
       <Field label="Valor que caiu" keyboardType="decimal-pad" value={valor} onChangeText={setValor} />
       {msg ? <Text variant="caption" color={colors.danger}>{msg}</Text> : null}
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <PrimaryButton label="Ainda não caiu" variant="ghost" size="sm" onPress={snooze} style={{ flex: 1 }} />
+        <PrimaryButton label="Ainda não" variant="ghost" size="sm" onPress={snooze} style={{ flex: 1 }} />
         <PrimaryButton
           label="Confirmar"
           size="sm"
@@ -83,7 +82,7 @@ export function SalaryConfirmCard()
           }}
         />
       </View>
-    </Card>
+    </View>
   )
 }
 
@@ -115,7 +114,7 @@ export function useMonthProjection(): MonthProjection
   return useMemo(() => currentMonthProjection(), [cash, txs, fixas, cards, paidKeys, salary, entries, confirmations, forecastFn, emAberto])
 }
 
-/** Fim do mês: um número calmo ("deve sobrar R$ X"), com a conta aberta ao tocar. */
+/** Fim do mês: número plano sobre o fundo principal, com a conta aberta ao tocar. */
 export function MonthProjectionCard()
 {
   const { colors, space } = useTheme()
@@ -135,79 +134,74 @@ export function MonthProjectionCard()
   const desk = useWebDesk()
   const bigNumber = useDeskBigNumber()
 
-  const body = (
-    <>
-      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityLabel="Ver a conta do fim do mês" style={{ gap: desk ? 12 : 6 }}>
-        {desk ? (
-          // computador: mesmo cabeçalho dos outros blocos da grade
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Text variant="section" style={{ flex: 1, fontSize: 19, lineHeight: 26 }}>Fim do mês</Text>
-            <Text variant="caption" muted>dia {projection.fimDoMes.slice(8, 10)}</Text>
-            <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.inkMuted} />
-          </View>
-        ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Text variant="caption" muted style={{ flex: 1 }}>Fim do mês (dia {projection.fimDoMes.slice(8, 10)})</Text>
-            <Icon name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.inkMuted} />
-          </View>
-        )}
+  return (
+    <View style={{ gap: 8, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityLabel="Ver a conta do fim do mês" style={{ gap: desk ? 10 : 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Text variant={desk ? 'section' : 'caption'} muted={!desk} style={{ flex: 1, fontVariant: ['tabular-nums'] }}>
+            Fim do mês (dia {projection.fimDoMes.slice(8, 10)})
+          </Text>
+          <Icon name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.inkMuted} />
+        </View>
         <Text
           variant="title"
-          style={desk ? { fontFamily: WEB_DISPLAY_FONT, ...bigNumber, fontVariant: ['tabular-nums'] } : { fontSize: 28 }}
+          style={desk ? { fontFamily: WEB_DISPLAY_FONT, ...bigNumber, fontVariant: ['tabular-nums'] } : { fontSize: 28, fontVariant: ['tabular-nums'] }}
           color={tone}
         >
           {projection.sobra >= 0 ? `Sobra ~${formatBRL(projection.sobra)}` : `Faltam ~${formatBRL(Math.abs(projection.sobra))}`}
         </Text>
-        <Text variant={desk ? 'caption' : 'body'} muted={desk} style={desk ? undefined : { fontSize: 14 }}>
+        <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
           {projectionMessage(projection, formatBRL)}
         </Text>
-        {desk && !open ? (
-          <Text variant="caption" style={{ color: colors.axel, fontFamily: 'Lexend_500Medium' }}>Ver a conta</Text>
-        ) : null}
       </Pressable>
 
       {projection.vencidas.map((v) => (
-        <View key={v.fixaId} style={{ gap: 8, padding: 12, borderRadius: 14, backgroundColor: colors.hairline }}>
-          <Text variant="body" style={{ fontSize: 14 }}>
-            {v.nome} venceu dia {v.data.slice(8, 10)} ({formatBRL(v.valor)}). Você já pagou?
+        <View key={v.fixaId} style={{ gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.hairline }}>
+          <Text variant="body" style={{ fontSize: 14, fontVariant: ['tabular-nums'] }}>
+            {v.nome} venceu dia {v.data.slice(8, 10)} ({formatBRL(v.valor)}). Já pagou?
           </Text>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <PrimaryButton
-              label="Já paguei"
-              size="sm"
-              loading={paying === v.fixaId}
-              style={{ flex: 1 }}
+          <View style={{ flexDirection: 'row', gap: 16 }}>
+            <Pressable
+              accessibilityRole="button"
               onPress={async () =>
               {
                 setPaying(v.fixaId)
                 await settleFixa(v.fixaId, isGuest)
                 setPaying(null)
               }}
-            />
-            <PrimaryButton label="Ainda não" size="sm" variant="ghost" style={{ flex: 1 }} onPress={() => markUnpaid(ym, v.fixaId)} />
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+                {paying === v.fixaId ? 'Salvando...' : 'Já paguei'}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => markUnpaid(ym, v.fixaId)}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <Text variant="label" color={colors.inkMuted}>Ainda não</Text>
+            </Pressable>
           </View>
         </View>
       ))}
 
       {open ? (
-        <View style={{ gap: 8, paddingTop: 4 }}>
+        <View style={{ gap: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.hairline }}>
           {projection.lines.map((l, i) =>
           {
             const fixa = l.kind === 'fixa' ? fixas.find((f) => f.id === l.refId) ?? null : null
             return (
-              <View key={`${l.kind}-${l.label}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 32 }}>
+              <View key={`${l.kind}-${l.label}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 36 }}>
                 <Text variant="body" style={{ flex: 1, fontSize: 14 }} numberOfLines={2}>
                   {l.label}{l.data ? ` · ${describeDayPt(l.data).toLowerCase()}` : ''}
                 </Text>
-                <Text variant="bodyStrong" style={{ fontSize: 14 }}>
+                <Text variant="bodyStrong" style={{ fontSize: 14, fontVariant: ['tabular-nums'] }}>
                   {l.valor >= 0 ? '+' : '-'}{formatBRL(Math.abs(l.valor))}
                 </Text>
                 {fixa ? (
-                  <PrimaryButton
-                    label="Já paguei"
-                    size="sm"
-                    variant="ghost"
-                    loading={paying === fixa.id}
+                  <Pressable
+                    accessibilityRole="button"
                     onPress={async () =>
                     {
                       setPaying(fixa.id)
@@ -215,35 +209,26 @@ export function MonthProjectionCard()
                       clearUnpaid(ym, fixa.id)
                       setPaying(null)
                     }}
-                  />
+                    style={{ minHeight: 44, justifyContent: 'center' }}
+                  >
+                    <Text variant="caption" color={colors.axel}>
+                      {paying === fixa.id ? '...' : 'Paguei'}
+                    </Text>
+                  </Pressable>
                 ) : null}
               </View>
             )
           })}
           {future.length ? (
-            <View style={{ gap: 6, paddingTop: 6 }}>
-              <Text variant="caption" muted>Já comprometido nos próximos meses (parcelas)</Text>
-              <Text variant="body" style={{ fontSize: 14 }}>
+            <View style={{ gap: 4, paddingTop: 6 }}>
+              <Text variant="caption" muted>Parcelas nos próximos meses</Text>
+              <Text variant="body" style={{ fontSize: 14, fontVariant: ['tabular-nums'] }}>
                 {future.map((f) => `${MONTHS_SHORT[Number(f.ym.slice(5, 7)) - 1]} ${formatBRL(f.total)}`).join(' · ')}
               </Text>
             </View>
           ) : null}
-          <Text variant={desk ? 'label' : 'micro'} muted>
-            Como calculamos: o saldo de hoje, menos as contas que ainda vencem e as faturas, mais o que ainda vai entrar, menos o gasto médio do dia a dia.
-          </Text>
         </View>
       ) : null}
-    </>
-  )
-
-  if (desk)
-  {
-    return <Card tone="elevated" style={{ gap: space.sm }}>{body}</Card>
-  }
-
-  return (
-    <View style={{ gap: 6, paddingBottom: space.md }}>
-      {body}
     </View>
   )
 }

@@ -13,7 +13,7 @@ import {
   weeklyHoursFromSchedule,
   type OvertimeKind,
 } from '@simply-life/shared'
-import { Card, Text, Field, PrimaryButton, SectionHeader } from '../../ui'
+import { Text, Field, PrimaryButton, SectionHeader } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { SelectChip } from '../CaptureTaskForm'
 import { competenciaLabel, emptySalary, scheduleSummary, useSalaryStore } from '../../store/salaryStore'
@@ -246,15 +246,10 @@ export function FinanceSalaryPane()
   )
 }
 
-/** No celular, uma seção com fio. No computador, o cartão de sempre. */
+/** Bloco plano com divisória 1px. */
 function SalaryBlock({ children, first }: { children: ReactNode; first?: boolean })
 {
-  const desk = useDeskMicro() === 'label'
   const { colors, space } = useTheme()
-  if (desk)
-  {
-    return <Card tone="elevated" style={{ gap: space.sm }}>{children}</Card>
-  }
   return (
     <View
       style={{
@@ -275,7 +270,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   return (
     <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
       <Text variant={strong ? 'bodyStrong' : 'body'} style={{ flex: 1, fontSize: 14 }}>{label}</Text>
-      <Text variant={strong ? 'bodyStrong' : 'body'} style={{ fontSize: 14 }}>{value}</Text>
+      <Text variant={strong ? 'bodyStrong' : 'body'} style={{ fontSize: 14, fontVariant: ['tabular-nums'] }}>{value}</Text>
     </View>
   )
 }
@@ -283,9 +278,6 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
 function SalaryForm({ initial, onDone, canCancel }: { initial: StoredSalary; onDone: () => void; canCancel: boolean })
 {
   const { colors, space } = useTheme()
-  const micro = useDeskMicro()
-  // computador: campo no tom da página para aparecer dentro do cartão
-  const fieldStyle = micro === 'label' ? { backgroundColor: colors.canvas } : undefined
   const save = useSalaryStore((s) => s.save)
   const saving = useSalaryStore((s) => s.saving)
   const error = useSalaryStore((s) => s.error)
@@ -347,10 +339,9 @@ function SalaryForm({ initial, onDone, canCancel }: { initial: StoredSalary; onD
     : null
 
   return (
-    <Card tone="elevated" style={{ gap: space.sm }}>
+    <View style={{ gap: space.sm }}>
       <Text variant="section">Seu trabalho</Text>
       <Field
-        style={fieldStyle}
         label="Bruto"
         placeholder="2500"
         keyboardType="decimal-pad"
@@ -365,12 +356,12 @@ function SalaryForm({ initial, onDone, canCancel }: { initial: StoredSalary; onD
       {!simples && escala === 'outra' ? (
         <>
           <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}><Field style={fieldStyle} label="Entrada" placeholder="08:00" value={f.entrada} onChangeText={(v) => patch({ entrada: v })} /></View>
-            <View style={{ flex: 1 }}><Field style={fieldStyle} label="Saída" placeholder="17:00" value={f.saida} onChangeText={(v) => patch({ saida: v })} /></View>
+            <View style={{ flex: 1 }}><Field label="Entrada" placeholder="08:00" value={f.entrada} onChangeText={(v) => patch({ entrada: v })} /></View>
+            <View style={{ flex: 1 }}><Field label="Saída" placeholder="17:00" value={f.saida} onChangeText={(v) => patch({ saida: v })} /></View>
           </View>
           <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}><Field style={fieldStyle} label="Almoço (min)" keyboardType="number-pad" value={f.intervalo} onChangeText={(v) => patch({ intervalo: v })} /></View>
-            <View style={{ flex: 1 }}><Field style={fieldStyle} label="Dias" keyboardType="number-pad" value={f.dias} onChangeText={(v) => patch({ dias: v })} /></View>
+            <View style={{ flex: 1 }}><Field label="Almoço (min)" keyboardType="number-pad" value={f.intervalo} onChangeText={(v) => patch({ intervalo: v })} /></View>
+            <View style={{ flex: 1 }}><Field label="Dias" keyboardType="number-pad" value={f.dias} onChangeText={(v) => patch({ dias: v })} /></View>
           </View>
         </>
       ) : null}
@@ -384,7 +375,7 @@ function SalaryForm({ initial, onDone, canCancel }: { initial: StoredSalary; onD
         <SelectChip label="5º dia útil" active={f.quinto} onPress={() => patch({ quinto: true })} />
         <SelectChip label="Dia fixo" active={!f.quinto} onPress={() => patch({ quinto: false })} />
       </View>
-      {!f.quinto ? <Field style={fieldStyle} label="Dia do mês" keyboardType="number-pad" value={f.diaPag} onChangeText={(v) => patch({ diaPag: v })} /> : null}
+      {!f.quinto ? <Field label="Dia do mês" keyboardType="number-pad" value={f.diaPag} onChangeText={(v) => patch({ diaPag: v })} /> : null}
       <Pressable onPress={() => setMais(!mais)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
         <Text variant="label" color={colors.inkMuted}>{mais ? 'Menos' : 'Adicionais e desconto'}</Text>
       </Pressable>
@@ -397,8 +388,8 @@ function SalaryForm({ initial, onDone, canCancel }: { initial: StoredSalary; onD
             <SelectChip label={f.noturno ? 'Noturno 20%' : 'Sem noturno'} active={Boolean(f.noturno)} onPress={() => patch({ noturno: f.noturno ? null : 20 })} />
             <SelectChip label={f.dsr ? 'Com DSR' : 'Sem DSR'} active={f.dsr} onPress={() => patch({ dsr: !f.dsr })} />
           </View>
-          <Field style={fieldStyle} label="Fechamento do ponto" placeholder="Dia, ou vazio" keyboardType="number-pad" value={f.fechamento} onChangeText={(v) => patch({ fechamento: v })} />
-          <Field style={fieldStyle} label="Líquido sem hora extra" placeholder="Opcional" keyboardType="decimal-pad" value={f.liquido} onChangeText={(v) => patch({ liquido: v })} />
+          <Field label="Fechamento do ponto" placeholder="Dia, ou vazio" keyboardType="number-pad" value={f.fechamento} onChangeText={(v) => patch({ fechamento: v })} />
+          <Field label="Líquido sem hora extra" placeholder="Opcional" keyboardType="decimal-pad" value={f.liquido} onChangeText={(v) => patch({ liquido: v })} />
         </>
       ) : null}
       {error ? <Text variant="caption" color={colors.danger}>{error}</Text> : null}
@@ -407,7 +398,7 @@ function SalaryForm({ initial, onDone, canCancel }: { initial: StoredSalary; onD
         loading={saving}
         onPress={() => void save(simples ? simpleDraft : draft).then((ok) => ok && onDone())}
       />
-      {canCancel ? <PrimaryButton label="Cancelar" variant="ghost" onPress={onDone} /> : null}
-    </Card>
+      {canCancel ? <PrimaryButton label="Cancelar" variant="link" onPress={onDone} /> : null}
+    </View>
   )
 }

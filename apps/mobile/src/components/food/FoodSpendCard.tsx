@@ -9,10 +9,9 @@ import {
   localTodayIso,
   spendByItem,
 } from '@simply-life/shared'
-import { Card, Text } from '../../ui'
+import { Text } from '../../ui'
 import { Icon } from '../../ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
-import { useWebDesk } from '../dashboard/web/webBox'
 import { useDataStore } from '../../store/dataStore'
 import { useAuthStore } from '../../store/authStore'
 import { useFoodLogStore } from '../../store/foodLogStore'
@@ -37,7 +36,6 @@ export function useFoodMoneyRows(month = localTodayIso().slice(0, 7))
 export function FoodSpendCard({ embedded = false, limit = 5 }: { embedded?: boolean; limit?: number })
 {
   const { colors, space, radius } = useTheme()
-  const desk = useWebDesk()
   const router = useRouter()
   const userId = useAuthStore((s) => s.userId)
   const isGuest = useAuthStore((s) => s.isGuest)
@@ -54,13 +52,13 @@ export function FoodSpendCard({ embedded = false, limit = 5 }: { embedded?: bool
   const body = (
     <View style={{ gap: space.sm }}>
       {rows.length === 0 ? (
-        <Text variant="body" muted>
-          Quando você lançar gastos como "lanche 8,00" ou "suco", eles aparecem aqui agrupados pelo item.
+        <Text variant="caption" muted>
+          Gastos com comida aparecem aqui agrupados por item.
         </Text>
       ) : (
         <>
-          <Text variant="caption" muted>
-            {`${formatBrlShort(total)} neste mês, em ${rows.length} ${rows.length === 1 ? 'item' : 'itens'}`}
+          <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+            {`${formatBrlShort(total)} neste mês · ${rows.length} ${rows.length === 1 ? 'item' : 'itens'}`}
           </Text>
           {rows.slice(0, limit).map((r) => (
             <View key={r.key} style={{ gap: 6 }}>
@@ -68,7 +66,9 @@ export function FoodSpendCard({ embedded = false, limit = 5 }: { embedded?: bool
                 <Text variant="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>
                   {r.nome}
                 </Text>
-                <Text variant="bodyStrong">{formatBrlShort(r.total)}</Text>
+                <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
+                  {formatBrlShort(r.total)}
+                </Text>
               </View>
               <View style={{ height: 6, borderRadius: radius.pill, backgroundColor: colors.hairline, overflow: 'hidden' }}>
                 <View
@@ -80,7 +80,7 @@ export function FoodSpendCard({ embedded = false, limit = 5 }: { embedded?: bool
                   }}
                 />
               </View>
-              <Text variant="micro" muted>
+              <Text variant="micro" muted style={{ fontVariant: ['tabular-nums'] }}>
                 {`${foodTimesLabel(r.vezes)} no extrato${r.comeuVezes ? ` · ${foodTimesLabel(r.comeuVezes)} nas refeições` : ''}`}
               </Text>
             </View>
@@ -92,32 +92,24 @@ export function FoodSpendCard({ embedded = false, limit = 5 }: { embedded?: bool
 
   if (embedded) return body
 
-  const head = (
+  return (
+    <View style={{ gap: space.sm, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.hairline }}>
       <Pressable
         onPress={() => router.push('/comida')}
         accessibilityRole="button"
         accessibilityLabel="Abrir Comida"
-        style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.sm,
+          minHeight: 44,
+          opacity: pressed ? 0.65 : 1,
+        })}
       >
-        <Icon name="restaurant-outline" size={18} color={colors.finance} />
-        <Text variant="section" style={{ flex: 1 }}>Onde vai o dinheiro da comida</Text>
-        <Icon name="chevron-forward" size={16} color={colors.inkMuted} />
+        <Icon name="restaurant-outline" size={20} weight="regular" color={colors.inkMuted} />
+        <Text variant="section" style={{ flex: 1 }}>Gastos com comida</Text>
+        <Icon name="chevron-forward" size={16} color={colors.inkFaint} />
       </Pressable>
-  )
-
-  if (desk)
-  {
-    return (
-      <Card tone="elevated" style={{ gap: space.sm }}>
-        {head}
-        {body}
-      </Card>
-    )
-  }
-
-  return (
-    <View style={{ gap: space.sm, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.hairline }}>
-      {head}
       {body}
     </View>
   )

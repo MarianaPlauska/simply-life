@@ -1,5 +1,11 @@
 import { brDateFromIso, isCreditExpense, isFaturaSettlement, type FinanceTx } from '@simply-life/shared'
 
+/** Normaliza espaços duplicados e bordas no título do lançamento. */
+export function normalizeFinanceTitle(raw: string): string
+{
+  return String(raw ?? '').replace(/\s+/g, ' ').trim()
+}
+
 /** Legenda curta do lançamento no extrato. */
 export function financeTxSubtitle(tx: FinanceTx): string
 {

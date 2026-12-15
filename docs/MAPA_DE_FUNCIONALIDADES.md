@@ -90,7 +90,7 @@ Seletor de primeiro nível no celular e no tablet: **Dia**, **Kanban**, **Meu Mu
 | --- | --- | --- |
 | `+` da barra, conforme a aba | `TabBarWithFab.tsx`, `shared/capturaFolha.ts` (`modosDaAba`) | Entre Tarefas e Saúde. Início: Despejar, Tarefa, Gasto, Nota. Tarefas: Tarefa e Despejar. Carteira: Gasto. Saúde: Nota. No celular a folha começa em 55% e a alça sobe a 92%. Computador: "Nova tarefa" em `kanban/web/WebKanbanHeader.tsx` |
 | Dia: régua de dias, Abertas e Concluídas | `tarefas/TarefasCalma.tsx`, `kanban/KanbanDateStrip.tsx` | Aba (Dia) |
-| Contas a vencer no dia | `TarefasCalma.tsx`, `shared/billsDueOnIso` | Aba (Dia) |
+| Contas a vencer no dia (marcar/desmarcar paga) | `TarefasCalma.tsx`, `shared/billsOnIso`, `dataStore.toggleBillPaid` | Aba (Dia — Abertas e Concluídas) |
 | Recorrência semanal (`RRULE`) | `shared/taskOccurrence.ts` | Aba (Dia) |
 | Timer `mm:ss` (`DUR:`) | `tarefas/DiaExtras.tsx` (`TimerToque`) | Aba (Dia) |
 | Nota deste dia | `DiaExtras.tsx` (`NotaDoDia`) | Aba (Dia) |

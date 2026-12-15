@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { ScrollView, View } from 'react-native'
+import { Pressable, ScrollView, View } from 'react-native'
 import {
   cashExpenseTotal,
   creditExpenseTotal,
@@ -13,7 +13,6 @@ import {
   txsInCalendarMonth,
 } from '@simply-life/shared'
 import {
-  Chip,
   EmptyState,
   FinanceDonut,
   SectionHeader,
@@ -25,7 +24,6 @@ import { useDataStore } from '../../store/dataStore'
 import { useCategoryMetaStore } from '../../store/categoryMetaStore'
 import { colorMapFromMeta, labelMapFromMeta } from '../../lib/categoryMeta'
 import { useWorkspace } from '../../layout/useWorkspace'
-import { Panel } from '../../ui/Panel'
 import { useWebDesk } from '../dashboard/web/webBox'
 import { WEB_DISPLAY_FONT } from '../dashboard/web/webTypography'
 import { useFinanceDeskGrid } from './desk/deskLayout'
@@ -41,7 +39,7 @@ function monthChipLabel(offset: number): string
   return label.replace('.', '')
 }
 
-/** Relatório mensal: receita, caixa, crédito e categorias. */
+/** Relatório mensal: receita, caixa, crédito e categorias em blocos planos. */
 export function FinanceMonthReport()
 {
   const { colors, space, radius, chart } = useTheme()
@@ -73,22 +71,42 @@ export function FinanceMonthReport()
   const pctReceita = receitas > 0 ? Math.round((naConta / receitas) * 100) : 0
   const monthTitle = ref.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
 
-  const monthChips = (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        {MONTH_OFFSETS.map((n) => (
-          <Chip
-            key={n}
-            label={n === 0 ? 'Este mês' : monthChipLabel(n)}
-            active={offset === n}
-            onPress={() => setOffset(n)}
-          />
-        ))}
-      </View>
-    </ScrollView>
+  const monthTabs = (
+    <View style={{ borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <View style={{ flexDirection: 'row', gap: 16 }}>
+          {MONTH_OFFSETS.map((n) =>
+          {
+            const active = offset === n
+            return (
+              <Pressable
+                key={n}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                onPress={() => setOffset(n)}
+                style={{
+                  minHeight: 44,
+                  justifyContent: 'center',
+                  borderBottomWidth: 2,
+                  borderBottomColor: active ? colors.finance : 'transparent',
+                  marginBottom: -1,
+                }}
+              >
+                <Text
+                  variant="label"
+                  color={active ? colors.ink : colors.inkMuted}
+                  style={{ fontFamily: active ? 'Lexend_500Medium' : 'Lexend_400Regular', fontVariant: ['tabular-nums'] }}
+                >
+                  {n === 0 ? 'Este mês' : monthChipLabel(n)}
+                </Text>
+              </Pressable>
+            )
+          })}
+        </View>
+      </ScrollView>
+    </View>
   )
 
-  // computador: relatório e donut na mesma linha, gráfico largo ao lado do ranking
   if (desk)
   {
     const stat = (label: string, value: string, color: string) => (
@@ -101,72 +119,62 @@ export function FinanceMonthReport()
     )
     return (
       <View style={{ gap: 16 }}>
-        {monthChips}
+        {monthTabs}
         <View style={deskGrid.grid}>
-          <Panel style={deskGrid.span2}>
-            <View style={{ gap: 16 }}>
-              <DeskPanelHeader title="Relatório do mês" subtitle={monthTitle} />
-              <View style={{ flexDirection: 'row', columnGap: 48, rowGap: 12, flexWrap: 'wrap' }}>
-                {stat('Receitas', formatBRL(receitas), colors.health)}
-                {stat('Saiu do saldo', formatBRL(naConta), colors.ink)}
-                {stat('No cartão', formatBRL(noCartao), colors.ink)}
-                {stat('Saldo do mês', formatBRL(saldoMes), saldoMes >= 0 ? colors.health : colors.danger)}
-              </View>
-              <View style={{ gap: 8 }}>
-                <View style={{ height: 8, borderRadius: radius.pill, backgroundColor: colors.hairline, overflow: 'hidden' }}>
-                  <View
-                    style={{
-                      width: receitas > 0 ? `${Math.min(100, pctReceita)}%` : '0%',
-                      height: '100%',
-                      backgroundColor: colors.finance,
-                    }}
-                  />
-                </View>
-                <Text variant="caption" muted>
-                  {receitas > 0
-                    ? `${pctReceita}% da receita já saiu da conta. Crédito só deixa o saldo quando a fatura é paga; no total, ${formatBRL(gastos)} em gastos.`
-                    : 'Lance uma receita para ver o ritmo do caixa.'}
-                </Text>
-              </View>
+          <View style={[deskGrid.span2, { gap: 16, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.hairline }]}>
+            <DeskPanelHeader title="Relatório do mês" subtitle={monthTitle} />
+            <View style={{ flexDirection: 'row', columnGap: 48, rowGap: 12, flexWrap: 'wrap' }}>
+              {stat('Receitas', formatBRL(receitas), colors.health)}
+              {stat('Saiu da conta', formatBRL(naConta), colors.ink)}
+              {stat('No cartão', formatBRL(noCartao), colors.ink)}
+              {stat('Saldo do mês', formatBRL(saldoMes), saldoMes >= 0 ? colors.health : colors.danger)}
             </View>
-          </Panel>
-          <Panel>
-            <View style={{ alignItems: 'center', gap: 12 }}>
-              <View style={{ alignSelf: 'stretch' }}>
-                <DeskPanelHeader title="Gastos por categoria" />
-              </View>
-              {ranking.length === 0 ? (
-                <EmptyState title="Sem gastos" body="Capture um gasto para ver o donut." />
-              ) : (
-                <FinanceDonut
-                  segments={donutSegments}
-                  centerLabel="Gasto total"
-                  centerValue={formatBRL(gastos)}
-                  size={200}
-                  strokeWidth={20}
+            <View style={{ gap: 6 }}>
+              <View style={{ height: 6, borderRadius: radius.pill, backgroundColor: colors.hairline, overflow: 'hidden' }}>
+                <View
+                  style={{
+                    width: receitas > 0 ? `${Math.min(100, pctReceita)}%` : '0%',
+                    height: '100%',
+                    backgroundColor: colors.finance,
+                  }}
                 />
-              )}
+              </View>
+              <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+                {receitas > 0 ? `${pctReceita}% da receita · ${formatBRL(gastos)} em gastos` : 'Sem receitas neste mês.'}
+              </Text>
             </View>
-          </Panel>
-
-          <Panel style={deskGrid.span2}>
-            <View style={{ gap: 8 }}>
-              <DeskPanelHeader title="Receita e gastos por dia" subtitle="Linha verde entra, cobre sai" />
-              <ExpenseSparkline
-                series={series}
-                incomeSeries={incomeSeries}
-                height={220}
-                color={colors.finance}
-                incomeColor={colors.health}
+          </View>
+          <View style={{ alignItems: 'center', gap: 12, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+            <View style={{ alignSelf: 'stretch' }}>
+              <DeskPanelHeader title="Gastos por categoria" />
+            </View>
+            {ranking.length === 0 ? (
+              <EmptyState title="Sem gastos" body="Nenhum gasto neste mês." />
+            ) : (
+              <FinanceDonut
+                segments={donutSegments}
+                centerLabel="Gasto total"
+                centerValue={formatBRL(gastos)}
+                size={200}
+                strokeWidth={20}
               />
-            </View>
-          </Panel>
-          <Panel>
-            <View>
-              <DeskPanelHeader title="Ranking" subtitle="Maiores categorias" />
-              <FinanceCategoryList rows={ranking} />
-            </View>
-          </Panel>
+            )}
+          </View>
+
+          <View style={[deskGrid.span2, { gap: 8 }]}>
+            <DeskPanelHeader title="Receita e gastos por dia" />
+            <ExpenseSparkline
+              series={series}
+              incomeSeries={incomeSeries}
+              height={220}
+              color={colors.finance}
+              incomeColor={colors.health}
+            />
+          </View>
+          <View>
+            <DeskPanelHeader title="Ranking" />
+            <FinanceCategoryList rows={ranking} />
+          </View>
         </View>
       </View>
     )
@@ -174,53 +182,33 @@ export function FinanceMonthReport()
 
   return (
     <View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          {MONTH_OFFSETS.map((n) => (
-            <Chip
-              key={n}
-              label={n === 0 ? 'Este mês' : monthChipLabel(n)}
-              active={offset === n}
-              onPress={() => setOffset(n)}
-            />
-          ))}
-        </View>
-      </ScrollView>
+      {monthTabs}
 
       <DashSlice first>
         <SectionHeader title="Relatório do mês" subtitle={monthTitle} />
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text variant="caption" muted>
-              Receitas
-            </Text>
-            <Text variant="bodyStrong" color={colors.health}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text variant="caption" muted>Receitas</Text>
+            <Text variant="bodyStrong" color={colors.health} style={{ fontVariant: ['tabular-nums'] }}>
               {formatBRL(receitas)}
             </Text>
           </View>
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text variant="caption" muted>
-              Saiu do saldo
-            </Text>
-            <Text variant="bodyStrong" color={colors.finance}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text variant="caption" muted>Saiu da conta</Text>
+            <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
               {formatBRL(naConta)}
             </Text>
           </View>
-          <View style={{ flex: 1, gap: 6, alignItems: 'flex-end' }}>
-            <Text variant="caption" muted>
-              No cartão
-            </Text>
-            <Text variant="bodyStrong">
+          <View style={{ flex: 1, gap: 4, alignItems: 'flex-end' }}>
+            <Text variant="caption" muted>No cartão</Text>
+            <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
               {formatBRL(noCartao)}
             </Text>
           </View>
         </View>
-        <Text variant="caption" muted>
-          Crédito só deixa o saldo quando a fatura é paga. Gastou {formatBRL(gastos)} no total.
-        </Text>
         <View
           style={{
-            height: 8,
+            height: 6,
             borderRadius: radius.pill,
             backgroundColor: colors.hairline,
             overflow: 'hidden',
@@ -234,15 +222,15 @@ export function FinanceMonthReport()
             }}
           />
         </View>
-        <Text variant="caption" muted>
+        <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
           {receitas > 0
-            ? `${pctReceita}% da receita já saiu da conta · saldo do mês ${formatBRL(saldoMes)}`
-            : 'Lance uma receita para ver o ritmo do caixa'}
+            ? `${pctReceita}% da receita · saldo ${formatBRL(saldoMes)}`
+            : `Total gasto ${formatBRL(gastos)}`}
         </Text>
       </DashSlice>
 
       <DashSlice>
-        <SectionHeader title="Receita × gastos" subtitle="Linha verde entra, cobre sai" />
+        <SectionHeader title="Receita × gastos" />
         <ExpenseSparkline
           series={series}
           incomeSeries={incomeSeries}
@@ -253,64 +241,62 @@ export function FinanceMonthReport()
       </DashSlice>
 
       <DashSlice>
-        <Text variant="caption" muted>
-          Gastos por categoria
-        </Text>
+        <Text variant="caption" muted>Gastos por categoria</Text>
         {ranking.length === 0 ? (
-          <Text variant="body" muted>Capture um gasto para ver o donut.</Text>
+          <Text variant="body" muted>Sem gastos neste mês.</Text>
         ) : (
-            <FinanceDonut
-              segments={donutSegments}
-              centerLabel="Gasto total"
-              centerValue={formatBRL(gastos)}
-              size={isDesktop ? 200 : 176}
-              strokeWidth={20}
-            />
-          )}
+          <FinanceDonut
+            segments={donutSegments}
+            centerLabel="Gasto total"
+            centerValue={formatBRL(gastos)}
+            size={isDesktop ? 200 : 176}
+            strokeWidth={20}
+          />
+        )}
       </DashSlice>
 
       <DashSlice>
-          <SectionHeader title="Ranking" subtitle="Maiores categorias" />
-          {ranking.length === 0 ? (
-            <Text variant="body" muted>Os gráficos aparecem com o primeiro gasto.</Text>
-          ) : (
-            ranking.map((row) => (
-              <View key={row.categoria} style={{ gap: 8 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-                    <View
-                      style={{
-                        width: 10,
-                        height: 10,
-                        borderRadius: 999,
-                        backgroundColor: row.color,
-                      }}
-                    />
-                    <Text variant="bodyStrong">{row.label}</Text>
-                  </View>
-                  <Text variant="caption" muted>
-                    {formatBRL(row.total)} · {row.pct}%
-                  </Text>
-                </View>
-                <View
-                  style={{
-                    height: 6,
-                    borderRadius: radius.pill,
-                    backgroundColor: colors.hairline,
-                    overflow: 'hidden',
-                  }}
-                >
+        <SectionHeader title="Ranking" />
+        {ranking.length === 0 ? (
+          <Text variant="body" muted>Sem gastos neste mês.</Text>
+        ) : (
+          ranking.map((row) => (
+            <View key={row.categoria} style={{ gap: 6 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
                   <View
                     style={{
-                      width: `${Math.round((row.total / max) * 100)}%`,
-                      height: '100%',
+                      width: 8,
+                      height: 8,
+                      borderRadius: 4,
                       backgroundColor: row.color,
                     }}
                   />
+                  <Text variant="bodyStrong">{row.label}</Text>
                 </View>
+                <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+                  {formatBRL(row.total)} · {row.pct}%
+                </Text>
               </View>
-            ))
-          )}
+              <View
+                style={{
+                  height: 6,
+                  borderRadius: radius.pill,
+                  backgroundColor: colors.hairline,
+                  overflow: 'hidden',
+                }}
+              >
+                <View
+                  style={{
+                    width: `${Math.round((row.total / max) * 100)}%`,
+                    height: '100%',
+                    backgroundColor: row.color,
+                  }}
+                />
+              </View>
+            </View>
+          ))
+        )}
       </DashSlice>
     </View>
   )
@@ -324,7 +310,7 @@ function DashSlice({ children, first }: { children: ReactNode; first?: boolean }
     <View
       style={{
         gap: space.sm,
-        paddingTop: first ? space.md : space.md,
+        paddingVertical: space.md,
         borderTopWidth: first ? 0 : 1,
         borderTopColor: colors.hairline,
       }}

@@ -2,12 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { formatBRL, cashExpenseTotal, creditExpenseTotal, monthIncomeTotal } from '@simply-life/shared'
-import { Screen, SubNavTabs } from '../../src/ui'
+import { Screen, SubNavTabs, Text } from '../../src/ui'
 import { useDataStore } from '../../src/store/dataStore'
 import { useAuthStore } from '../../src/store/authStore'
 import { ScreenIntro } from '../../src/components/dashboard/ScreenIntro'
 import { HeaderPlus } from '../../src/components/captura/HeaderPlus'
-import { MetricCards } from '../../src/components/dashboard/MetricCards'
 import { TabShell } from '../../src/components/dashboard/TabShell'
 import { useTheme } from '../../src/theme/ThemeProvider'
 import { FinanceHomeTab } from '../../src/components/finance/FinanceHomeTab'
@@ -112,6 +111,7 @@ export default function FinanceiroScreen()
         {!desk && !(tab === 'inicio' && cardsFocus) && (
           <SubNavTabs
             accent="finance"
+            variant="line"
             tabs={tabsWithCount}
             value={tab}
             onChange={(next) =>
@@ -146,7 +146,7 @@ export default function FinanceiroScreen()
               }}
             />
           )}
-          {/* KPIs só no Extrato: Carteira, Contas e Análise já mostram entradas e saídas nos próprios cartões. */}
+          {/* KPIs planos no Extrato: duas colunas limpas sobre o fundo principal */}
           {tab === 'movimentos' && (
             <FinanceMovimentosTab
               subTab={movSub}
@@ -169,21 +169,36 @@ export default function FinanceiroScreen()
                   ]}
                 />
               ) : (
-                <MetricCards
-                  items={[
-                    {
-                      label: 'Saiu da conta',
-                      value: formatBRL(despesas),
-                      color: colors.finance,
-                    },
-                    {
-                      label: 'Saldo do mês',
-                      value: formatBRL(saldo),
-                      color: saldo >= 0 ? colors.health : colors.finance,
-                      hint: `Entradas ${formatBRL(receitas)}`,
-                    },
-                  ]}
-                />
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    gap: 24,
+                    paddingVertical: 12,
+                    borderBottomWidth: 1,
+                    borderBottomColor: colors.hairline,
+                  }}
+                >
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text variant="caption" muted>Saiu da conta</Text>
+                    <Text
+                      variant="title"
+                      color={colors.ink}
+                      style={{ fontSize: 22, lineHeight: 28, fontVariant: ['tabular-nums'] }}
+                    >
+                      {formatBRL(despesas)}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text variant="caption" muted>Saldo do mês</Text>
+                    <Text
+                      variant="title"
+                      color={saldo >= 0 ? colors.health : colors.danger}
+                      style={{ fontSize: 22, lineHeight: 28, fontVariant: ['tabular-nums'] }}
+                    >
+                      {formatBRL(saldo)}
+                    </Text>
+                  </View>
+                </View>
               )}
             />
           )}

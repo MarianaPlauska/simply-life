@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import {
   cashExpenseTotal,
   creditExpenseTotal,
@@ -9,7 +9,7 @@ import {
   rankCategoriesBySpend,
   type FinanceTx,
 } from '@simply-life/shared'
-import { Card, Text, SectionHeader, PrimaryButton } from '../../ui'
+import { Text, SectionHeader } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useKanbanListsStore } from '../../store/kanbanListsStore'
 import {
@@ -24,7 +24,7 @@ type Props = {
   title: string
 }
 
-/** Relatório + exportação de uma pasta (ou do extrato inteiro). */
+/** Relatório + exportação de uma pasta (ou do extrato inteiro) em bloco plano. */
 export function FinanceExportBar({ txs, title }: Props)
 {
   const { colors, space } = useTheme()
@@ -56,46 +56,50 @@ export function FinanceExportBar({ txs, title }: Props)
   }
 
   return (
-    <Card tone="elevated" style={{ gap: space.sm }}>
-      <SectionHeader title={title} subtitle="Histórico desta pasta" />
+    <View style={{ gap: space.sm, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.hairline }}>
+      <SectionHeader title={title} />
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text variant="caption" muted>
-            Receita
-          </Text>
-          <Text variant="bodyStrong" color={colors.health}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="caption" muted>Receita</Text>
+          <Text variant="bodyStrong" color={colors.health} style={{ fontVariant: ['tabular-nums'] }}>
             {formatBRL(receitas)}
           </Text>
         </View>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text variant="caption" muted>
-            Saiu da conta
-          </Text>
-          <Text variant="bodyStrong" color={colors.finance}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="caption" muted>Saiu da conta</Text>
+          <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
             {formatBRL(naConta)}
           </Text>
         </View>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text variant="caption" muted>
-            No cartão
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="caption" muted>No cartão</Text>
+          <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
+            {formatBRL(noCartao)}
           </Text>
-          <Text variant="bodyStrong">{formatBRL(noCartao)}</Text>
         </View>
       </View>
-      <Text variant="caption" muted>
-        Total lançado {formatBRL(gastos)}
-        {top ? ` · mais em ${top.label}` : ''}
+      <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+        Total {formatBRL(gastos)}{top ? ` · maior: ${top.label}` : ''}
       </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <PrimaryButton label="PDF" size="sm" variant="secondary" onPress={() => void run('pdf')} />
-        <PrimaryButton label="Excel" size="sm" variant="secondary" onPress={() => void run('xls')} />
-        <PrimaryButton label="CSV" size="sm" variant="ghost" onPress={() => void run('csv')} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20 }}>
+        {(['pdf', 'xls', 'csv'] as const).map((kind) => (
+          <Pressable
+            key={kind}
+            accessibilityRole="button"
+            onPress={() => void run(kind)}
+            style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.65 : 1 })}
+          >
+            <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+              {kind === 'pdf' ? 'Exportar PDF' : kind === 'xls' ? 'Excel' : 'CSV'}
+            </Text>
+          </Pressable>
+        ))}
       </View>
       {msg ? (
         <Text variant="caption" color={colors.axel}>
           {msg}
         </Text>
       ) : null}
-    </Card>
+    </View>
   )
 }

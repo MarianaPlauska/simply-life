@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Card, Text, PrimaryButton, Field } from '../../ui'
+import { Pressable, View } from 'react-native'
+import { Text, PrimaryButton, Field, Icon } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useDataStore } from '../../store/dataStore'
-import { useWebDesk } from '../dashboard/web/webBox'
 
-/** `collapsed`: começa como um botão, o formulário abre ao tocar (quando já há metas). */
+/** `collapsed`: começa como um atalho textual, o formulário abre ao tocar (quando já há metas). */
 export function FinanceGoalWizard({ collapsed = false }: { collapsed?: boolean } = {})
 {
   const { space, colors } = useTheme()
@@ -13,28 +13,43 @@ export function FinanceGoalWizard({ collapsed = false }: { collapsed?: boolean }
   const [meta, setMeta] = useState('')
   const [msg, setMsg] = useState('')
   const [open, setOpen] = useState(!collapsed)
-  const desk = useWebDesk()
-  // computador: campo no tom da página para aparecer dentro do painel
-  const fieldStyle = desk ? { backgroundColor: colors.canvas } : undefined
 
   if (!open)
   {
     return (
-      <PrimaryButton label="Nova meta" variant={desk ? 'ghost' : 'secondary'} icon="add" onPress={() => setOpen(true)} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Nova meta"
+        onPress={() => setOpen(true)}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+          minHeight: 44,
+          paddingTop: space.sm,
+          borderTopWidth: 1,
+          borderTopColor: colors.hairline,
+          opacity: pressed ? 0.65 : 1,
+        })}
+      >
+        <Icon name="add" size={16} weight="regular" color={colors.axel} />
+        <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+          Nova meta
+        </Text>
+      </Pressable>
     )
   }
 
   return (
-    <Card tone="elevated" style={{ gap: space.md }}>
+    <View style={{ gap: space.md, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.hairline }}>
       <Text variant="section">Nova meta</Text>
-      <Field label="Nome" value={titulo} onChangeText={setTitulo} placeholder="Estante de quadrinhos" style={fieldStyle} />
+      <Field label="Nome" value={titulo} onChangeText={setTitulo} placeholder="Reserva de viagem" />
       <Field
         label="Valor alvo"
         keyboardType="decimal-pad"
         value={meta}
         onChangeText={setMeta}
         placeholder="5000"
-        style={fieldStyle}
       />
       <PrimaryButton
         label="Criar meta"
@@ -54,13 +69,13 @@ export function FinanceGoalWizard({ collapsed = false }: { collapsed?: boolean }
         }}
       />
       {collapsed ? (
-        <PrimaryButton label="Cancelar" variant="ghost" onPress={() => { setOpen(false); setMsg('') }} />
+        <PrimaryButton label="Cancelar" variant="link" onPress={() => { setOpen(false); setMsg('') }} />
       ) : null}
       {msg ? (
         <Text variant="caption" color={colors.axel}>
           {msg}
         </Text>
       ) : null}
-    </Card>
+    </View>
   )
 }

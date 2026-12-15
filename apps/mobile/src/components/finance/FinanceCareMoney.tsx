@@ -65,25 +65,31 @@ export function FinanceCareMoney()
   }
 
   return (
-    <View style={{ gap: space.md, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.md }}>
-      <Text variant="section">Espera antes do gasto</Text>
-      <Text variant="caption" muted>
-        Desligada por padrão. Ligada, um gasto imediato acima do valor fica 24 horas esperando. Conta, parcela e recorrência lançam na hora.
-      </Text>
-      <PrimaryButton
-        label={enabled ? 'Espera ligada' : 'Ligar espera de 24h'}
-        variant={enabled ? 'secondary' : 'primary'}
-        onPress={() => setEnabled(!enabled)}
-      />
+    <View style={{ gap: space.sm, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="section">Espera de 24h</Text>
+          <Text variant="caption" muted>
+            {enabled ? `Ativa acima de ${formatBRL(threshold)}` : 'Desligada'}
+          </Text>
+        </View>
+        <PrimaryButton
+          label={enabled ? 'Desligar' : 'Ligar'}
+          variant="link"
+          size="sm"
+          onPress={() => setEnabled(!enabled)}
+        />
+      </View>
       {enabled ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
           {THRESHOLDS.map((value) => (
             <PrimaryButton
               key={value}
               label={formatBRL(value)}
               size="sm"
-              variant={threshold === value ? 'primary' : 'ghost'}
+              variant="link"
               onPress={() => setThreshold(value)}
+              style={{ opacity: threshold === value ? 1 : 0.55 }}
             />
           ))}
         </View>
@@ -92,19 +98,20 @@ export function FinanceCareMoney()
       {
         const ready = holdIsReady(hold.liberaEm, new Date())
         return (
-          <View key={hold.id} style={{ gap: 4 }}>
-            <Text variant="body">{hold.titulo} · {formatBRL(hold.valor)}</Text>
-            <Text variant="caption" muted>{ready ? 'Já pode registrar.' : 'Ainda na espera. Dá para registrar agora ou desistir.'}</Text>
-            <PrimaryButton label="Registrar" size="sm" onPress={() => void register(hold.id)} />
-            <PrimaryButton label="Desistir" size="sm" variant="ghost" onPress={() => removeHold(hold.id)} />
+          <View key={hold.id} style={{ gap: 4, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.hairline }}>
+            <Text variant="body" style={{ fontVariant: ['tabular-nums'] }}>{hold.titulo} · {formatBRL(hold.valor)}</Text>
+            <Text variant="caption" muted>{ready ? 'Liberado para registrar.' : 'Na espera de 24h.'}</Text>
+            <View style={{ flexDirection: 'row', gap: 16 }}>
+              <PrimaryButton label="Registrar" size="sm" variant="link" onPress={() => void register(hold.id)} />
+              <PrimaryButton label="Desistir" size="sm" variant="link" onPress={() => removeHold(hold.id)} />
+            </View>
           </View>
         )
       })}
-      {msg ? <Text variant="caption">{msg}</Text> : null}
+      {msg ? <Text variant="caption" color={colors.danger}>{msg}</Text> : null}
       {report.length > 0 ? (
-        <View style={{ gap: space.sm }}>
+        <View style={{ gap: space.sm, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.hairline }}>
           <Text variant="section">Custo do esquecimento</Text>
-          <Text variant="caption" muted>Só uma leitura. Nada é cancelado daqui.</Text>
           {report.map((item, index) => (
             <View key={`${item.kind}-${index}`} style={{ gap: 2 }}>
               <Text variant="body">{item.titulo}</Text>

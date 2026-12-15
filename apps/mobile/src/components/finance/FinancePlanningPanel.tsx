@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { financeCategoryColor, formatBRL, parseBrlNumber } from '@simply-life/shared'
 import {
-  Card,
   Text,
   SectionHeader,
   EmptyState,
@@ -25,7 +24,7 @@ const MONTHS = [
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
 ]
 
-/** Hub Orçamentos no Expo - limites por categoria + alerta simples */
+/** Hub Orçamentos — limites por categoria em linhas planas com divisórias 1px. */
 export function FinancePlanningPanel()
 {
   const { colors, space, radius, chart } = useTheme()
@@ -114,45 +113,40 @@ export function FinancePlanningPanel()
   const alertRows = rows.filter((r) => r.limite > 0 && r.gasto / r.limite >= 0.8)
 
   return (
-    <View style={{ gap: space.lg }}>
-      <Card tone="elevated" style={{ gap: space.md }}>
-        <SectionHeader
-          title="Planejamento mensal"
-          subtitle="Limites por categoria"
-        />
+    <View style={{ gap: space.md }}>
+      <View style={{ gap: space.md, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+        <SectionHeader title="Planejamento mensal" />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <PrimaryButton
             label="Ant"
-            variant="ghost"
+            variant="link"
             size="sm"
             disabled={monthOffset <= -5}
             onPress={() => setMonthOffset((m) => m - 1)}
           />
-          <Text variant="bodyStrong">{monthLabel}</Text>
+          <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>{monthLabel}</Text>
           <PrimaryButton
-            label="Prox"
-            variant="ghost"
+            label="Próx"
+            variant="link"
             size="sm"
             disabled={monthOffset >= 5}
             onPress={() => setMonthOffset((m) => m + 1)}
           />
         </View>
 
-        <View style={{ gap: 8 }}>
-          <Text variant="caption" muted>
-            Orçamento geral
-          </Text>
-          <Text variant="hero" color={colors.finance} style={{ fontSize: 28 }}>
+        <View style={{ gap: 6 }}>
+          <Text variant="caption" muted>Disponível no orçamento</Text>
+          <Text variant="hero" color={colors.ink} style={{ fontSize: 28, fontVariant: ['tabular-nums'] }}>
             {formatBRL(remaining)}
           </Text>
-          <Text variant="caption" muted>
+          <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
             {tracked.length > 0
               ? `${formatBRL(totalSpent)} de ${formatBRL(totalLimit)} · ${overallPct.toFixed(0)}%`
               : 'Defina limites nas categorias'}
           </Text>
           <View
             style={{
-              height: 8,
+              height: 6,
               borderRadius: radius.pill,
               backgroundColor: colors.hairline,
               overflow: 'hidden',
@@ -162,7 +156,7 @@ export function FinancePlanningPanel()
               style={{
                 width: `${overallPct}%`,
                 height: '100%',
-                    backgroundColor:
+                backgroundColor:
                   overallPct >= 100
                     ? colors.danger
                     : overallPct >= 80
@@ -174,63 +168,59 @@ export function FinancePlanningPanel()
         </View>
 
         {monthOffset === 0 && alertRows.length > 0 && (
-          <View
-            style={{
-              borderRadius: radius.card,
-              borderWidth: 1,
-              borderColor: colors.axel,
-              backgroundColor: colors.axelMuted,
-              padding: space.md,
-              gap: 6,
-            }}
-          >
-            <Text variant="caption" color={colors.axel} style={{ fontWeight: '700' }}>
-              Alerta Hoje
+          <View style={{ gap: 4, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.hairline }}>
+            <Text variant="caption" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+              Atenção
             </Text>
             {alertRows.slice(0, 3).map((r) =>
             {
               const pct = Math.round((r.gasto / r.limite) * 100)
               return (
-                <Text key={r.id} variant="body" style={{ fontSize: 13 }}>
+                <Text key={r.id} variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
                   {pct >= 100
-                    ? `${r.nome} estourou o orçamento (${pct}%)`
+                    ? `${r.nome} passou do limite (${pct}%)`
                     : `${r.nome} em ${pct}% do limite`}
                 </Text>
               )
             })}
           </View>
         )}
-      </Card>
+      </View>
 
       {loading ? (
-        <Text variant="body" muted>
-          Carregando orçamentos…
-        </Text>
+        <Text variant="body" muted>Carregando…</Text>
       ) : error ? (
         <EmptyState title="Orçamentos" body={error} />
       ) : rows.length === 0 ? (
         <EmptyState
-          title="Sem categorias ainda"
-          body="As categorias aparecem aqui assim que a conta sincronizar. Toque numa delas para definir um limite."
+          title="Sem categorias"
+          body="Toque em uma categoria para definir um limite."
         />
       ) : (
-        <Card tone="elevated" style={{ gap: space.md }}>
-          <SectionHeader title="Por categoria" subtitle="Gasto vs limite" />
+        <View style={{ gap: space.sm }}>
+          <SectionHeader title="Por categoria" />
           {rows.map((r, i) =>
           {
             void catMap
-            // categoria do app: mesma cor do seletor; senão o valor do banco (chave ou hex antigo)
             const catColor = r.slug
               ? financeCategoryColor(resolveCat(r.slug).color, chart, r.slug)
               : financeCategoryColor(r.cor, chart, null, i)
             const pct = r.limite > 0 ? Math.min(100, (r.gasto / r.limite) * 100) : 0
             return (
-              <View key={r.id} style={{ gap: 8 }}>
+              <View
+                key={r.id}
+                style={{
+                  gap: 6,
+                  paddingVertical: 10,
+                  borderTopWidth: i > 0 ? 1 : 0,
+                  borderTopColor: colors.hairline,
+                }}
+              >
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
                   <Text variant="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>
                     {r.nome}
                   </Text>
-                  <Text variant="caption" muted>
+                  <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
                     {formatBRL(r.gasto)}
                     {r.limite > 0 ? ` / ${formatBRL(r.limite)}` : ''}
                   </Text>
@@ -260,7 +250,7 @@ export function FinancePlanningPanel()
                   <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-end' }}>
                     <View style={{ flex: 1 }}>
                       <Field
-                        label={`Limite por mês em ${r.nome}`}
+                        label={`Limite mensal (${r.nome})`}
                         placeholder="Ex.: 600"
                         keyboardType="decimal-pad"
                         value={limitText}
@@ -284,7 +274,7 @@ export function FinancePlanningPanel()
               </View>
             )
           })}
-        </Card>
+        </View>
       )}
 
       <InvitePartnerCard />

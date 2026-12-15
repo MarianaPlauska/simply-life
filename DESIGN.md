@@ -47,9 +47,9 @@ No claro, o coral de botão é `#C44528` com texto branco.
 ## Densidade
 
 - Início: no topo, data, clima, Juntos e a conta. Sem lupa. Depois da saudação, uma linha do AXEL (rosto do dia e uma frase fixa de `falaDoAxel`, sem modelo). Blocos, nesta ordem: Amanhã (só a partir das 21h), Atrasado (se houver), Hoje, Check-in (se ainda não houve), Água (gotas Phosphor clicáveis, sem caixa) e o resumo Elo, Nível e Prêmios (uma faixa, sem caixas). Nada de selo, badge ou frase motivacional.
-- Tarefas: `+` coral no cabeçalho. Seletor de primeiro nível com Dia, Kanban e Meu Mundo; o resto fica em Mais. No Dia, Abertas e Concluídas, régua de dias, a mesma caixa circular na lista. Prioridade média não ganha selo. Prioridade alta é um ponto coral. Tarefa com passos mostra `feitos/total` em `tabular-nums`; no Dia, tocar nesse número abre os passos na própria linha.
+- Tarefas: `+` coral no cabeçalho só em tablet/computador (sem barra inferior); no celular o `+` fica apenas na barra inferior. Seletor de primeiro nível com Dia, Kanban e Meu Mundo; o resto fica em Mais. No Dia, Abertas e Concluídas, régua de dias, a mesma caixa circular na lista e contas do dia marcáveis como pagas (`billsOnIso` + `toggleBillPaid`). Prioridade média não ganha selo. Prioridade alta é um ponto coral. Tarefa com passos mostra `feitos/total` em `tabular-nums`; no Dia, tocar nesse número abre os passos na própria linha.
 - Login: marca, uma frase ("Seu dia, suas tarefas e sua rotina num lugar só.") e o formulário. A imagem do produto fica no computador. Texto do campo sempre em `ink`, também no preenchimento automático do navegador.
-- Captura: o `+` da barra segue a aba. Início abre Despejar, Tarefa, Gasto e Nota. Tarefas abre só Tarefa e Despejar. Carteira abre só Gasto. Saúde abre só Nota. Gasto não mostra horário, duração nem repetir de tarefa. Data, horário, duração, repetir e contexto só existem na Tarefa.
+- Captura: o `+` da barra segue a aba. Início abre Despejar (Dump), Tarefa, Gasto e Nota. Tarefas abre só Tarefa e Despejar. Carteira abre só Gasto. Saúde abre só Nota. Gasto não mostra horário, duração nem repetir de tarefa e permite salvar sem valor. Data, horário, duração, repetir e contexto só existem na Tarefa.
 - Tarefas: recorrência semanal aparece em cada dia marcado, a partir da primeira data. Timer só no item que tem duração. Uma nota por dia, na própria lista.
 
 ## Tela grande (Galaxy Tab S10)
@@ -89,8 +89,8 @@ A largura útil desconta a barra lateral: 76 fechada e 256 aberta.
 - Sombra pesada em cada cartão.
 - Badge pastel sem estado real.
 - Frase que ensina o óbvio ("A caixinha conclui...", "Hora (vazio = sem hora)", "só para você").
-- "Dump" e etapa "Revisar" como se um modelo fosse conferir o texto.
-- Botão `+` cortando a barra de abas.
+- Etapa "Revisar" automática rodando modelo de IA em segundo plano (o Dump quebra localmente ao vivo; `Organizar texto` é textual, discreto e só roda ao clicar).
+- Botão `+` cortando a barra de abas ou duplicado no cabeçalho quando a barra inferior está visível.
 - Cor hexadecimal, `rgb` ou `rgba` nas pastas `inicio`, `tarefas` e `captura`.
 - Import de `openai`, `ai`, `langchain`, `@anthropic-ai/*`, `@google/generative-ai`, `@langchain/*`.
 

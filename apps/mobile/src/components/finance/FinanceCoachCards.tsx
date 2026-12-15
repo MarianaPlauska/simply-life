@@ -7,12 +7,11 @@ import {
   monthExpenseTotal,
   monthIncomeTotal,
 } from '@simply-life/shared'
-import { Card, Text, SectionHeader, StatusPill } from '../../ui'
+import { Text, SectionHeader } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useDataStore } from '../../store/dataStore'
 import { useMonthProjection } from './FinanceForecastCards'
 import { BudgetRuleCard } from './BudgetRuleCard'
-import { Panel } from '../../ui/Panel'
 import { useWebDesk } from '../dashboard/web/webBox'
 import { useFinanceDeskGrid } from './desk/deskLayout'
 
@@ -42,54 +41,59 @@ export function FinanceCoachCards()
       : projection.tom === 'atencao'
         ? colors.finance
         : colors.health
+  const toneLabel =
+    projection.tom === 'tranquilo'
+      ? 'Tranquilo'
+      : projection.tom === 'atencao'
+        ? 'Atenção'
+        : 'Apertado'
 
-  // computador: os três blocos lado a lado na grade, cada um numa superfície
-  const Wrap = desk ? Panel : View
   return (
     <View style={desk ? deskGrid.grid : { gap: space.md }}>
-      <Wrap>
-      <Card tone="elevated" style={{ gap: space.sm }}>
-        <SectionHeader title="Coach" subtitle="Leitura do mês" />
+      <View style={{ gap: space.sm, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+        <SectionHeader title="Leitura do mês" />
         {tips.length === 0 ? (
           <Text variant="body" muted>
-            Caixa estável. Mantenha o ritmo.
+            Caixa estável.
           </Text>
         ) : (
-          tips.map((t) => (
-            <View key={t.id} style={{ gap: 6 }}>
+          tips.map((t, idx) => (
+            <View
+              key={t.id}
+              style={{
+                gap: 4,
+                paddingTop: idx > 0 ? 8 : 0,
+                borderTopWidth: idx > 0 ? 1 : 0,
+                borderTopColor: colors.hairline,
+              }}
+            >
               <Text variant="bodyStrong">{t.title}</Text>
-              <Text variant="caption" muted>
-                {t.body}
-              </Text>
+              <Text variant="caption" muted>{t.body}</Text>
             </View>
           ))
         )}
-      </Card>
-      </Wrap>
+      </View>
 
-      <Wrap>
-      <Card tone="elevated" style={{ gap: space.sm }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <View style={{ gap: space.sm, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
           <Text variant="section">Fim do mês</Text>
-          <StatusPill
-            label={projection.tom === 'tranquilo' ? 'Tranquilo' : projection.tom === 'atencao' ? 'Pede atenção' : 'Apertado'}
-            color={toneColor}
-          />
+          <Text variant="caption" color={toneColor} style={{ fontFamily: 'Lexend_500Medium' }}>
+            {toneLabel}
+          </Text>
         </View>
-        <Text variant="hero">
+        <Text variant="hero" style={{ fontVariant: ['tabular-nums'] }}>
           {projection.sobra >= 0 ? formatBRL(projection.sobra) : `-${formatBRL(Math.abs(projection.sobra))}`}
         </Text>
-        <Text variant="caption" muted>{projectionMessage(projection, formatBRL)}</Text>
-        <Text variant="caption" muted>
-          Gasto médio do dia a dia {formatBRL(projection.mediaDiaria)} · faltam {projection.diasRestantes} dias
+        <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+          {projectionMessage(projection, formatBRL)}
         </Text>
-      </Card>
-      </Wrap>
+        <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+          Média diária {formatBRL(projection.mediaDiaria)} · faltam {projection.diasRestantes} dias
+        </Text>
+      </View>
 
       {/* regra de orçamento sobre as categorias reais, com percentuais da pessoa */}
-      <Wrap>
-        <BudgetRuleCard />
-      </Wrap>
+      <BudgetRuleCard />
     </View>
   )
 }

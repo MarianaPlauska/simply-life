@@ -13,6 +13,7 @@ import { useTheme } from '../../../theme/ThemeProvider'
 import { useDataStore } from '../../../store/dataStore'
 import { useCategoryMetaStore } from '../../../store/categoryMetaStore'
 import { resolveCategoryMeta } from '../../../lib/categoryMeta'
+import { normalizeFinanceTitle } from '../../../lib/financeTxLabel'
 import { WebHoverable } from '../../dashboard/web/WebHoverable'
 import { webStyle } from '../../dashboard/web/webStyle'
 import { cleanTxTitle } from './deskLayout'
@@ -83,12 +84,11 @@ export function FinanceTxTable({ rows, onPress, groupByDay, compact }: Props)
     gridTemplateColumns: cols,
     columnGap: 16,
     alignItems: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 0,
   })
 
   return (
-    // encosta nas bordas do painel: a faixa de hover vai de ponta a ponta
-    <View style={{ marginHorizontal: -20 }}>
+    <View>
       <View style={[rowGrid, { paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.hairline }]}>
         <Text variant="label" muted style={cell}>Data</Text>
         <Text variant="label" muted style={cell}>Descrição</Text>
@@ -108,7 +108,6 @@ export function FinanceTxTable({ rows, onPress, groupByDay, compact }: Props)
                   flexDirection: 'row',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  paddingHorizontal: 20,
                   paddingTop: 16,
                   paddingBottom: 8,
                   borderBottomWidth: 1,
@@ -162,11 +161,13 @@ function TxRow({
   const income = tx.tipo === 'receita'
   const date = brDateFromIso((tx.data || '').slice(0, 10)).slice(0, 5) || tx.data
   const extra = tx.escopo === 'casal' ? 'Casal' : null
+  const titulo = normalizeFinanceTitle(tx.cardId ? cleanTxTitle(tx.titulo) : tx.titulo)
+  const valorTexto = tx.valor > 0 ? `${income ? '+' : '-'}${formatBRL(tx.valor)}` : 'Sem valor'
 
   return (
     <WebHoverable
       onPress={onPress}
-      accessibilityLabel={`${tx.titulo}, ${income ? '+' : '-'}${formatBRL(tx.valor)}. Editar`}
+      accessibilityLabel={`${titulo}, ${valorTexto}. Editar`}
       style={(hovered) => webStyle({
         ...(rowGrid as Record<string, unknown>),
         minHeight: 52,
@@ -180,7 +181,7 @@ function TxRow({
       <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>{date}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 }}>
         <Text variant="body" numberOfLines={1} style={{ fontSize: 16, lineHeight: 22, flexShrink: 1 }}>
-          {tx.cardId ? cleanTxTitle(tx.titulo) : tx.titulo}
+          {titulo}
         </Text>
         {extra ? <Text variant="label" muted>{extra}</Text> : null}
       </View>
@@ -199,10 +200,10 @@ function TxRow({
           textAlign: 'right',
           fontFamily: 'Lexend_500Medium',
           fontVariant: ['tabular-nums'],
-          color: income ? colors.health : colors.ink,
+          color: tx.valor <= 0 ? colors.inkMuted : income ? colors.health : colors.ink,
         }}
       >
-        {income ? '+' : '-'}{formatBRL(tx.valor)}
+        {valorTexto}
       </Text>
     </WebHoverable>
   )
