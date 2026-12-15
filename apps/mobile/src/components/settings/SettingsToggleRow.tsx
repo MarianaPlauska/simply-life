@@ -1,63 +1,59 @@
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { Icon } from '../../ui/Icon'
-import { Text, PressableScale } from '../../ui'
+import { Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 
 type Props = {
   icon: keyof typeof Icon.glyphMap
   title: string
-  subtitle: string
+  subtitle?: string
   value?: boolean
   onValueChange?: (next: boolean) => void
   onPress?: () => void
 }
 
-/** Interruptor com check / X, no recorte da referência de ajustes. */
+/** Interruptor nativo compacto. */
 function SettingsSwitch({
   value,
   onValueChange,
+  label,
 }: {
   value: boolean
   onValueChange: (next: boolean) => void
+  label: string
 })
 {
   const { colors } = useTheme()
   return (
-    <PressableScale
+    <Pressable
       accessibilityRole="switch"
+      accessibilityLabel={label}
       accessibilityState={{ checked: value }}
       onPress={() => onValueChange(!value)}
+      hitSlop={6}
       style={{
-        width: 52,
-        height: 32,
+        width: 48,
+        height: 28,
         borderRadius: 999,
         paddingHorizontal: 3,
         justifyContent: 'center',
         alignItems: value ? 'flex-end' : 'flex-start',
-        backgroundColor: value ? colors.axelFill : colors.hairline,
+        backgroundColor: value ? colors.brand : colors.hairlineStrong,
       }}
     >
       <View
         style={{
-          width: 26,
-          height: 26,
+          width: 22,
+          height: 22,
           borderRadius: 999,
-          alignItems: 'center',
-          justifyContent: 'center',
           backgroundColor: colors.onBrand,
         }}
-      >
-        <Icon
-          name={value ? 'checkmark' : 'close'}
-          size={14}
-          color={value ? colors.axel : colors.inkMuted}
-        />
-      </View>
-    </PressableScale>
+      />
+    </Pressable>
   )
 }
 
-/** Card de ajuste: ícone, título, descrição e switch. */
+/** Linha plana de ajuste: ícone monocromático, rótulo curto e switch (sem card nem caixa no ícone). */
 export function SettingsToggleRow({
   icon,
   title,
@@ -68,34 +64,22 @@ export function SettingsToggleRow({
 }: Props)
 {
   const { colors } = useTheme()
-  const card = colors.elevated
   const interactive = Boolean(onPress) && onValueChange == null
   const body = (
     <>
-      <View
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: 14,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: colors.axelMuted,
-        }}
-      >
-        <Icon name={icon} size={20} color={colors.axel} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-        <Text variant="bodyStrong" style={{ fontSize: 16 }}>
-          {title}
-        </Text>
-        <Text variant="caption" muted numberOfLines={2}>
-          {subtitle}
-        </Text>
+      <Icon name={icon} size={20} color={colors.inkMuted} weight="regular" />
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text variant="body">{title}</Text>
+        {subtitle ? (
+          <Text variant="caption" muted numberOfLines={2}>
+            {subtitle}
+          </Text>
+        ) : null}
       </View>
       {onValueChange != null ? (
-        <SettingsSwitch value={Boolean(value)} onValueChange={onValueChange} />
+        <SettingsSwitch value={Boolean(value)} onValueChange={onValueChange} label={title} />
       ) : (
-        <Icon name="chevron-forward" size={18} color={colors.inkMuted} />
+        <Icon name="chevron-forward" size={16} color={colors.inkFaint} />
       )}
     </>
   )
@@ -103,22 +87,26 @@ export function SettingsToggleRow({
   const rowStyle = {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    gap: 16,
-    minHeight: 72,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    backgroundColor: card,
+    gap: 12,
+    minHeight: 52,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.hairline,
   }
 
   if (interactive)
   {
     return (
-      <PressableScale onPress={onPress} style={rowStyle}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onPress}
+        style={({ pressed }) => ({ ...rowStyle, opacity: pressed ? 0.65 : 1 })}
+      >
         {body}
-      </PressableScale>
+      </Pressable>
     )
   }
 
   return <View style={rowStyle}>{body}</View>
 }
+

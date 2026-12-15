@@ -1,7 +1,6 @@
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { CALM_EXERCISES } from '@simply-life/shared'
-import { chartColor } from '@simply-life/ui-tokens'
-import { Text, PressableScale, Icon, type IconName } from '../../ui'
+import { Text, Icon, type IconName } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 
 const ICONS: Record<string, IconName> = {
@@ -10,62 +9,41 @@ const ICONS: Record<string, IconName> = {
   sobrecarga: 'volume-mute',
 }
 
-/**
- * Guias de "Acalmar agora". Teal da paleta (o verde fica por último), sem coral:
- * aqui não é ação urgente, é pausa. Usado no painel do botão de folha e em Saúde → Apoio.
- */
+/** Guias curtos de "Acalmar agora", em lista plana sem cards nem caixas coloridas. */
 export function CalmExerciseList({ onPick }: { onPick: (route: string) => void })
 {
-  const { colors, space, radius, chart } = useTheme()
-  const tint = chartColor(chart, 'teal')
+  const { colors } = useTheme()
 
   return (
-    <View style={{ gap: space.sm }}>
-      {CALM_EXERCISES.map((ex) => (
-        <PressableScale
+    <View>
+      {CALM_EXERCISES.map((ex, idx) => (
+        <Pressable
           key={ex.id}
           accessibilityRole="button"
-          accessibilityLabel={`${ex.title}, cerca de ${ex.durationMin} minutos`}
+          accessibilityLabel={`${ex.title}, ${ex.durationMin} minutos`}
           onPress={() => onPick(ex.route)}
-          style={{
+          style={({ pressed }) => ({
             flexDirection: 'row',
             alignItems: 'center',
-            gap: space.md,
-            minHeight: 64,
-            padding: space.md,
-            borderRadius: radius.control,
-            backgroundColor: colors.surface,
-            borderWidth: 1,
-            borderColor: colors.hairline,
-          }}
+            gap: 12,
+            minHeight: 52,
+            paddingVertical: 10,
+            borderTopWidth: idx > 0 ? 1 : 0,
+            borderTopColor: colors.hairline,
+            opacity: pressed ? 0.65 : 1,
+          })}
         >
-          <View
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 12,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: `${tint}1F`,
-            }}
-          >
-            <Icon name={ICONS[ex.id] ?? 'leaf-outline'} size={20} color={tint} weight="duotone" />
-          </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-            <Text variant="bodyStrong">{ex.title}</Text>
-            <Text variant="caption" muted>
-              {ex.subtitle}
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Icon name="time-outline" size={14} color={colors.inkMuted} />
-              <Text variant="micro" muted>
-                Cerca de {ex.durationMin} min
-              </Text>
-            </View>
-          </View>
-          <Icon name="chevron-forward" size={18} color={colors.inkFaint} />
-        </PressableScale>
+          <Icon name={ICONS[ex.id] ?? 'leaf-outline'} size={20} color={colors.inkMuted} weight="regular" />
+          <Text variant="body" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
+            {ex.title}
+          </Text>
+          <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+            {ex.durationMin} min
+          </Text>
+          <Icon name="chevron-forward" size={16} color={colors.inkFaint} />
+        </Pressable>
       ))}
     </View>
   )
 }
+

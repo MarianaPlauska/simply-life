@@ -42,7 +42,9 @@ import {
   stampEvoPct,
   invoicePaidKey,
   classifyDump,
+  findBillPaymentTxId,
   isQuietNotifyHour,
+  type DayDueBill,
   type DumpItem,
   type DumpKind,
 } from '@simply-life/shared'
@@ -261,9 +263,11 @@ type DataState = {
    * "Já paguei" numa conta fixa: lança o gasto ligado à fixa (entra no saldo e nos
    * relatórios) e marca o mês como pago. Antes, marcar no Kanban só escondia a conta.
    */
-  settleFixa: (fixaId: number, isGuest?: boolean) => Promise<{ ok: boolean; error?: string }>
+  settleFixa: (fixaId: number, isGuest?: boolean, paidKeyOverride?: string) => Promise<{ ok: boolean; error?: string }>
   /** conta do dia no Kanban (fixa, fatura ou "a pagar") → a ação certa para cada tipo */
-  settleBill: (bill: { kind: string; key: string; sourceId: string | number }, isGuest?: boolean) => Promise<void>
+  settleBill: (bill: { kind: string; key: string; sourceId: string | number; titulo?: string; valor?: number; dueIso?: string }, isGuest?: boolean) => Promise<void>
+  /** marca ou desmarca uma conta do dia como paga, refletindo no saldo e extrato */
+  toggleBillPaid: (bill: DayDueBill, isGuest?: boolean) => Promise<{ ok: boolean; paid: boolean; error?: string }>
   addCardSpend: (
     cardId: string,
     valor: number,
@@ -1647,17 +1651,18 @@ export const useDataStore = create<DataState>((set, get) => ({
     }
   },
 
-  settleFixa: async (fixaId, isGuest) =>
+  settleFixa: async (fixaId, isGuest, paidKeyOverride) =>
   {
     const fixa = get().contasFixas.find((f) => f.id === fixaId)
     if (!fixa) return { ok: false, error: 'Conta fixa não encontrada' }
     const today = localTodayIso()
-    const key = monthPaidKey('fixa', fixa.id, today)
+    const key = paidKeyOverride || monthPaidKey('fixa', fixa.id, today)
     if (useDuePaidStore.getState().isPaid(key)) return { ok: true }
     const categoria = (fixa.categoria as FinanceCategory) || 'habitacao'
     if (useLocal(isGuest))
     {
       set({ finance: [{ id: localId(), titulo: fixa.nome, valor: fixa.valor, categoria, data: today, tipo: 'despesa', formaPagamento: 'debito', fixaId: String(fixa.id) }, ...get().finance] })
+      void writeOffline(get())
     }
     else
     {
@@ -1684,24 +1689,110 @@ export const useDataStore = create<DataState>((set, get) => ({
     return { ok: true }
   },
 
-  settleBill: async (bill, isGuest) =>
+  toggleBillPaid: async (bill, isGuest) =>
   {
+    const today = localTodayIso()
+    const duePaid = useDuePaidStore.getState()
+    const wasPaid = bill.kind === 'apagar'
+      ? (get().contasAPagar.find((b) => b.id === Number(bill.sourceId))?.status === 'paga' || duePaid.isPaid(bill.key))
+      : bill.kind === 'cartao'
+        ? (duePaid.isPaid(bill.key) || duePaid.isPaid(invoicePaidKey(String(bill.sourceId), bill.dueIso.slice(0, 7))))
+        : duePaid.isPaid(bill.key)
+
+    hapticLight()
+
+    if (!wasPaid)
+    {
+      if (bill.kind === 'apagar')
+      {
+        const conta = get().contasAPagar.find((b) => b.id === Number(bill.sourceId))
+        const titulo = conta?.titulo ?? bill.titulo
+        const valor = conta?.valor ?? bill.valor
+        await get().markContaAPagar(Number(bill.sourceId), true, isGuest)
+        duePaid.setPaid(bill.key, true, { titulo, valor })
+        const jaLancada = findBillPaymentTxId(get().finance, {
+          kind: 'apagar',
+          sourceId: bill.sourceId,
+          titulo,
+          valor,
+          dueIso: bill.dueIso,
+        })
+        if (!jaLancada)
+        {
+          await get().addExpenseFromText(`${titulo} ${valor.toFixed(2).replace('.', ',')}`, isGuest, {
+            lido: { titulo, valor },
+            data: today,
+            tipo: 'despesa',
+            categoria: 'outros',
+            formaPagamento: 'debito',
+          })
+        }
+        return { ok: true, paid: true }
+      }
+      if (bill.kind === 'fixa')
+      {
+        const res = await get().settleFixa(Number(bill.sourceId), isGuest, bill.key)
+        return { ok: res.ok, paid: res.ok, error: res.error }
+      }
+      if (bill.kind === 'cartao')
+      {
+        const res = await get().payCardInvoice(String(bill.sourceId), isGuest)
+        if (res.ok) duePaid.setPaid(bill.key, true, { titulo: bill.titulo, valor: bill.valor })
+        return { ok: res.ok, paid: res.ok, error: res.error }
+      }
+      duePaid.setPaid(bill.key, true, { titulo: bill.titulo, valor: bill.valor })
+      return { ok: true, paid: true }
+    }
+
+    // Desmarcar como paga: reverte o status e estorna o lançamento correspondente no saldo/extrato
+    const txId = findBillPaymentTxId(get().finance, bill)
+    if (txId)
+    {
+      await get().removeFinanceTx(txId, isGuest)
+    }
     if (bill.kind === 'apagar')
     {
-      await get().markContaAPagar(Number(bill.sourceId), true, isGuest)
-      return
+      await get().markContaAPagar(Number(bill.sourceId), false, isGuest)
+      duePaid.setPaid(bill.key, false)
+      return { ok: true, paid: false }
     }
     if (bill.kind === 'fixa')
     {
-      await get().settleFixa(Number(bill.sourceId), isGuest)
-      return
+      duePaid.setPaid(bill.key, false)
+      const altKey = monthPaidKey('fixa', Number(bill.sourceId), today)
+      if (altKey !== bill.key) duePaid.setPaid(altKey, false)
+      return { ok: true, paid: false }
     }
     if (bill.kind === 'cartao')
     {
-      await get().payCardInvoice(String(bill.sourceId), isGuest)
-      return
+      duePaid.setPaid(bill.key, false)
+      duePaid.setPaid(invoicePaidKey(String(bill.sourceId), bill.dueIso.slice(0, 7)), false)
+      duePaid.setPaid(invoicePaidKey(String(bill.sourceId), today.slice(0, 7)), false)
+      if (bill.valor > 0)
+      {
+        get().updateFinanceCard(String(bill.sourceId), { faturaAberta: bill.valor })
+      }
+      return { ok: true, paid: false }
     }
-    useDuePaidStore.getState().setPaid(bill.key, true)
+    duePaid.setPaid(bill.key, false)
+    return { ok: true, paid: false }
+  },
+
+  settleBill: async (bill, isGuest) =>
+  {
+    const dueIso = bill.dueIso || localTodayIso()
+    const normalized: DayDueBill = {
+      key: bill.key,
+      kind: (bill.kind === 'fixa' || bill.kind === 'apagar' || bill.kind === 'cartao') ? bill.kind : 'apagar',
+      sourceId: bill.sourceId,
+      titulo: bill.titulo || 'Conta',
+      valor: bill.valor ?? 0,
+      detalhe: '',
+      dueIso,
+      daysLeft: 0,
+      locked: false,
+    }
+    await get().toggleBillPaid(normalized, isGuest)
   },
 
   removeFinanceGoal: async (id) =>

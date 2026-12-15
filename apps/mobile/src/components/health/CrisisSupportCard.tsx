@@ -1,61 +1,82 @@
-import { Linking, Platform, View } from 'react-native'
-import { Text, PrimaryButton } from '../../ui'
+import { Linking, Pressable, View } from 'react-native'
+import { Text } from '../../ui'
 import { Icon } from '../../ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
 
 const CVV_NUMBER = '188'
 
-/** Apoio em crise — sempre visível em Saúde. Não substitui emergência (192 SAMU). */
+/** Apoio em crise — sempre visível em Saúde. */
 export function CrisisSupportCard({ compact = false }: { compact?: boolean })
 {
   const { colors, space } = useTheme()
 
   const callCvv = () =>
   {
-    const tel = `tel:${CVV_NUMBER}`
-    void Linking.openURL(tel).catch(() =>
+    void Linking.openURL(`tel:${CVV_NUMBER}`).catch(() =>
     {
       /* web pode bloquear tel: */
     })
   }
 
   return (
-    <View style={{ gap: space.sm, paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.hairline }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Icon name="call" size={20} color={colors.inkMuted} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="bodyStrong">Apoio emocional 24h</Text>
-          <Text variant="caption" muted>CVV {CVV_NUMBER}</Text>
+    <View
+      style={{
+        gap: compact ? 8 : space.xs,
+        paddingVertical: space.sm,
+        borderTopWidth: 1,
+        borderTopColor: colors.hairline,
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+          <Icon name="call" size={18} color={colors.inkMuted} />
+          <Text variant="bodyStrong">Apoio 24h</Text>
         </View>
-      </View>
-      <Text variant="body" muted>
-        Se o momento está difícil, você pode ligar gratuitamente para o CVV ({CVV_NUMBER}).
-        O SunFy organiza a rotina; não substitui atendimento profissional nem emergência
-        médica (SAMU 192).
-      </Text>
-      {!compact ? (
-        <Text variant="caption" muted>
-          Também há chat em cvv.org.br. Em risco imediato à vida, procure o SAMU ou um serviço de
-          urgência.
+        <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+          CVV {CVV_NUMBER} · SAMU 192
         </Text>
-      ) : null}
-      <View style={{ flexDirection: compact ? 'row' : 'column', gap: space.sm }}>
-        <PrimaryButton
-          label={`Ligar ${CVV_NUMBER}`}
-          icon="call-outline"
+      </View>
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Ligar ${CVV_NUMBER}`}
           onPress={callCvv}
-          style={compact ? { flex: 1 } : undefined}
-        />
-        {Platform.OS === 'web' ? (
-          <PrimaryButton
-            label="Site do CVV"
-            variant="secondary"
-            icon="globe-outline"
-            onPress={() => void Linking.openURL('https://www.cvv.org.br')}
-            style={compact ? { flex: 1 } : undefined}
-          />
-        ) : null}
+          hitSlop={6}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            minHeight: 44,
+            opacity: pressed ? 0.65 : 1,
+          })}
+        >
+          <Icon name="call-outline" size={16} color={colors.brandInk} />
+          <Text variant="label" color={colors.brandInk} style={{ fontVariant: ['tabular-nums'] }}>
+            Ligar {CVV_NUMBER}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Site do CVV"
+          onPress={() => void Linking.openURL('https://www.cvv.org.br')}
+          hitSlop={6}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            minHeight: 44,
+            opacity: pressed ? 0.65 : 1,
+          })}
+        >
+          <Icon name="globe-outline" size={16} color={colors.inkMuted} />
+          <Text variant="label" color={colors.inkMuted}>
+            Site do CVV
+          </Text>
+        </Pressable>
       </View>
     </View>
   )
 }
+

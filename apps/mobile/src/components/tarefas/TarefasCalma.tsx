@@ -3,15 +3,17 @@ import { Pressable, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import
 {
-  billsDueOnIso,
+  billsOnIso,
   formatBRL,
   localTodayIso,
   metaDaTarefa,
   sortByDayTime,
   tarefaNoDia,
+  type DayDueBill,
   type MobileTask,
 } from '@simply-life/shared'
 import { Text } from '../../ui'
+import { Icon } from '../../ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAuthStore } from '../../store/authStore'
 import { useDataStore } from '../../store/dataStore'
@@ -61,10 +63,11 @@ export function TarefasCalma({
   const toggleTaskDone = useDataStore((s) => s.toggleTaskDone)
   const toggleTaskCheck = useDataStore((s) => s.toggleTaskCheck)
   const [passosDe, setPassosDe] = useState<string | null>(null)
+  const [busyBill, setBusyBill] = useState<string | null>(null)
   const fixas = useDataStore((s) => s.contasFixas)
   const bills = useDataStore((s) => s.contasAPagar)
   const cards = useDataStore((s) => s.financeCards)
-  const settleBill = useDataStore((s) => s.settleBill)
+  const toggleBillPaid = useDataStore((s) => s.toggleBillPaid)
   const hydratePaid = useDuePaidStore((s) => s.hydrate)
   const isPaid = useDuePaidStore((s) => s.isPaid)
   const paidKeys = useDuePaidStore((s) => s.keys)
@@ -88,10 +91,28 @@ export function TarefasCalma({
   const lista = mode === 'concluidas' ? concluidas : abertas
   // tela larga: o detalhe fica ao lado; sem escolha, mostra a primeira do dia
   const escolhida = lado ? (lista.find((t) => t.id === selId) ?? lista[0] ?? null) : null
-  const contas = useMemo(
-    () => (mode === 'abertas' ? billsDueOnIso(dayIso, fixas, bills, cards, isPaid, today) : []),
-    [mode, dayIso, fixas, bills, cards, isPaid, today, paidKeys],
+  const todasContas = useMemo(
+    () => billsOnIso(dayIso, fixas, bills, cards, isPaid, today, { includePaid: true }),
+    [dayIso, fixas, bills, cards, isPaid, today, paidKeys],
   )
+  const contas = useMemo(
+    () => (mode === 'concluidas' ? todasContas.filter((c) => Boolean(c.paid)) : todasContas),
+    [mode, todasContas],
+  )
+
+  const handleToggleBill = async (conta: DayDueBill) =>
+  {
+    if (busyBill === conta.key) return
+    setBusyBill(conta.key)
+    try
+    {
+      await toggleBillPaid(conta, isGuest)
+    }
+    finally
+    {
+      setBusyBill((cur) => (cur === conta.key ? null : cur))
+    }
+  }
 
   const coluna = (
     <View style={{ gap: space.md, flex: lado ? 3 : undefined, minWidth: 0 }}>
@@ -135,49 +156,86 @@ export function TarefasCalma({
 
       <KanbanDateStrip days={days} selectedIso={dayIso} onSelect={setDayIso} />
 
-      {mode === 'abertas' && contas.length > 0 ? (
+      {contas.length > 0 ? (
         <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
           <Text variant="caption" color={colors.inkMuted}>
             Contas
           </Text>
           {contas.map((conta) =>
           {
-            const perto = conta.daysLeft <= 3
+            const paga = Boolean(conta.paid)
+            const perto = !paga && conta.daysLeft <= 3
+            const ocupada = busyBill === conta.key
             return (
-              <Pressable
+              <View
                 key={conta.key}
-                accessibilityRole="button"
-                accessibilityLabel={conta.titulo}
-                onPress={() => void settleBill(conta, isGuest)}
-                style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+                style={{
+                  minHeight: 48,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 4,
+                  opacity: ocupada ? 0.6 : 1,
+                }}
               >
-                <View
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: paga, disabled: ocupada }}
+                  accessibilityLabel={paga ? `Desmarcar ${conta.titulo} como paga` : `Marcar ${conta.titulo} como paga`}
+                  disabled={ocupada}
+                  onPress={() => void handleToggleBill(conta)}
+                  style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  {paga ? (
+                    <Icon name="checkmark-circle" size={24} color={colors.done} weight="fill" />
+                  ) : (
+                    <View
+                      style={{
+                        width: 22,
+                        height: 22,
+                        borderRadius: 11,
+                        borderWidth: 1.5,
+                        borderColor: colors.hairlineStrong,
+                      }}
+                    />
+                  )}
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={paga ? `${conta.titulo} paga. Toque para desfazer.` : `${conta.titulo}. Toque para marcar como paga.`}
+                  disabled={ocupada}
+                  onPress={() => void handleToggleBill(conta)}
                   style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: 11,
-                    borderWidth: 1.5,
-                    borderColor: colors.hairlineStrong,
+                    flex: 1,
+                    minHeight: 48,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
                   }}
-                />
-                <Text variant="body" numberOfLines={2} style={{ flex: 1 }}>
-                  {conta.titulo}
-                </Text>
-                <Text
-                  variant="caption"
-                  color={perto ? colors.attention : colors.inkMuted}
-                  style={{ fontVariant: ['tabular-nums'] }}
                 >
-                  {formatBRL(conta.valor)}
-                </Text>
-                <Text
-                  variant="caption"
-                  color={perto ? colors.attention : colors.inkMuted}
-                  style={{ fontVariant: ['tabular-nums'] }}
-                >
-                  {diaCurto(conta.dueIso)}
-                </Text>
-              </Pressable>
+                  <Text
+                    variant="body"
+                    numberOfLines={2}
+                    color={paga ? colors.inkMuted : colors.ink}
+                    style={{ flex: 1, textDecorationLine: paga ? 'line-through' : 'none' }}
+                  >
+                    {conta.titulo}
+                  </Text>
+                  <Text
+                    variant="caption"
+                    color={paga ? colors.inkMuted : perto ? colors.attention : colors.inkMuted}
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
+                    {formatBRL(conta.valor)}
+                  </Text>
+                  <Text
+                    variant="caption"
+                    color={paga ? colors.inkMuted : perto ? colors.attention : colors.inkMuted}
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
+                    {paga ? 'Paga' : diaCurto(conta.dueIso)}
+                  </Text>
+                </Pressable>
+              </View>
             )
           })}
         </View>
