@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, ScrollView, TextInput, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import
@@ -12,6 +12,7 @@ import
   type MobileTask,
 } from '@simply-life/shared'
 import { Card, ListRow, Screen, Text } from '../../ui'
+import { Icon } from '../../ui/Icon'
 import { Modal } from '../../ui/Modal'
 import { TabShell } from '../dashboard/TabShell'
 import { MoreMenuExit } from '../dashboard/MoreMenuExit'
@@ -119,6 +120,8 @@ export function InicioScreen()
   const loading = useDataStore((s) => s.loading)
   const refreshAll = useDataStore((s) => s.refreshAll)
   const toggleTaskDone = useDataStore((s) => s.toggleTaskDone)
+  const removeTask = useDataStore((s) => s.removeTask)
+  const addTask = useDataStore((s) => s.addTask)
   const addHumor = useDataStore((s) => s.addHumor)
   const prefs = usePrefsStore((s) => s.prefs)
   const hydratePrefs = usePrefsStore((s) => s.hydrate)
@@ -128,6 +131,8 @@ export function InicioScreen()
   const [humorEscolhido, setHumorEscolhido] = useState<number | null>(null)
   const [salvandoHumor, setSalvandoHumor] = useState(false)
   const [notaHumor, setNotaHumor] = useState('')
+  const [excluida, setExcluida] = useState<MobileTask | null>(null)
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const humorDispensado = usePlanLogStore((s) => s.humorInicioDismissed)
   const dispensarHumor = usePlanLogStore((s) => s.dismissHumorInicio)
   const hidratarPlano = usePlanLogStore((s) => s.hydrate)
@@ -136,6 +141,36 @@ export function InicioScreen()
   {
     void hydratePrefs()
   }, [hydratePrefs])
+
+  useEffect(() =>
+  {
+    return () =>
+    {
+      if (undoTimer.current) clearTimeout(undoTimer.current)
+    }
+  }, [])
+
+  const excluirDireto = (task: MobileTask) =>
+  {
+    if (undoTimer.current) clearTimeout(undoTimer.current)
+    void removeTask(task.id, isGuest)
+    setExcluida(task)
+    undoTimer.current = setTimeout(() => setExcluida(null), 6000)
+  }
+
+  const desfazerExclusao = () =>
+  {
+    if (!excluida) return
+    if (undoTimer.current) clearTimeout(undoTimer.current)
+    const t = excluida
+    setExcluida(null)
+    void addTask(t.titulo, isGuest, t.anotacao || undefined, {
+      dataVencimento: t.dataVencimento,
+      horaMinutos: t.horaMinutos,
+      estimativaMinutos: t.estimativaMinutos,
+      prioridade: t.prioridade,
+    })
+  }
 
   const hoje = localTodayIso()
   const agora = new Date()
@@ -264,6 +299,21 @@ export function InicioScreen()
                         {due === isoDaysAgo(1) ? 'Ontem' : diaCurto(due)}
                       </Text>
                     </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Excluir ${task.titulo}`}
+                      onPress={() => excluirDireto(task)}
+                      hitSlop={6}
+                      style={({ pressed }) => ({
+                        width: 36,
+                        height: 44,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        opacity: pressed ? 0.5 : 0.7,
+                      })}
+                    >
+                      <Icon name="trash" size={16} color={colors.inkFaint} />
+                    </Pressable>
                   </View>
                 )
               })}
@@ -318,7 +368,7 @@ export function InicioScreen()
                 const minutos = metaDaTarefa(task.anotacao).durationMin
                 const quando = hora(task.horaMinutos) ?? (minutos ? `${minutos} min` : null)
                 return (
-                <View key={task.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <View key={task.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   <Caixa
                     label={`Concluir ${task.titulo}`}
                     onPress={() => void toggleTaskDone(task.id, isGuest)}
@@ -336,10 +386,53 @@ export function InicioScreen()
                       {quando}
                     </Text>
                   ) : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Excluir ${task.titulo}`}
+                    onPress={() => excluirDireto(task)}
+                    hitSlop={6}
+                    style={({ pressed }) => ({
+                      width: 36,
+                      height: 44,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      opacity: pressed ? 0.5 : 0.7,
+                    })}
+                  >
+                    <Icon name="trash" size={16} color={colors.inkFaint} />
+                  </Pressable>
                 </View>
                 )
               })
             )}
+            {excluida ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  paddingTop: 6,
+                  borderTopWidth: 1,
+                  borderTopColor: colors.hairline,
+                }}
+              >
+                <Text variant="caption" color={colors.inkMuted} numberOfLines={1} style={{ flex: 1 }}>
+                  "{excluida.titulo}" excluída
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Desfazer exclusão"
+                  onPress={desfazerExclusao}
+                  hitSlop={8}
+                  style={{ minHeight: 36, justifyContent: 'center' }}
+                >
+                  <Text variant="caption" color={colors.brandInk}>
+                    Desfazer
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
           </View>
 
           {humorHoje == null && humorDispensado !== hoje ? (

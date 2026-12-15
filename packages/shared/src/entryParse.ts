@@ -58,6 +58,13 @@ const RELATIVE: { re: RegExp; days: number; label: string }[] = [
   { re: /(?:^|\s)ontem(?=\s|$|[,.])/gi, days: -1, label: 'Ontem' },
 ]
 
+const PERIOD_RULES: { re: RegExp; time: string; horaMinutos: number }[] = [
+  { re: /(?:^|\s)(?:no\s+)?(?:fim|final)\s+do\s+dia(?=\s|$|[,.])/gi, time: '18:00', horaMinutos: 18 * 60 },
+  { re: /(?:^|\s)(?:de|pela|na)\s+manh[aã](?=\s|$|[,.])/gi, time: '09:00', horaMinutos: 9 * 60 },
+  { re: /(?:^|\s)(?:[àa]|de|pela)\s+tarde(?=\s|$|[,.])/gi, time: '15:00', horaMinutos: 15 * 60 },
+  { re: /(?:^|\s)(?:[àa]|de|pela)\s+noite(?=\s|$|[,.])/gi, time: '20:00', horaMinutos: 20 * 60 },
+]
+
 function shiftIso(iso: string, days: number): string
 {
   const [y, m, d] = iso.split('-').map(Number)
@@ -165,6 +172,7 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
 
   let time: string | null = null
   let horaMinutos: number | null = null
+  let explicitClock = false
   const hm = take(rest, /\b([01]?\d|2[0-3]):([0-5]\d)\b/)
   const hOnly = hm.hit ? null : take(rest, /\b([01]?\d|2[0-3])\s*h(?:\s*([0-5]\d))?\b/i)
   const timeHit = hm.hit ?? hOnly?.hit ?? null
@@ -175,7 +183,20 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
     {
       time = parsed.time
       horaMinutos = parsed.horaMinutos
+      explicitClock = true
       rest = hm.hit ? hm.rest : (hOnly?.rest ?? rest)
+    }
+  }
+  if (time == null)
+  {
+    for (const p of PERIOD_RULES)
+    {
+      const found = take(rest, p.re)
+      if (!found.hit) continue
+      time = p.time
+      horaMinutos = p.horaMinutos
+      rest = found.rest
+      break
     }
   }
 
@@ -250,7 +271,7 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
   if (!saidDate && weekdays.length === 0 && tipoSugerido === 'tarefa')
   {
     const nowMin = ref.getHours() * 60 + ref.getMinutes()
-    if (horaMinutos != null && horaMinutos < nowMin)
+    if (explicitClock && horaMinutos != null && horaMinutos < nowMin)
     {
       date = shiftIso(today, 1)
       dateLabel = 'Amanhã'

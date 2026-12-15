@@ -117,3 +117,71 @@ export function horaCurtaPt(min: number): string
   const m = min % 60
   return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`
 }
+
+const UTC_MIDNIGHT_RE = /^(\d{4}-\d{2}-\d{2})[T ]00:00(?::00(?:\.0+)?)?(?:Z|[+-]00(?::?00)?)$/i
+const NAIVE_DT_RE = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/
+
+/**
+ * Lê `data_vencimento` vindo do Postgres (`TIMESTAMPTZ` ou `YYYY-MM-DD`).
+ * Datas gravadas sem hora viram `T00:00:00+00:00` no banco — sem este filtro,
+ * em UTC-3 (Brasil) `new Date(...).getHours()` virava `21:00` fantasma.
+ */
+export function parseTaskDueTimestamp(raw: string | null | undefined): {
+  dataVencimento: string | null
+  horaMinutos: number | null
+}
+{
+  if (!raw) return { dataVencimento: null, horaMinutos: null }
+  const s = String(raw).trim()
+  if (!s) return { dataVencimento: null, horaMinutos: null }
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s))
+  {
+    return { dataVencimento: s, horaMinutos: null }
+  }
+
+  const utcMid = UTC_MIDNIGHT_RE.exec(s)
+  if (utcMid)
+  {
+    return { dataVencimento: utcMid[1]!, horaMinutos: null }
+  }
+
+  const naive = NAIVE_DT_RE.exec(s)
+  if (naive)
+  {
+    const mins = Number(naive[2]) * 60 + Number(naive[3])
+    return { dataVencimento: naive[1]!, horaMinutos: mins === 0 ? null : mins }
+  }
+
+  const d = new Date(s)
+  if (Number.isNaN(d.getTime()))
+  {
+    return { dataVencimento: s.slice(0, 10), horaMinutos: null }
+  }
+  const mins = d.getHours() * 60 + d.getMinutes()
+  return {
+    dataVencimento: localTodayIso(d),
+    horaMinutos: mins === 0 ? null : mins,
+  }
+}
+
+/**
+ * Formata `data_vencimento` para gravar no Postgres (`TIMESTAMPTZ`).
+ * Sem hora: manda apenas `YYYY-MM-DD`. Com hora: inclui o offset local do aparelho
+ * para o horário voltar idêntico no fuso do usuário.
+ */
+export function formatTaskDueTimestamp(dia: string | null, horaMinutos: number | null): string | null
+{
+  if (!dia || horaMinutos == null) return dia
+  const h = Math.floor(horaMinutos / 60)
+  const m = horaMinutos % 60
+  const [y, mo, d] = dia.slice(0, 10).split('-').map(Number)
+  const local = new Date(y, (mo ?? 1) - 1, d ?? 1, h, m, 0)
+  const offsetMin = -local.getTimezoneOffset()
+  const sign = offsetMin >= 0 ? '+' : '-'
+  const absOff = Math.abs(offsetMin)
+  const offH = String(Math.floor(absOff / 60)).padStart(2, '0')
+  const offM = String(absOff % 60).padStart(2, '0')
+  return `${dia.slice(0, 10)}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00${sign}${offH}:${offM}`
+}
+

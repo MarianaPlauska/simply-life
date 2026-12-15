@@ -119,7 +119,7 @@ export function FinanceMovimentosTab({ subTab, onSubTabChange, summary }: Props)
                 <ListRow
                   title={t.titulo}
                   subtitle={financeTxSubtitle(t)}
-                  right={`${formatBRL(t.valor)}`}
+                  right={t.valor > 0 ? `${formatBRL(t.valor)}` : 'Sem valor'}
                   onPress={() => setEditingTx(t.id)}
                   showSeparator={false}
                 />

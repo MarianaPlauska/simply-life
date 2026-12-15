@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseEntrada, parseDespejo } from '../entryParse'
+import { formatTaskDueTimestamp, parseTaskDueTimestamp } from '../dates'
 
 /** Domingo, 13 dez 2026, no fuso do teste. Amanhã é 14. */
 const REF = new Date(2026, 11, 13, 21, 0, 0)
@@ -247,4 +248,55 @@ describe('parseEntrada: data escrita', () =>
     expect(comValores[0].tambemGasto).toBe(true)
     expect(comValores[1].amountCents).toBe(8000)
   })
+
+  it('nunca inventa horário quando não há hora nem período explícito', () =>
+  {
+    const a = parseEntrada('comprar presente pro evandro', REF)
+    expect(a.time).toBeNull()
+    expect(a.horaMinutos).toBeNull()
+
+    const b = parseEntrada('ir no shopping', REF)
+    expect(b.time).toBeNull()
+    expect(b.horaMinutos).toBeNull()
+
+    const gastoSemValor = parseEntrada('comprei café', REF)
+    expect(gastoSemValor.tipoSugerido).toBe('gasto')
+    expect(gastoSemValor.amountCents).toBeNull()
+    expect(gastoSemValor.time).toBeNull()
+  })
+
+  it('mapeia apenas períodos explícitos do dia para horário', () =>
+  {
+    const manha = parseEntrada('ligar pro médico de manhã', REF)
+    expect(manha.time).toBe('09:00')
+    expect(manha.horaMinutos).toBe(9 * 60)
+    expect(manha.titulo).toBe('ligar pro médico')
+
+    const tarde = parseEntrada('ir no banco à tarde', REF)
+    expect(tarde.time).toBe('15:00')
+    expect(tarde.horaMinutos).toBe(15 * 60)
+
+    const fimDoDia = parseEntrada('revisar entrega no fim do dia', REF)
+    expect(fimDoDia.time).toBe('18:00')
+    expect(fimDoDia.horaMinutos).toBe(18 * 60)
+    expect(fimDoDia.titulo).toBe('revisar entrega')
+
+    const noite = parseEntrada('estudar à noite', REF)
+    expect(noite.time).toBe('20:00')
+    expect(noite.horaMinutos).toBe(20 * 60)
+  })
+
+  it('parseTaskDueTimestamp trata meia-noite UTC sem inventar 21:00 e preserva hora real', () =>
+  {
+    expect(parseTaskDueTimestamp('2026-12-15')).toEqual({ dataVencimento: '2026-12-15', horaMinutos: null })
+    expect(parseTaskDueTimestamp('2026-12-15T00:00:00+00:00')).toEqual({ dataVencimento: '2026-12-15', horaMinutos: null })
+    expect(parseTaskDueTimestamp('2026-12-15T00:00:00Z')).toEqual({ dataVencimento: '2026-12-15', horaMinutos: null })
+    expect(parseTaskDueTimestamp('2026-12-15 00:00:00+00')).toEqual({ dataVencimento: '2026-12-15', horaMinutos: null })
+
+    const gravado = formatTaskDueTimestamp('2026-12-15', 14 * 60 + 30)
+    expect(gravado).toMatch(/^2026-12-15T14:30:00[+-]\d{2}:\d{2}$/)
+    expect(parseTaskDueTimestamp(gravado)).toEqual({ dataVencimento: '2026-12-15', horaMinutos: 14 * 60 + 30 })
+    expect(formatTaskDueTimestamp('2026-12-15', null)).toBe('2026-12-15')
+  })
 })
+

@@ -445,10 +445,10 @@ export function CaptureSheet()
       }
       else if (kind === 'expense')
       {
-        const parsed = parseExpenseQuick(text)
+        const parsed = parseExpenseQuick(text) ?? (text.trim() ? { titulo: text.trim(), valor: 0 } : null)
         if (!parsed)
         {
-          setError(lancamento === 'receita' ? 'Informe valor, ex: reembolso 75' : 'Informe valor, ex: lanche 8,00')
+          setError(lancamento === 'receita' ? 'Informe o valor ou a descrição' : 'Informe o valor ou o que foi o gasto')
           setSaving(false)
           return
         }
@@ -461,6 +461,7 @@ export function CaptureSheet()
         if (lancamento === 'receita')
         {
           const res = await addExpenseFromText(`${titulo} ${parsed.valor}`, isGuest, {
+            lido: { titulo, valor: parsed.valor },
             categoria: 'outros',
             data,
             tipo: 'receita',

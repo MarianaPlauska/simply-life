@@ -84,6 +84,7 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
   const hydratePastas = useKanbanListsStore((s) => s.hydrate)
   const addList = useKanbanListsStore((s) => s.addList)
   const cards = useDataStore((s) => s.financeCards)
+  const finance = useDataStore((s) => s.finance)
   const [mais, setMais] = useState(false)
   const [escolhaConta, setEscolhaConta] = useState(false)
   const [novo, setNovo] = useState(false)
@@ -101,6 +102,21 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
   }, [hydrateCat, hydratePastas])
 
   const patch = (parcial: Partial<GastoRascunho>) => onChange({ ...value, ...parcial })
+
+  const estimativa = (() =>
+  {
+    if (value.cents != null && value.cents > 0) return null
+    const q = value.titulo.trim().toLowerCase()
+    if (q.length < 3) return null
+    const tipoAlvo = value.receita ? 'receita' : 'despesa'
+    const match = finance.find((tx) =>
+    {
+      if (tx.tipo !== tipoAlvo || !(tx.valor > 0)) return false
+      const t = tx.titulo.trim().toLowerCase()
+      return t.includes(q) || q.includes(t)
+    })
+    return match ? Math.round(match.valor * 100) : null
+  })()
 
   const rotuloData = value.data === todayIso()
     ? 'Hoje'
@@ -139,7 +155,7 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
           setValorTexto(next)
           patch({ cents: centavosDe(next) })
         }}
-        placeholder="R$ 0,00"
+        placeholder="R$ 0,00 (opcional)"
         placeholderTextColor={colors.inkFaint}
         keyboardType="decimal-pad"
         inputMode="decimal"
@@ -180,6 +196,29 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
           borderColor: colors.hairlineStrong,
         }}
       />
+
+      {estimativa != null ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text variant="micro" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+            Último semelhante: R$ {reais(estimativa)}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Usar estimativa R$ ${reais(estimativa)}`}
+            onPress={() =>
+            {
+              setValorTexto(reais(estimativa))
+              patch({ cents: estimativa })
+            }}
+            hitSlop={8}
+            style={{ minHeight: 32, justifyContent: 'center' }}
+          >
+            <Text variant="micro" color={colors.brandInk}>
+              Usar valor
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4, alignItems: 'center' }}>
         {ids().map((id) =>

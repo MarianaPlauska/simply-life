@@ -22,6 +22,13 @@ const RELATIVOS = [
   { re: /(?:^|\s)ontem(?=\s|$|[,.])/i, dias: -1, rotulo: 'ontem' },
 ];
 
+const PERIODOS = [
+  { re: /(?:^|\s)(?:no\s+)?(?:fim|final)\s+do\s+dia(?=\s|$|[,.])/i, time: '18:00' },
+  { re: /(?:^|\s)(?:de|pela|na)\s+manh[aã](?=\s|$|[,.])/i, time: '09:00' },
+  { re: /(?:^|\s)(?:[àa]|de|pela)\s+tarde(?=\s|$|[,.])/i, time: '15:00' },
+  { re: /(?:^|\s)(?:[àa]|de|pela)\s+noite(?=\s|$|[,.])/i, time: '20:00' },
+];
+
 function pad(n)
 {
   return String(n).padStart(2, '0');
@@ -111,6 +118,17 @@ export function lerTexto(texto, hoje)
     time = `${pad(Number(horaHit[1]))}:${pad(Number(horaHit[2] ?? 0))}`;
     resto = hm.hit ? hm.resto : hSo.resto;
   }
+  if (!time)
+  {
+    for (const p of PERIODOS)
+    {
+      const found = tirar(resto, p.re);
+      if (!found.hit) continue;
+      time = p.time;
+      resto = found.resto;
+      break;
+    }
+  }
 
   let date = null;
   let como = null;
@@ -180,8 +198,10 @@ export function lerDueAt(raw, timeZone = 'America/Sao_Paulo')
     const date = isoValido(Number(soData[1]), Number(soData[2]), Number(soData[3]));
     return date ? { date, time: null } : null;
   }
+  const utcMeiaNoite = /^(\d{4}-\d{2}-\d{2})[T ]00:00(?::00(?:\.0+)?)?(?:Z|[+-]00(?::?00)?)$/i.exec(s);
+  if (utcMeiaNoite) return { date: utcMeiaNoite[1], time: null };
   const semFuso = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(s);
-  if (semFuso) return { date: semFuso[1], time: `${semFuso[2]}:${semFuso[3]}` };
+  if (semFuso) return { date: semFuso[1], time: `${semFuso[2]}:${semFuso[3]}` === '00:00' ? null : `${semFuso[2]}:${semFuso[3]}` };
   const dt = new Date(s);
   if (Number.isNaN(dt.getTime())) return null;
   const local = agoraNoFuso(dt, timeZone);

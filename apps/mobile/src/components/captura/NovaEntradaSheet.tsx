@@ -484,6 +484,7 @@ export function NovaEntradaSheet()
   {
     const titulo = (item.titulo || frase).trim()
     const data = tipoItem === 'nota' ? null : (item.date ?? hoje)
+    const valor = centsEfetivo != null && centsEfetivo > 0 ? centsEfetivo / 100 : 0
     if (tipoItem === 'tarefa' || tipoItem === 'ambos')
     {
       const marcas = [
@@ -498,9 +499,8 @@ export function NovaEntradaSheet()
         horaMinutos: item.horaMinutos,
         ...(item.durationMin ? { estimativaMinutos: item.durationMin } : {}),
       })
-      if (tipoItem === 'ambos' && centsEfetivo != null && centsEfetivo > 0)
+      if (tipoItem === 'ambos')
       {
-        const valor = centsEfetivo / 100
         const tituloGasto = titulo.replace(/^(?:comprar|pagar|gastar)\s+/i, '').trim() || titulo
         const res = await addExpenseFromText(`${tituloGasto} ${valor.toFixed(2).replace('.', ',')}`, isGuest, {
           lido: { titulo: tituloGasto, valor },
@@ -513,11 +513,6 @@ export function NovaEntradaSheet()
     }
     if (tipoItem === 'gasto')
     {
-      if (centsEfetivo == null || centsEfetivo <= 0)
-      {
-        throw new Error(`Informe o valor em "${titulo || frase}" ou mude para Tarefa.`)
-      }
-      const valor = centsEfetivo / 100
       const res = await addExpenseFromText(`${titulo} ${valor.toFixed(2).replace('.', ',')}`, isGuest, {
         lido: { titulo, valor },
         data: data ?? hoje,
@@ -533,6 +528,7 @@ export function NovaEntradaSheet()
 
   const salvar = async () =>
   {
+    if (saving) return
     if (modo === 'despejar')
     {
       if (linhasVivas.length === 0)
@@ -561,13 +557,15 @@ export function NovaEntradaSheet()
 
     if (modo === 'gasto')
     {
-      if (gasto.cents == null || gasto.cents <= 0)
+      const temValor = gasto.cents != null && gasto.cents > 0
+      const temTitulo = Boolean(gasto.titulo.trim() || gasto.nota.trim())
+      if (!temValor && !temTitulo)
       {
-        setError('Informe o valor.')
+        setError('Informe o valor ou o que foi o gasto.')
         return
       }
       const tituloGasto = (gasto.titulo || gasto.nota || (gasto.receita ? 'Receita' : 'Gasto')).trim()
-      const valor = gasto.cents / 100
+      const valor = temValor ? (gasto.cents ?? 0) / 100 : 0
       setSaving(true)
       setError(null)
       try
@@ -611,7 +609,7 @@ export function NovaEntradaSheet()
             return
           }
         }
-        if (gasto.fixa && !gasto.receita)
+        if (gasto.fixa && !gasto.receita && valor > 0)
         {
           const dia = Number(gasto.data.slice(8, 10))
           await addContaFixa({
@@ -638,11 +636,6 @@ export function NovaEntradaSheet()
     if (!frase)
     {
       setError('Escreva a entrada.')
-      return
-    }
-    if (tipo === 'gasto' && (efetivo.cents == null || efetivo.cents <= 0))
-    {
-      setError('Informe o valor. Ex.: lanche 8,00')
       return
     }
     const data = tipo === 'nota' ? null : (efetivo.date ?? hoje)
@@ -1228,18 +1221,26 @@ export function NovaEntradaSheet()
             </>
             ) : null}
 
-            {error ? (
-              <Text variant="caption" color={colors.danger}>
-                {error}
-              </Text>
-            ) : null}
           </ScrollView>
+
+          {error ? (
+            <Text variant="caption" color={colors.danger}>
+              {error}
+            </Text>
+          ) : null}
 
           <PrimaryButton
             label={modo === 'despejar' ? `Salvar tudo (${linhasVivas.length})` : modo === 'gasto' ? (gasto.receita ? 'Salvar receita' : 'Salvar despesa') : 'Salvar'}
             block
             loading={saving}
-            disabled={saving || (modo === 'despejar' ? linhasVivas.length === 0 : modo === 'gasto' ? !(gasto.cents != null && gasto.cents > 0) : !text.trim())}
+            disabled={
+              saving
+              || (modo === 'despejar'
+                ? linhasVivas.length === 0
+                : modo === 'gasto'
+                  ? !((gasto.cents != null && gasto.cents > 0) || gasto.titulo.trim().length > 0 || gasto.nota.trim().length > 0)
+                  : !text.trim())
+            }
             onPress={() => void salvar()}
           />
         </View>

@@ -52,6 +52,13 @@ describe('lerTexto (servidor) bate com parseEntrada (app)', () =>
   {
     expect(lerTexto('pagar 10,30', HOJE).time).toBeNull()
   })
+
+  it('sem hora nem período devolve time null e reconhece períodos explícitos', () =>
+  {
+    expect(lerTexto('comprar presente pro evandro', HOJE).time).toBeNull()
+    expect(lerTexto('revisar entrega no fim do dia', HOJE).time).toBe('18:00')
+    expect(lerTexto('ligar de manhã', HOJE).time).toBe('09:00')
+  })
 })
 
 describe('lerDueAt', () =>
@@ -59,6 +66,11 @@ describe('lerDueAt', () =>
   it('aceita só data', () =>
   {
     expect(lerDueAt('2026-12-20')).toEqual({ date: '2026-12-20', time: null })
+  })
+  it('meia-noite UTC fica sem hora e não vira 21:00', () =>
+  {
+    expect(lerDueAt('2026-12-20T00:00:00Z')).toEqual({ date: '2026-12-20', time: null })
+    expect(lerDueAt('2026-12-20T00:00:00+00:00')).toEqual({ date: '2026-12-20', time: null })
   })
   it('hora sem fuso fica como veio', () =>
   {

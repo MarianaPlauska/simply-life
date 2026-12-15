@@ -35,7 +35,7 @@ Regras:
 - "valor" só em gasto, receita e conta; nas outras, null. Nunca invente valor.
 - "data": para conta é o vencimento; para gasto e receita é o dia do lançamento (hoje se não disse); para tarefa só se a pessoa disse um dia, senão null; para lembrete, hoje se não disse.
 - Horário já passado: se a pessoa informar um horário (ex.: "18h", "21:00") sem data explícita e esse horário já tiver passado em relação à hora atual${ctx.now ? ` (${ctx.now})` : ''}, defina "data" como amanhã ("${amanha}"), nunca hoje.
-- "hora": "HH:MM" se a pessoa disse ou se o contexto deixa óbvio (almoço 12:00, jantar 20:00, de manhã 09:00, à tarde 15:00, à noite 20:00), senão null.
+- "hora": "HH:MM" APENAS quando a pessoa disse uma hora explícita (ex.: "14h", "18:30") ou um período explícito do dia ("de manhã" 09:00, "à tarde" 15:00, "no fim do dia" 18:00, "à noite" 20:00). NUNCA invente horário quando não houver hora nem período no texto — devolva null.
 - "titulo": curto, sem valor, data ou hora, primeira letra maiúscula, nomes de pessoas e lugares com maiúscula.
 - "checklist": itens quando a linha lista coisas ("arroz, feijão e batata"), senão [].
 - "categoria" (só para dinheiro): ${CATEGORIES.join(', ')}. Nas outras, null.

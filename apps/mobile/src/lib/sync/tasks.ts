@@ -1,6 +1,6 @@
 import { supabase } from '../supabase'
 import type { MobileTask, TaskStatus } from '@simply-life/shared'
-import { parseEvoPct, todayIso } from '@simply-life/shared'
+import { formatTaskDueTimestamp, parseEvoPct, parseTaskDueTimestamp, todayIso } from '@simply-life/shared'
 
 function mapStatus(raw: string | null | undefined): TaskStatus
 {
@@ -8,16 +8,6 @@ function mapStatus(raw: string | null | undefined): TaskStatus
   if (s === 'done' || s === 'concluido' || s === 'concluída' || s === 'concluida') return 'done'
   if (s === 'doing' || s === 'em_andamento' || s === 'em_progresso' || s === 'progresso') return 'doing'
   return 'todo'
-}
-
-function parseHoraMinutos(dataVencimento: string | null): number | null
-{
-  if (!dataVencimento || dataVencimento.length < 16) return null
-  const d = new Date(dataVencimento)
-  if (Number.isNaN(d.getTime())) return null
-  // só usa hora se não for meia-noite “fake”
-  const mins = d.getHours() * 60 + d.getMinutes()
-  return mins === 0 ? null : mins
 }
 
 /** 1 a 3. Linhas antigas do servidor gravaram texto (alta, media, baixa). */
@@ -34,6 +24,7 @@ function prioridadeDaLinha(raw: unknown): 1 | 2 | 3
 function mapTask(row: Record<string, unknown>): MobileTask
 {
   const due = row.data_vencimento ? String(row.data_vencimento) : null
+  const parsedDue = parseTaskDueTimestamp(due)
   const status = mapStatus(row.status as string)
   const subtarefas = (row.subtarefas as { id: number; texto?: string; titulo?: string; concluida?: boolean; feito?: boolean }[]) || []
   const checks = subtarefas.map((s) => ({
@@ -58,10 +49,10 @@ function mapTask(row: Record<string, unknown>): MobileTask
     id: String(row.id),
     titulo: String(row.titulo || 'Sem título'),
     status,
-    dataVencimento: due ? due.slice(0, 10) : null,
+    dataVencimento: parsedDue.dataVencimento,
     concluidoEm: row.concluido_em ? String(row.concluido_em) : null,
     criadoEm: row.created_at ? String(row.created_at) : null,
-    horaMinutos: parseHoraMinutos(due),
+    horaMinutos: parsedDue.horaMinutos,
     estimativaMinutos: Number(row.estimativa_minutos) || 30,
     progresso,
     checklist: checks,
@@ -89,13 +80,10 @@ export async function fetchTarefas(): Promise<MobileTask[]>
   return (data || []).map((r) => mapTask(r as Record<string, unknown>))
 }
 
-/** "2026-11-12" + 450 min = "2026-11-12T07:30:00" (como o banco guarda prazo com hora). */
+/** "2026-11-12" + 450 min = "2026-11-12T07:30:00-03:00" (com fuso local). */
 export function dueComHora(dia: string | null, horaMinutos: number | null): string | null
 {
-  if (!dia || horaMinutos == null) return dia
-  const h = Math.floor(horaMinutos / 60)
-  const m = horaMinutos % 60
-  return `${dia}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`
+  return formatTaskDueTimestamp(dia, horaMinutos)
 }
 
 function statusDb(status: TaskStatus): string

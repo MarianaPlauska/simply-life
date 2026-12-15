@@ -48,7 +48,7 @@ export function FinanceTxEditSheet({ txId, onClose }: Props)
   {
     if (!tx) return
     setTitulo(tx.titulo)
-    setValor(String(tx.valor).replace('.', ','))
+    setValor(tx.valor > 0 ? String(tx.valor).replace('.', ',') : '')
     setData(tx.data)
     setTipo(tx.tipo)
     setCategoria(tx.categoria)
@@ -66,9 +66,9 @@ export function FinanceTxEditSheet({ txId, onClose }: Props)
 
   const save = async () =>
   {
-    const v = parseBrlNumber(valor)
+    const v = valor.trim() === '' ? 0 : parseBrlNumber(valor)
     if (!titulo.trim()) return setError('Escreva uma descrição')
-    if (v == null) return setError('Valor inválido. Ex.: 45,90')
+    if (v == null || v < 0) return setError('Valor inválido. Ex.: 45,90')
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return setError('Escolha o dia do lançamento')
     setSaving(true)
     const res = await updateFinanceTx(tx.id, { titulo: titulo.trim(), valor: v, data, tipo, categoria }, isGuest)

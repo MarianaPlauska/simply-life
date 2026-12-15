@@ -847,10 +847,14 @@ export const useDataStore = create<DataState>((set, get) => ({
 
   addExpenseFromText: async (text, isGuest, opts) =>
   {
-    const parsed = opts?.lido && opts.lido.valor > 0
-      ? { titulo: opts.lido.titulo.trim() || (opts.tipo === 'receita' ? 'Receita' : 'Gasto'), valor: opts.lido.valor }
-      : parseExpenseQuick(text)
-    if (!parsed) return { ok: false, error: 'Informe valor, ex: lanche 8,00' }
+    const rawTitle = (opts?.lido?.titulo ?? text).trim()
+    const parsed = opts?.lido && Number.isFinite(opts.lido.valor) && opts.lido.valor >= 0
+      ? {
+          titulo: opts.lido.titulo.trim() || (opts.tipo === 'receita' ? 'Receita' : 'Gasto'),
+          valor: Math.max(0, opts.lido.valor),
+        }
+      : parseExpenseQuick(text) ?? (rawTitle ? { titulo: rawTitle, valor: 0 } : null)
+    if (!parsed) return { ok: false, error: 'Informe o valor ou o que foi o gasto' }
 
     const tipo = opts?.tipo === 'receita' ? 'receita' : 'despesa'
     const formaPagamento = opts?.formaPagamento
@@ -873,6 +877,7 @@ export const useDataStore = create<DataState>((set, get) => ({
         grupoParcela: opts?.grupoParcela,
       }
       set({ finance: [tx, ...get().finance] })
+      void writeOffline(get())
       useGamificationStore.getState().grantXp(8, tipo === 'receita' ? 'Receita lançada' : 'Gasto lançado', parsed.titulo)
       useGamificationStore.getState().unlockIf('finance_log')
       useActivityStore.getState().markAction('finance')
@@ -1505,7 +1510,7 @@ export const useDataStore = create<DataState>((set, get) => ({
     const before = get().finance
     const current = before.find((t) => t.id === id)
     if (!current) return { ok: false, error: 'Lançamento não encontrado' }
-    if (patch.valor != null && !(patch.valor > 0)) return { ok: false, error: 'O valor precisa ser maior que zero' }
+    if (patch.valor != null && !(patch.valor >= 0)) return { ok: false, error: 'O valor não pode ser negativo' }
     set({ finance: before.map((t) => (t.id === id ? { ...t, ...patch } : t)) })
     if (useLocal(isGuest) || id.startsWith('local-')) return { ok: true }
     try
