@@ -8,7 +8,11 @@ import { agoraNoFuso, itensDoCorpo, normalizarEntradaExterna } from '../../entra
 import { enforceRateLimit, sendRateLimited } from '../../rateLimit.js';
 
 const MAX_ITENS = 50;
-const CAMPOS = 'id, titulo, prioridade, data_vencimento, origem';
+const CAMPOS_SEM_ESTIMATIVA = 'id, titulo, descricao, notas_locais, snippet_100_char, prioridade, score_urgencia, data_vencimento, status, origem';
+const CAMPOS = `${CAMPOS_SEM_ESTIMATIVA}, estimativa_minutos`;
+
+// timestamptz volta como "2026-12-20T14:00:00+00:00"; o lido é "2026-12-20" ou "2026-12-20T14:00:00"
+const momento = (v) => (v ? `${String(v).slice(0, 10)}T${String(v).slice(11, 19) || '00:00:00'}` : null);
 
 function cors(res)
 {
@@ -17,39 +21,85 @@ function cors(res)
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Webhook-Signature, X-Webhook-Secret');
 }
 
+const semEstimativa = (error) => /estimativa_minutos/i.test(error?.message || '');
+
 async function existente(supabase, userId, ref)
 {
-  const { data } = await supabase
+  const buscar = (campos) => supabase
     .from('tarefas_unificadas')
-    .select(CAMPOS)
+    .select(campos)
     .eq('user_id', userId)
     .eq('external_ref', ref)
     .is('deletado_em', null)
     .maybeSingle();
+  let { data, error } = await buscar(CAMPOS);
+  // banco sem a coluna (migracao 082 pendente)
+  if (semEstimativa(error)) ({ data } = await buscar(CAMPOS_SEM_ESTIMATIVA));
   return data ?? null;
 }
 
-async function gravar(supabase, userId, lido)
+/** Só os campos que o parceiro controla e que mudaram. Status concluído fica, salvo reabertura explícita. */
+function mudancas(antes, lido)
+{
+  const novo = lido.row;
+  const patch = {};
+  for (const campo of ['titulo', 'descricao', 'notas_locais', 'snippet_100_char', 'prioridade', 'score_urgencia'])
+  {
+    if (String(antes[campo] ?? '') === String(novo[campo] ?? '')) continue;
+    patch[campo] = novo[campo];
+  }
+  if (lido.dataFixa && momento(antes.data_vencimento) !== momento(novo.data_vencimento))
+  {
+    patch.data_vencimento = novo.data_vencimento;
+  }
+  if (novo.estimativa_minutos && 'estimativa_minutos' in antes && antes.estimativa_minutos !== novo.estimativa_minutos)
+  {
+    patch.estimativa_minutos = novo.estimativa_minutos;
+  }
+  if (lido.reabrir && antes.status !== 'pendente') patch.status = 'pendente';
+  return patch;
+}
+
+async function atualizar(supabase, userId, antes, lido)
+{
+  const patch = mudancas(antes, lido);
+  const mudou = Object.keys(patch);
+  if (!mudou.length) return { data: antes, updated: true, changed: [] };
+
+  const update = (campos) => supabase
+    .from('tarefas_unificadas')
+    .update(patch)
+    .eq('id', antes.id)
+    .eq('user_id', userId)
+    .select(campos)
+    .single();
+  let { data, error } = await update(CAMPOS);
+  if (semEstimativa(error)) ({ data, error } = await update(CAMPOS_SEM_ESTIMATIVA));
+  if (error) return { error };
+  return { data, updated: true, changed: mudou };
+}
+
+/** Upsert por (user_id, external_ref). O external_ref já leva o source na frente. */
+export async function gravar(supabase, userId, lido)
 {
   const antes = await existente(supabase, userId, lido.externalRef);
-  if (antes) return { data: antes, duplicate: true };
+  if (antes) return atualizar(supabase, userId, antes, lido);
 
   const row = { user_id: userId, external_ref: lido.externalRef, ...lido.row };
-  const insert = () => supabase.from('tarefas_unificadas').insert(row).select(CAMPOS).single();
-  let { data, error } = await insert();
-  // banco sem a coluna (migracao 082 pendente)
-  if (error && /estimativa_minutos/i.test(error.message || ''))
+  const insert = (campos) => supabase.from('tarefas_unificadas').insert(row).select(campos).single();
+  let { data, error } = await insert(CAMPOS);
+  if (semEstimativa(error))
   {
     delete row.estimativa_minutos;
-    ({ data, error } = await insert());
+    ({ data, error } = await insert(CAMPOS_SEM_ESTIMATIVA));
   }
   if (error?.code === '23505')
   {
     const corrida = await existente(supabase, userId, lido.externalRef);
-    if (corrida) return { data: corrida, duplicate: true };
+    if (corrida) return atualizar(supabase, userId, corrida, lido);
   }
   if (error) return { error };
-  return { data, duplicate: false };
+  return { data, created: true };
 }
 
 export default async function handler(req, res)
@@ -88,7 +138,10 @@ export default async function handler(req, res)
     return res.status(413).json({ error: `No máximo ${MAX_ITENS} itens por pedido` });
   }
 
-  const auth = await resolveWebhookPlainSecret(supabase, userId, req, bodyRaw);
+  // HMAC vale sobre o corpo cru, quando existe, ou sobre JSON.stringify(body) compacto
+  const cru = Buffer.isBuffer(req.rawBody) ? req.rawBody.toString('utf8') : req.rawBody;
+  const corpos = [cru, bodyRaw, JSON.stringify(body)];
+  const auth = await resolveWebhookPlainSecret(supabase, userId, req, corpos);
   if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
 
   const timeZone = typeof body.timezone === 'string' ? body.timezone : 'America/Sao_Paulo';
@@ -113,14 +166,14 @@ export default async function handler(req, res)
     }
     try
     {
-      const { data, duplicate, error } = await gravar(supabase, userId, lido);
+      const { data, created, updated, changed, error } = await gravar(supabase, userId, lido);
       if (error)
       {
         results.push({ success: false, error: error.message, title: lido.row.titulo });
         continue;
       }
       let projectTag = null;
-      if (!duplicate)
+      if (created)
       {
         const tag = detectProjectTag(lido.row.titulo, lido.row.descricao || '');
         const label = tag ? await ensureProjectLabel(supabase, userId, tag) : null;
@@ -131,9 +184,11 @@ export default async function handler(req, res)
         }
       }
       results.push({
+        ok: true,
         success: true,
-        duplicate,
         id: data.id,
+        ...(created ? { created: true } : { updated: true, changed }),
+        duplicate: false,
         titulo: data.titulo,
         source: lido.source,
         external_ref: lido.externalRef,
@@ -149,7 +204,13 @@ export default async function handler(req, res)
     }
   }
 
+  // item único: o resultado também sobe para o topo ({ ok, id, created|updated, duplicate })
+  const unico = !Array.isArray(body.items) && results.length === 1 && results[0].success
+    ? { ok: true, id: results[0].id, created: results[0].created, updated: results[0].updated, duplicate: false }
+    : {};
+
   return res.status(200).json({
+    ...unico,
     status: 'orchestrated',
     processed: results.length,
     succeeded: results.filter((r) => r.success).length,

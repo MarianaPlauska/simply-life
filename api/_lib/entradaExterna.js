@@ -213,9 +213,17 @@ export function prioridadeNumero(raw)
   const n = Number(raw);
   if (n === 1 || n === 2 || n === 3) return n;
   const s = String(raw ?? '').trim().toLowerCase();
-  if (s === 'alta' || s === 'critica' || s === 'crítica' || s === 'urgente') return 1;
-  if (s === 'baixa') return 3;
+  if (s === 'alta' || s === 'critica' || s === 'crítica' || s === 'urgente' || s === 'high' || s === 'urgent') return 1;
+  if (s === 'baixa' || s === 'low') return 3;
   return 2;
+}
+
+const ABERTA = new Set(['aberta', 'aberto', 'pendente', 'reaberta', 'reaberto', 'open', 'reopen', 'reopened', 'todo']);
+
+/** Só um status aberto explícito reabre a tarefa no upsert. Qualquer outro valor é ignorado. */
+export function reabreTarefa(raw)
+{
+  return ABERTA.has(String(raw ?? '').trim().toLowerCase());
 }
 
 /** FNV-1a 32 bits, em hex. Estável entre execuções. */
@@ -288,6 +296,9 @@ export function normalizarEntradaExterna(item, { hoje, timeZone = 'America/Sao_P
       ...(duracao ? { estimativa_minutos: duracao } : {}),
     },
     porque: explicito ? 'due_at' : lido.como ? `texto: ${lido.como}` : 'sem data',
+    // "amanhã" reenviado outro dia mudaria a data: no upsert só vale due_at ou data escrita por extenso
+    dataFixa: Boolean(explicito) || /^\d{4}-\d{2}-\d{2}$/.test(lido.como ?? ''),
+    reabrir: reabreTarefa(item.status),
   };
 }
 

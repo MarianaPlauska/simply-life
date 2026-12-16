@@ -6,6 +6,7 @@ import {
   lerDueAt,
   lerTexto,
   normalizarEntradaExterna,
+  prioridadeNumero,
   referenciaEstavel,
   slugOrigem,
 } from '../../../../api/_lib/entradaExterna.js'
@@ -187,6 +188,23 @@ describe('normalizarEntradaExterna', () =>
   {
     expect(normalizarEntradaExterna({ title: 'x' }, { hoje: HOJE }).ok).toBe(false)
     expect(normalizarEntradaExterna({ source: 'orbis', title: '  ' }, { hoje: HOJE }).ok).toBe(false)
+  })
+})
+
+describe('prioridadeNumero', () =>
+{
+  it('aceita número, português e inglês', () =>
+  {
+    expect([1, 2, 3, '1', 'alta', 'media', 'baixa', 'high', 'medium', 'low'].map(prioridadeNumero))
+      .toEqual([1, 2, 3, 1, 1, 2, 3, 1, 2, 3])
+  })
+})
+
+describe('lerDueAt com fuso', () =>
+{
+  it('ISO com -03:00 fica na hora de Brasília', () =>
+  {
+    expect(lerDueAt('2026-12-20T14:30:00-03:00')).toEqual({ date: '2026-12-20', time: '14:30' })
   })
 })
 

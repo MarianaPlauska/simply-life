@@ -19,9 +19,9 @@ Auditoria baseada no código real do SunFy em:
 | --- | --- | --- |
 | 1. Gerar segredo único + copiar `user_id` em **Configurações → Apps** | **Funciona** | Implementado em `configuracoes.tsx` via RPC `rotate_webhook_secret()` (migration `037`). |
 | 2. Guardar `SUNFY_USER_ID` e `SUNFY_WEBHOOK_SECRET` no backend do Orbis | **Funciona (obrigatório)** | O segredo em claro é enviado no Bearer e usado no HMAC; nunca deve ficar no frontend. |
-| 3. `POST https://simply-life.vercel.app/api/webhooks/ingest` com Bearer + HMAC | **Funciona com ressalva no JSON** | A Vercel faz parse de `req.body` antes do handler; o body precisa ser JSON compacto (`JSON.stringify` sem espaços). |
-| Criar tarefa nova com `due_at` caindo no Meu Mundo | **Funciona** | Grava em `tarefas_unificadas` com `origem = "orbis"` e `data_vencimento`. |
-| **Atualizar tarefa existente** pelo mesmo `external_ref` (upsert) | **NÃO funciona hoje** | O `ingest` hoje só evita duplicar (`duplicate: true`) e retorna o registro antigo sem atualizar campos. |
+| 3. `POST https://simply-life.vercel.app/api/webhooks/ingest` com Bearer + HMAC | **Funciona** | HMAC sobre `JSON.stringify(body)` compacto. Corpo cru (texto ou `rawBody`), quando o servidor o recebe, também vale. |
+| Criar tarefa nova com `due_at` caindo no Meu Mundo | **Funciona** | Grava em `tarefas_unificadas` com `origem = "orbis"` e `data_vencimento`. Responde `created: true`. |
+| **Atualizar tarefa existente** pelo mesmo `external_ref` (upsert) | **Funciona (ativo)** | Reenvio atualiza título, conteúdo, prazo e prioridade na mesma linha. Responde `updated: true, duplicate: false`. |
 
 ---
 
@@ -42,14 +42,16 @@ Auditoria baseada no código real do SunFy em:
 - Rate limit do endpoint `ingest`: **60 requisições por minuto** (`route: 'webhook-ingest-parceiro'`), aceitando até **50 itens por requisição** (item único ou `{ user_id, source, items: [...] }`).
 
 ### 3. Criar vs. Atualizar (`upsert` por `external_ref`)
-- **Hoje, criar funciona e atualizar NÃO funciona.**
-- Em `api/_lib/handlers/webhooks/ingest.js` (`gravar`, linhas 32-53):
-  - O servidor monta `external_ref` prefixado com a origem: `orbis:<external_ref>` (ex.: `orbis:T-42`, via `referenciaEstavel()`).
-  - Antes de inserir, consulta `tarefas_unificadas` filtrando por `user_id`, `external_ref` e `deletado_em IS NULL`.
-  - Se já existir, retorna imediatamente `{ data: antes, duplicate: true }` **sem executar `UPDATE`**.
-  - Consequência prática: se uma tarefa mudar de título, conteúdo, prazo (`due_at`) ou prioridade no Orbis e o Orbis reenviar o `POST` com o mesmo `external_ref`, o SunFy responde HTTP `200` com `duplicate: true`, mas **mantém os dados antigos intactos**.
-- **O que falta ajustar no SunFy para suportar atualização (upsert):**
-  - Alterar `gravar()` em `api/_lib/handlers/webhooks/ingest.js` para, quando `antes` existir, executar `update` em `tarefas_unificadas` (atualizando `titulo`, `descricao`, `notas_locais`, `snippet_100_char`, `prioridade`, `score_urgencia`, `data_vencimento` e `estimativa_minutos`, preservando `status` atual se já estiver concluída) e retornar `{ data: updated, duplicate: false, updated: true }`.
+- **Upsert ativo: criar e atualizar funcionam.**
+- Em `api/_lib/handlers/webhooks/ingest.js` (`gravar`):
+  - O servidor monta `external_ref` prefixado com a origem: `orbis:<external_ref>` (ex.: `orbis:AVANT-142`, via `referenciaEstavel()`). A chave é `(user_id, external_ref)`, com índice único `ux_tarefas_user_external_ref` (migration `044`).
+  - Não existe: `INSERT`, resposta `{ ok: true, id, created: true, duplicate: false }`.
+  - Já existe: `UPDATE` só dos campos que mudaram (`titulo`, `descricao`, `notas_locais`, `snippet_100_char`, `prioridade`, `score_urgencia`, `data_vencimento`, `estimativa_minutos`), resposta `{ ok: true, id, updated: true, duplicate: false }` e `changed` com os campos gravados. Reenvio idêntico não grava nada (`changed: []`).
+  - Corrida entre dois `POST` iguais (erro `23505` no insert): cai no mesmo `UPDATE`, sem duplicar.
+- **Status:** tarefa concluída no SunFy continua concluída. Só reabre se o payload trouxer `status` aberto: `aberta`, `aberto`, `pendente`, `reaberta`, `reaberto`, `open`, `reopen`, `reopened` ou `todo`. Outros valores são ignorados.
+- **Prazo no reenvio:** só muda quando vem em `due_at` ou escrito por extenso no texto (`2026-12-18`). Data relativa no texto (`amanhã`, `sexta`) não move a tarefa num reenvio feito em outro dia.
+- Etiqueta de projeto (`[SST]`, `[HUB]`...) só é ligada na criação.
+- Testes: `packages/shared/src/__tests__/ingestUpsert.test.ts` (criação, atualização sem duplicar, reenvio idêntico, concluída não reabre, data relativa, HMAC inválido, Bearer errado, corpo cru).
 
 ### 4. Formatos exatos aceitos pelo servidor
 
@@ -58,12 +60,9 @@ Auditoria baseada no código real do SunFy em:
   - Quando existe `user_webhook_secrets.secret_hash` para o `user_id` (caso padrão após gerar segredo em Configurações → Apps), **os dois headers são obrigatórios**:
     1. `Authorization: Bearer <SUNFY_WEBHOOK_SECRET>` — validado por `sha256(bearer) === secret_hash` com `timingSafeEqual`.
     2. `X-Webhook-Signature: sha256=<hex>` — validado por `HMAC-SHA256(bodyRaw, bearer)` em hexadecimal minúsculo (o prefixo `sha256=` é removido com regex case-insensitive antes da comparação).
-- **Ponto crítico de atenção sobre o raw body:**
-  - Em `api/_lib/handlers/webhooks/ingest.js` (linha 67):
-    ```js
-    const bodyRaw = typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {});
-    ```
-  - Na Vercel, requisições com `Content-Type: application/json` chegam com `req.body` **já parseado como objeto**. Portanto, o servidor recalcula o HMAC sobre `JSON.stringify(req.body)` (JSON minificado, sem espaços após `:` ou `,`, sem quebras de linha).
+- **Corpo assinado:**
+  - Em `api/_lib/handlers/webhooks/ingest.js`, a assinatura é aceita se bater com qualquer um destes textos: `req.rawBody` (quando existir), `req.body` quando chega como texto, ou `JSON.stringify(body)` compacto.
+  - Na Vercel, requisições com `Content-Type: application/json` chegam com `req.body` **já parseado como objeto**. Na prática, o que vale é `JSON.stringify(req.body)` (JSON minificado, sem espaços após `:` ou `,`, sem quebras de linha).
   - **Regra obrigatória no cliente (Orbis):** serialize o objeto com `const rawBody = JSON.stringify(payload)`, assine **essa string exata** com HMAC-SHA256 e envie **essa mesma string** no `body` da requisição. Se enviar JSON identado/com espaços, o HMAC vai divergir e retornar `401 Assinatura HMAC inválida`.
 
 #### `source` e `external_ref`
@@ -79,10 +78,9 @@ Processado por `lerDueAt()` em `api/_lib/entradaExterna.js` (sempre tem precedê
 
 #### `priority`
 Processado por `prioridadeNumero()` em `api/_lib/entradaExterna.js`:
-- **Alta** (`"1"`, `score_urgencia = 80`): `1`, `"1"`, `"alta"`, `"critica"`, `"crítica"` ou `"urgente"`.
-- **Média** (`"2"`, `score_urgencia = 50` — padrão): `2`, `"2"`, `"media"`, `"média"` ou omitido.
-- **Baixa** (`"3"`, `score_urgencia = 30`): `3`, `"3"` ou `"baixa"`.
-- **Atenção:** valores em inglês (`"high"`, `"medium"`, `"low"`) **não** são mapeados hoje e caem em média (`"2"`). Envie sempre `1`/`2`/`3` ou `"alta"`/`"media"`/`"baixa"`.
+- **Alta** (`"1"`, `score_urgencia = 80`): `1`, `"1"`, `"alta"`, `"critica"`, `"crítica"`, `"urgente"`, `"high"` ou `"urgent"`.
+- **Média** (`"2"`, `score_urgencia = 50` — padrão): `2`, `"2"`, `"media"`, `"média"`, `"medium"` ou omitido.
+- **Baixa** (`"3"`, `score_urgencia = 30`): `3`, `"3"`, `"baixa"` ou `"low"`.
 
 #### Campos opcionais adicionais aceitos
 - `content` (ou `body`): vai para `descricao` e `notas_locais`.
@@ -175,14 +173,20 @@ curl -i -X POST "https://simply-life.vercel.app/api/webhooks/ingest" \
 
 ```json
 {
+  "ok": true,
+  "id": "...",
+  "created": true,
+  "duplicate": false,
   "status": "orchestrated",
   "processed": 1,
   "succeeded": 1,
   "results": [
     {
+      "ok": true,
       "success": true,
-      "duplicate": false,
       "id": "...",
+      "created": true,
+      "duplicate": false,
       "titulo": "Revisar proposta comercial",
       "source": "orbis",
       "external_ref": "orbis:orbis-task-42",
@@ -194,3 +198,7 @@ curl -i -X POST "https://simply-life.vercel.app/api/webhooks/ingest" \
   ]
 }
 ```
+
+Reenvio com o mesmo `external_ref` responde `"updated": true` no lugar de `"created": true`, com `"changed"` em `results[0]` listando os campos gravados.
+
+`priority` também aceita `"high" | "medium" | "low"` no tipo do exemplo acima. Para reabrir no SunFy uma tarefa que foi concluída lá, envie `status: "open"` (ou `"aberta"`).

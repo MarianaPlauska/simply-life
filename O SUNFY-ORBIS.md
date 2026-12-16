@@ -115,7 +115,7 @@ Prova de cada pedido (`api/_lib/resolveWebhookAuth.js`):
 
 1. `user_id` no JSON, o UUID da conta.
 2. Header `Authorization: Bearer` com o segredo em texto puro.
-3. Header `X-Webhook-Signature`: HMAC-SHA256 do corpo cru, em hex. Pode vir com o prefixo `sha256=`.
+3. Header `X-Webhook-Signature`: HMAC-SHA256 em hex de `JSON.stringify(body)` compacto, ou do corpo cru quando o servidor o recebe como texto. Pode vir com o prefixo `sha256=`.
 
 Limite das duas rotas: cerca de 60 pedidos por minuto. A rota `ingest` aceita até 50 itens por pedido.
 
@@ -157,18 +157,19 @@ Vários de uma vez:
 | `source` | sim | App de origem. Vai para `origem` da tarefa. Num lote pode vir uma vez, no topo. |
 | `title` | sim | Título, até 200 caracteres |
 | `content` | não | Texto livre. Vira a nota da tarefa. |
-| `external_ref` | não | Id estável no app de origem. Repetido, devolve a tarefa existente (`duplicate: true`). |
-| `due_at` | não | `YYYY-MM-DD` ou ISO com hora. Vence a data escrita no texto. Com fuso (`Z`, `-03:00`), vira a hora local da pessoa. |
-| `priority` | não | `alta`, `media`, `baixa` ou 1, 2, 3. Alta aparece como o ponto coral. |
+| `external_ref` | não | Id estável no app de origem. Repetido, atualiza a tarefa existente (`updated: true`), sem duplicar. Detalhes em `docs/VALIDACAO_ORBIS_SUNFY.md`. |
+| `due_at` | não | `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM` ou ISO com fuso. Vence a data escrita no texto. Com fuso (`Z`, `-03:00`), vira a hora local da pessoa. |
+| `priority` | não | `alta`, `media`, `baixa`, `high`, `medium`, `low` ou 1, 2, 3. Alta aparece como o ponto coral. |
+| `status` | não | Só no reenvio. Um valor aberto (`aberta`, `open`, `reopen`...) reabre a tarefa concluída. Sem ele, concluída fica concluída. |
 | `url` | não | Só `https://`. Vira o link da tarefa. Se terminar em png, jpg, webp ou gif, vira imagem. |
 | `duration_min` | não | Minutos. Vira o timer na lista do dia e entra na conta do dia. |
 | `timezone` | não | No topo do corpo. Padrão `America/Sao_Paulo`. |
 
 Sem `due_at`, o servidor procura a data no título e no conteúdo, com as mesmas regras da captura do app: `hoje`, `amanhã`, `depois de amanhã`, `sexta` (a próxima sexta, sem virar repetição), `2026-12-18`, `18/12` e a hora `10:00` ou `10h`. "90 min" no texto vira duração, e um link no texto vira o link da tarefa. Nada disso passa por modelo: a mesma frase, no mesmo dia, grava sempre a mesma coisa. Antes, esta rota chamava Groq ou Gemini quando havia chave, e isso saiu.
 
-Idempotência: o servidor grava `external_ref` como `{source}:{external_ref}`, e assim dois apps com o mesmo id não colidem. Sem `external_ref`, a referência é `{source}:t:{hash do título e do dia}`: o mesmo título no mesmo dia não duplica.
+Idempotência: o servidor grava `external_ref` como `{source}:{external_ref}`, e assim dois apps com o mesmo id não colidem. Sem `external_ref`, a referência é `{source}:t:{hash do título e do dia}`: o mesmo título no mesmo dia não duplica. Com um item só, o topo da resposta também traz `ok`, `id` e `created` ou `updated`.
 
-Resposta: `status: orchestrated`, com `processed`, `succeeded` e `results` (`id`, `duplicate`, `source`, `external_ref`, `due_at`, `prioridade`, `rationale`). `rationale` diz de onde veio a data: `due_at`, `texto: amanhã`, `texto: dia da semana` ou `sem data`.
+Resposta: `status: orchestrated`, com `processed`, `succeeded` e `results` (`ok`, `id`, `created` ou `updated` e `changed`, `duplicate: false`, `source`, `external_ref`, `due_at`, `prioridade`, `rationale`). `rationale` diz de onde veio a data: `due_at`, `texto: amanhã`, `texto: dia da semana` ou `sem data`.
 
 A outra porta, `POST /api/webhooks/m2m` (nome antigo `/api/webhook-ingest`), grava tarefa sem preencher o dia. Serve para fila. Não serve para a semana. Ela aceita `external_ref`: se o mesmo id do Orbis já virou tarefa viva, devolve a existente e não duplica.
 
