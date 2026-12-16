@@ -97,7 +97,7 @@ Seletor de primeiro nível no celular e no tablet: **Dia**, **Kanban**, **Meu Mu
 | Nota deste dia | `DiaExtras.tsx` (`NotaDoDia`) | Aba (Dia) |
 | Link ou imagem do item | `tarefas/ContextoDoItem.tsx` | Detalhe e painel lateral |
 | Checklist: progresso `2/4` | `TarefasCalma.tsx`, `kanban/KanbanTaskRow.tsx`, `kanban/web/WebBoardColumns.tsx` | Aba (Dia e Kanban) |
-| Checklist: marcar e criar passos | Toque no `2/4` abre os passos na própria linha, com campo `+ Passo` (`tarefas/PassosInline.tsx`, usado em `TarefasCalma.tsx`, `TarefaPainel.tsx` e `kanban/TaskDetailEditor.tsx`) | Aba e detalhe |
+| Checklist: marcar, criar e remover subtarefas | Toque no `2/4` abre as subtarefas na própria linha. Campo `Adicionar subtarefa` com botão `+` ou Enter, e `x` para remover (`tarefas/PassosInline.tsx`, usado na Início, em `TarefasCalma.tsx`, `TarefaPainel.tsx` e no topo de `app/task/[id].tsx`) | Aba e detalhe |
 | Subtarefas na criação | `+ Subtarefa` na aba Tarefa da folha do `+` (`captura/NovaEntradaSheet.tsx`). Enter cria a próxima linha | Folha do + |
 | Lista com detalhe ao lado | `TarefaPainel.tsx`, regra em `shared/screenLayout.ts` | Tablet deitado e computador |
 | Duas colunas na Carteira e na Saúde | `finance/FinanceHomeTab.tsx` (saldo, lançamentos), `health/diary/HealthDiaryStudio.tsx` (registro, padrões e histórico) | Tablet deitado. A tela gira em tempo real (`app.json` `orientation: default`) |

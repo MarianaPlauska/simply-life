@@ -1228,6 +1228,8 @@ export function NovaEntradaSheet()
                     if (i > 0) setFocoPasso(i - 1)
                   }}
                   submitBehavior="submit"
+                  // web (react-native-web 0.19) só entende blurOnSubmit
+                  blurOnSubmit={false}
                   returnKeyType="next"
                   placeholder="Passo"
                   placeholderTextColor={colors.inkFaint}

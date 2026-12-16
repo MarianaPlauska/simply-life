@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react'
-import { View, ScrollView } from 'react-native'
-import { Icon } from '../../ui/Icon'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Pressable, ScrollView, TextInput, View } from 'react-native'
 import { DateField } from '../../ui/DateField'
 import {
   applyTaskMeta,
@@ -14,11 +13,10 @@ import {
   type MobileTask,
   type TaskStatus,
 } from '@simply-life/shared'
-import { Text, Field, Chip, PressableScale } from '../../ui'
+import { Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useDataStore } from '../../store/dataStore'
 import { useKanbanListsStore } from '../../store/kanbanListsStore'
-import { PassosInline } from '../tarefas/PassosInline'
 
 type Props = {
   task: MobileTask
@@ -31,6 +29,12 @@ const STATUS: { id: TaskStatus; label: string }[] = [
   { id: 'done', label: 'Feito' },
 ]
 
+const PRIORIDADE: { id: 1 | 2 | 3; label: string }[] = [
+  { id: 1, label: 'Alta' },
+  { id: 2, label: 'Média' },
+  { id: 3, label: 'Baixa' },
+]
+
 function parseHora(raw: string): number | null
 {
   const m = /^(\d{1,2}):(\d{2})$/.exec(raw.trim())
@@ -41,7 +45,72 @@ function parseHora(raw: string): number | null
   return h * 60 + min
 }
 
-/** Propriedades + descrição + checklist (estilo Notion / Bitrix). */
+/** Rótulo à esquerda, controle à direita, divisória de 1px em cima. */
+function Linha({ rotulo, children }: { rotulo: string; children: ReactNode })
+{
+  const { colors } = useTheme()
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        minHeight: 44,
+        gap: 12,
+        borderTopWidth: 1,
+        borderTopColor: colors.hairline,
+      }}
+    >
+      <Text variant="caption" color={colors.inkMuted} style={{ width: 92 }}>
+        {rotulo}
+      </Text>
+      <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 }}>{children}</View>
+    </View>
+  )
+}
+
+/** Opção de texto: a ativa ganha um fundo tonal discreto em raio 8. */
+function Opcao({ label, ativa, onPress }: { label: string; ativa: boolean; onPress: () => void })
+{
+  const { colors } = useTheme()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: ativa }}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 36,
+        paddingHorizontal: 10,
+        borderRadius: 8,
+        justifyContent: 'center',
+        backgroundColor: ativa ? colors.fill : 'transparent',
+        opacity: pressed ? 0.65 : 1,
+      })}
+    >
+      <Text variant="caption" color={ativa ? colors.ink : colors.inkMuted} numberOfLines={1} style={{ maxWidth: 200 }}>
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
+
+function Acao({ label, onPress }: { label: string; onPress: () => void })
+{
+  const { colors } = useTheme()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      hitSlop={6}
+      style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 6, opacity: pressed ? 0.6 : 1 })}
+    >
+      <Text variant="caption" color={colors.brandInk}>
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
+
+/** Propriedades da tarefa em linhas compactas, e a descrição embaixo. */
 export function TaskDetailEditor({ task, isGuest }: Props)
 {
   const { colors, space } = useTheme()
@@ -52,8 +121,8 @@ export function TaskDetailEditor({ task, isGuest }: Props)
   const hydrateLists = useKanbanListsStore((s) => s.hydrate)
   const addList = useKanbanListsStore((s) => s.addList)
 
-  const [titulo, setTitulo] = useState(task.titulo)
   const [body, setBody] = useState(textoSemMarcas(stripTaskDisplayNotes(task.anotacao)))
+  const [alturaBody, setAlturaBody] = useState(72)
   const [due, setDue] = useState(task.dataVencimento ?? '')
   const [hora, setHora] = useState(
     task.horaMinutos != null ? minutesToLabel(task.horaMinutos) : '',
@@ -69,15 +138,15 @@ export function TaskDetailEditor({ task, isGuest }: Props)
 
   useEffect(() =>
   {
-    setTitulo(task.titulo)
     setBody(textoSemMarcas(stripTaskDisplayNotes(task.anotacao)))
     setDue(task.dataVencimento ?? '')
     setHora(task.horaMinutos != null ? minutesToLabel(task.horaMinutos) : '')
     setEstimativa(String(task.estimativaMinutos || 30))
-  }, [task.id, task.titulo, task.anotacao, task.dataVencimento, task.horaMinutos, task.estimativaMinutos])
+  }, [task.id, task.anotacao, task.dataVencimento, task.horaMinutos, task.estimativaMinutos])
 
   const listId = taskListId(task)
   const depId = taskDependsOnId(task)
+  const dependiveis = tasks.filter((t) => t.id !== task.id && t.status !== 'done')
 
   function commitNotes(nextBody: string, nextList: string | null, nextDep: string | null = depId)
   {
@@ -88,195 +157,161 @@ export function TaskDetailEditor({ task, isGuest }: Props)
     )
   }
 
+  const campo = { flex: 1, minHeight: 44, color: colors.ink, fontSize: 15, fontVariant: ['tabular-nums' as const] }
+
   return (
     <View style={{ gap: space.md }}>
-      <Field
-        label="Título"
-        value={titulo}
-        onChangeText={setTitulo}
-        onBlur={() =>
-        {
-          const t = titulo.trim()
-          if (t && t !== task.titulo) void patchTask(task.id, { titulo: t }, isGuest)
-        }}
-      />
-
-      <View style={{ gap: 12 }}>
-        <Text variant="caption" muted>
-          Status
-        </Text>
-        <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false}>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            {STATUS.map((s) => (
-              <Chip
-                key={s.id}
-                label={s.label}
-                active={task.status === s.id}
-                onPress={() => void setTaskStatus(task.id, s.id, isGuest)}
-              />
-            ))}
-          </View>
-        </ScrollView>
-      </View>
-
-      <View style={{ gap: 12 }}>
-        <Text variant="caption" muted>
-          Prioridade
-        </Text>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          {([1, 2, 3] as const).map((p) => (
-            <Chip
-              key={p}
-              label={p === 1 ? 'Alta' : p === 2 ? 'Média' : 'Baixa'}
-              active={task.prioridade === p}
-              onPress={() => void patchTask(task.id, { prioridade: p }, isGuest)}
+      <View style={{ borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+        <Linha rotulo="Status">
+          {STATUS.map((s) => (
+            <Opcao
+              key={s.id}
+              label={s.label}
+              ativa={task.status === s.id}
+              onPress={() => void setTaskStatus(task.id, s.id, isGuest)}
             />
           ))}
-        </View>
-      </View>
+        </Linha>
 
-      <View style={{ gap: 12 }}>
-        <DateField
-          label="Prazo"
-          value={due}
-          onChange={(iso) =>
-          {
-            setDue(iso)
-            // na web, data pela metade chega vazia: só salva um dia completo
-            if (iso) void patchTask(task.id, { dataVencimento: iso }, isGuest)
-          }}
-        />
-        {task.dataVencimento ? (
-          <View style={{ flexDirection: 'row' }}>
-            <Chip
-              label="Sem prazo"
+        <Linha rotulo="Prioridade">
+          {PRIORIDADE.map((p) => (
+            <Opcao
+              key={p.id}
+              label={p.label}
+              ativa={task.prioridade === p.id}
+              onPress={() => void patchTask(task.id, { prioridade: p.id }, isGuest)}
+            />
+          ))}
+        </Linha>
+
+        <Linha rotulo="Prazo">
+          <View style={{ flex: 1 }}>
+            <DateField
+              linha
+              label="Prazo"
+              value={due}
+              onChange={(iso) =>
+              {
+                setDue(iso)
+                // na web, data pela metade chega vazia: só salva um dia completo
+                if (iso) void patchTask(task.id, { dataVencimento: iso }, isGuest)
+              }}
+            />
+          </View>
+          {task.dataVencimento ? (
+            <Acao
+              label="Limpar"
               onPress={() =>
               {
                 setDue('')
                 void patchTask(task.id, { dataVencimento: null }, isGuest)
               }}
             />
-          </View>
-        ) : null}
-      </View>
+          ) : null}
+        </Linha>
 
-      <Field
-        label="Horário (HH:MM)"
-        value={hora}
-        onChangeText={setHora}
-        placeholder="09:30"
-        onBlur={() =>
-        {
-          const mins = hora.trim() ? parseHora(hora) : null
-          void patchTask(task.id, { horaMinutos: mins }, isGuest)
-        }}
-      />
-
-      <Field
-        label="Estimativa (minutos)"
-        value={estimativa}
-        keyboardType="number-pad"
-        onChangeText={setEstimativa}
-        onBlur={() =>
-        {
-          const n = Number(estimativa)
-          if (!Number.isFinite(n) || n <= 0) return
-          void patchTask(task.id, { estimativaMinutos: Math.round(n) }, isGuest)
-        }}
-      />
-
-      <View style={{ gap: 12 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text variant="caption" muted>
-            Pasta / lista
-          </Text>
-          <PressableScale
-            accessibilityLabel="Criar nova pasta"
-            onPress={() => setCriarPastaOpen((v) => !v)}
-            style={{
-              minHeight: 36,
-              minWidth: 36,
-              borderRadius: 999,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: criarPastaOpen ? colors.axelMuted : colors.elevated,
-            }}
-          >
-            <Icon name={criarPastaOpen ? 'close' : 'add'} size={20} color={colors.axel} />
-          </PressableScale>
-        </View>
-        <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false}>
-          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-            <Chip
-              label="Nenhuma"
-              active={!listId}
-              onPress={() => commitNotes(body, null)}
-            />
-            {lists.map((l) => (
-              <Chip
-                key={l.id}
-                label={l.name}
-                active={listId === l.id}
-                onPress={() => commitNotes(body, l.id)}
-              />
-            ))}
-          </View>
-        </ScrollView>
-        {criarPastaOpen ? (
-          <Field
-            label="Nova pasta"
-            value={novaLista}
-            placeholder="Nome e Enter"
-            onChangeText={setNovaLista}
-            onSubmitEditing={() =>
+        <Linha rotulo="Horário">
+          <TextInput
+            value={hora}
+            onChangeText={setHora}
+            placeholder="09:30"
+            placeholderTextColor={colors.inkFaint}
+            keyboardType="numbers-and-punctuation"
+            accessibilityLabel="Horário"
+            onBlur={() =>
             {
-              const created = addList(novaLista)
-              setNovaLista('')
-              setCriarPastaOpen(false)
-              if (created) commitNotes(body, created.id)
+              const mins = hora.trim() ? parseHora(hora) : null
+              void patchTask(task.id, { horaMinutos: mins }, isGuest)
             }}
+            style={campo}
           />
+        </Linha>
+
+        <Linha rotulo="Duração">
+          <TextInput
+            value={estimativa}
+            onChangeText={setEstimativa}
+            keyboardType="number-pad"
+            accessibilityLabel="Duração em minutos"
+            onBlur={() =>
+            {
+              const n = Number(estimativa)
+              if (!Number.isFinite(n) || n <= 0) return
+              void patchTask(task.id, { estimativaMinutos: Math.round(n) }, isGuest)
+            }}
+            style={campo}
+          />
+          <Text variant="caption" color={colors.inkMuted}>
+            min
+          </Text>
+        </Linha>
+
+        <Linha rotulo="Pasta">
+          <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', gap: 2 }}>
+            <Opcao label="Nenhuma" ativa={!listId} onPress={() => commitNotes(body, null)} />
+            {lists.map((l) => (
+              <Opcao key={l.id} label={l.name} ativa={listId === l.id} onPress={() => commitNotes(body, l.id)} />
+            ))}
+            <Acao label={criarPastaOpen ? 'Cancelar' : '+ Nova pasta'} onPress={() => setCriarPastaOpen((v) => !v)} />
+          </ScrollView>
+        </Linha>
+        {criarPastaOpen ? (
+          <Linha rotulo="Nova pasta">
+            <TextInput
+              value={novaLista}
+              onChangeText={setNovaLista}
+              placeholder="Nome e Enter"
+              placeholderTextColor={colors.inkFaint}
+              autoFocus
+              accessibilityLabel="Nome da nova pasta"
+              onSubmitEditing={() =>
+              {
+                const created = addList(novaLista)
+                setNovaLista('')
+                setCriarPastaOpen(false)
+                if (created) commitNotes(body, created.id)
+              }}
+              style={campo}
+            />
+          </Linha>
+        ) : null}
+
+        {dependiveis.length > 0 || depId ? (
+          <Linha rotulo="Depende de">
+            <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', gap: 2 }}>
+              <Opcao label="Nenhuma" ativa={!depId} onPress={() => commitNotes(body, listId, null)} />
+              {dependiveis.map((t) => (
+                <Opcao key={t.id} label={t.titulo} ativa={depId === t.id} onPress={() => commitNotes(body, listId, t.id)} />
+              ))}
+            </ScrollView>
+          </Linha>
         ) : null}
       </View>
 
-      <View style={{ gap: 12 }}>
-        <Text variant="caption" muted>
-          Depende de
+      <View style={{ gap: 4 }}>
+        <Text variant="caption" color={colors.inkMuted}>
+          Descrição
         </Text>
-        <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false}>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <Chip
-              label="Nenhuma"
-              active={!depId}
-              onPress={() => commitNotes(body, listId, null)}
-            />
-            {tasks
-              .filter((t) => t.id !== task.id && t.status !== 'done')
-              .map((t) => (
-                <Chip
-                  key={t.id}
-                  label={t.titulo}
-                  active={depId === t.id}
-                  onPress={() => commitNotes(body, listId, t.id)}
-                />
-              ))}
-          </View>
-        </ScrollView>
-      </View>
-
-      <Field
-        label="Descrição"
-        value={body}
-        onChangeText={setBody}
-        onBlur={() => commitNotes(body, listId)}
-        multiline
-        placeholder="Contexto, links, critérios de pronto, pessoas..."
-        style={{ minHeight: 160, textAlignVertical: 'top', paddingVertical: 14 }}
-      />
-
-      <View style={{ gap: 12 }}>
-        <Text variant="section">Checklist</Text>
-        <PassosInline task={task} />
+        <TextInput
+          value={body}
+          onChangeText={setBody}
+          onBlur={() => commitNotes(body, listId)}
+          onContentSizeChange={(e) => setAlturaBody(Math.max(72, Math.ceil(e.nativeEvent.contentSize.height) + 16))}
+          multiline
+          placeholder="Contexto, links, critérios de pronto"
+          placeholderTextColor={colors.inkFaint}
+          accessibilityLabel="Descrição"
+          style={{
+            minHeight: 72,
+            height: alturaBody,
+            paddingVertical: 8,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.hairline,
+            color: colors.ink,
+            fontSize: 15,
+            textAlignVertical: 'top',
+          }}
+        />
       </View>
     </View>
   )

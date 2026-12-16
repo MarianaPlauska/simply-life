@@ -1,8 +1,7 @@
-import { useMemo, useState, useEffect } from 'react'
-import { View, Pressable } from 'react-native'
+import { useMemo, useState, useEffect, type ReactNode } from 'react'
+import { View, Pressable, TextInput } from 'react-native'
 import { confirmDestructive } from '../../src/lib/confirmDestructive'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import Svg, { Circle } from 'react-native-svg'
 import {
   minutesToLabel,
   classifyDueBucket,
@@ -15,7 +14,8 @@ import {
   textoSemMarcas,
   type DueBucket,
 } from '@simply-life/shared'
-import { Screen, Text, Card, PillTabs, PrimaryButton, Field } from '../../src/ui'
+import { Screen, Text, PrimaryButton, SubNavTabs } from '../../src/ui'
+import { Icon, type IconName } from '../../src/ui/Icon'
 import { useTheme } from '../../src/theme/ThemeProvider'
 import { useDataStore } from '../../src/store/dataStore'
 import { useAuthStore } from '../../src/store/authStore'
@@ -25,56 +25,27 @@ import { TaskTimerPanel } from '../../src/components/kanban/TaskTimerPanel'
 import { TaskClockCard, TaskWaitPanel } from '../../src/components/kanban/TaskWaitPanel'
 import { openFocusForTask } from '../../src/lib/openFocus'
 import { ContextoDoItem } from '../../src/components/tarefas/ContextoDoItem'
+import { PassosInline } from '../../src/components/tarefas/PassosInline'
 
 type DetailTab = 'analise' | 'status' | 'detalhes' | 'anotacoes' | 'espera'
 
-/** Anel pontilhado - ref dashboard 22% minimalista */
-function DottedProgressRing({
-  progress,
-  size = 220,
-  color,
-  track,
-}: {
-  progress: number
-  size?: number
-  color: string
-  track: string
-})
-{
-  const dots = 60
-  const r = size / 2 - 14
-  const cx = size / 2
-  const cy = size / 2
-  const filled = Math.round((Math.max(0, Math.min(100, progress)) / 100) * dots)
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
-  return (
-    <Svg width={size} height={size}>
-      {Array.from({ length: dots }).map((_, i) =>
-      {
-        const angle = (i / dots) * Math.PI * 2 - Math.PI / 2
-        const x = cx + r * Math.cos(angle)
-        const y = cy + r * Math.sin(angle)
-        const on = i < filled
-        return (
-          <Circle
-            key={`d-${i}`}
-            cx={x}
-            cy={y}
-            r={on ? 2.6 : 1.8}
-            fill={on ? color : track}
-            opacity={on ? 1 : 0.28}
-          />
-        )
-      })}
-    </Svg>
-  )
+const BUCKET: Record<DueBucket, string> = {
+  vencido: 'Atrasada',
+  hoje: 'Hoje',
+  esta_semana: 'Esta semana',
+  proxima_semana: 'Próxima semana',
+  sem_prazo: 'Sem prazo',
+  concluido: 'Concluída',
 }
 
-function weekLabel(ref = new Date()): string
+/** "16 dez", com o ano só quando não é o atual. */
+function diaHumano(iso: string): string
 {
-  const start = new Date(ref.getFullYear(), 0, 1)
-  const week = Math.ceil((((ref.getTime() - start.getTime()) / 86400000) + start.getDay() + 1) / 7)
-  return `Semana ${week}`
+  const ano = Number(iso.slice(0, 4))
+  const base = `${Number(iso.slice(8, 10))} ${MESES[Number(iso.slice(5, 7)) - 1] ?? ''}`
+  return ano === new Date().getFullYear() ? base : `${base} ${ano}`
 }
 
 function daysUntil(iso: string | null): number | null
@@ -88,6 +59,51 @@ function daysUntil(iso: string | null): number | null
   return Math.round((b.getTime() - a.getTime()) / 86400000)
 }
 
+function LinhaInfo({ rotulo, valor, cor }: { rotulo: string; valor: string; cor?: string })
+{
+  const { colors } = useTheme()
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 12, borderTopWidth: 1, borderTopColor: colors.hairline }}>
+      <Text variant="caption" color={colors.inkMuted} style={{ flex: 1 }}>
+        {rotulo}
+      </Text>
+      <Text variant="body" color={cor ?? colors.ink} style={{ fontVariant: ['tabular-nums'] }}>
+        {valor}
+      </Text>
+    </View>
+  )
+}
+
+function AcaoTexto({ icone, label, cor, onPress }: { icone: IconName; label: string; cor?: string; onPress: () => void })
+{
+  const { colors } = useTheme()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, alignSelf: 'flex-start', opacity: pressed ? 0.6 : 1 })}
+    >
+      <Icon name={icone} size={18} color={cor ?? colors.brandInk} />
+      <Text variant="label" color={cor ?? colors.brandInk}>
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
+
+function Bloco({ titulo, children }: { titulo: string; children: ReactNode })
+{
+  const { colors } = useTheme()
+  return (
+    <View style={{ gap: 4 }}>
+      <Text variant="caption" color={colors.inkMuted}>
+        {titulo}
+      </Text>
+      {children}
+    </View>
+  )
+}
+
 export default function TaskDetailScreen()
 {
   const { id, aba } = useLocalSearchParams<{ id: string; aba?: string }>()
@@ -97,17 +113,24 @@ export default function TaskDetailScreen()
   const toggleTaskDone = useDataStore((s) => s.toggleTaskDone)
   const moveTaskBucket = useDataStore((s) => s.moveTaskBucket)
   const patchTaskNotes = useDataStore((s) => s.patchTaskNotes)
+  const patchTask = useDataStore((s) => s.patchTask)
   const removeTask = useDataStore((s) => s.removeTask)
   const isGuest = useAuthStore((s) => s.isGuest)
   const task = useMemo(() => tasks.find((t) => t.id === id), [tasks, id])
   const [tab, setTab] = useState<DetailTab>(aba === 'espera' ? 'espera' : 'detalhes')
   const [notes, setNotes] = useState('')
+  const [titulo, setTitulo] = useState('')
   const [moveOpen, setMoveOpen] = useState(false)
 
   useEffect(() =>
   {
     if (task) setNotes(textoSemMarcas(stripTaskDisplayNotes(task.anotacao || '')))
   }, [task])
+
+  useEffect(() =>
+  {
+    if (task) setTitulo(task.titulo)
+  }, [task?.id, task?.titulo])
 
   if (!task)
   {
@@ -122,51 +145,70 @@ export default function TaskDetailScreen()
   const checklistDone = task.checklist.filter((c) => c.feito).length
   const checklistTotal = task.checklist.length
   const progress = taskProgressPct(task)
-
   const remaining = daysUntil(task.dataVencimento)
   const bucket = classifyDueBucket(task.dataVencimento, task.status)
+  const resumo = [
+    task.horaMinutos != null ? minutesToLabel(task.horaMinutos) : 'Sem horário',
+    task.dataVencimento ? diaHumano(task.dataVencimento.slice(0, 10)) : null,
+  ].filter(Boolean).join(' · ')
+
+  const salvarTitulo = () =>
+  {
+    const t = titulo.replace(/\s+/g, ' ').trim()
+    if (!t)
+    {
+      setTitulo(task.titulo)
+      return
+    }
+    if (t !== task.titulo) void patchTask(task.id, { titulo: t }, isGuest)
+  }
+
+  const salvarNotas = () =>
+    patchTaskNotes(
+      task.id,
+      applyTaskList(mergeEvoTags(comMarcas(notes, task.anotacao), task.anotacao), taskListId(task)),
+    )
 
   return (
     <Screen scroll>
-      <View style={{ gap: space.lg, paddingTop: space.md }}>
-        <Pressable onPress={() => router.back()} style={{ minHeight: 44, justifyContent: 'center' }}>
-          <Text variant="label" color={colors.axel}>
+      <View style={{ gap: space.md, paddingTop: space.sm }}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.back()}
+          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}
+        >
+          <Icon name="chevron-back" size={18} color={colors.inkMuted} />
+          <Text variant="label" color={colors.inkMuted}>
             Fechar
           </Text>
         </Pressable>
 
-        {tab === 'analise' ? (
-          <View style={{ gap: 6 }}>
-            <Text
-              variant="hero"
-              style={{
-                fontSize: 32,
-                letterSpacing: -0.8,
-                fontFamily: 'Lexend_600SemiBold',
-              }}
-            >
-              Dashboard
-            </Text>
-            <Text variant="caption" muted>
-              {task.titulo}
-            </Text>
-          </View>
-        ) : (
-          <View style={{ gap: 4 }}>
-            <Text variant="caption" muted>
-              Análise da tarefa
-            </Text>
-            <Text variant="hero" style={{ fontSize: 28, letterSpacing: -0.6 }}>
-              {task.titulo}
-            </Text>
-            <Text variant="caption" muted>
-              {task.horaMinutos != null ? minutesToLabel(task.horaMinutos) : 'Sem horário'}
-              {task.dataVencimento ? ` · ${task.dataVencimento.slice(0, 10)}` : ''}
-            </Text>
-          </View>
-        )}
+        <View style={{ gap: 4 }}>
+          <TextInput
+            value={titulo}
+            onChangeText={setTitulo}
+            onBlur={salvarTitulo}
+            multiline
+            submitBehavior="blurAndSubmit"
+            onSubmitEditing={salvarTitulo}
+            accessibilityLabel="Título da tarefa"
+            style={{
+              color: colors.ink,
+              fontSize: 23,
+              lineHeight: 30,
+              fontFamily: 'Lexend_600SemiBold',
+              paddingVertical: 0,
+              textAlignVertical: 'top',
+            }}
+          />
+          <Text variant="caption" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+            {resumo}
+          </Text>
+        </View>
 
-        <PillTabs
+        <SubNavTabs
+          accent="axel"
+          variant="line"
           tabs={[
             { id: 'detalhes', label: 'Detalhes' },
             { id: 'anotacoes', label: 'Notas' },
@@ -178,132 +220,79 @@ export default function TaskDetailScreen()
           onChange={setTab}
         />
 
-        {tab === 'analise' ? (
-          <View style={{ gap: space.lg, alignItems: 'center', paddingVertical: space.sm }}>
-            <View style={{ alignItems: 'center', justifyContent: 'center', marginVertical: space.md }}>
-              <DottedProgressRing
-                progress={progress}
-                size={230}
-                color={colors.ink}
-                track={colors.hairline}
-              />
-              <View style={{ position: 'absolute', alignItems: 'center', gap: 2 }}>
-                <Text
-                  variant="hero"
-                  style={{
-                    fontSize: 52,
-                    letterSpacing: -2,
-                    fontFamily: 'Lexend_600SemiBold',
-                  }}
-                >
-                  {progress}%
-                </Text>
+        {tab === 'detalhes' ? (
+          <View style={{ gap: space.lg }}>
+            <Bloco titulo={checklistTotal > 0 ? `Subtarefas  ${checklistDone}/${checklistTotal}` : 'Subtarefas'}>
+              <View style={{ borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+                <PassosInline task={task} />
               </View>
-            </View>
-
-            <View style={{ alignItems: 'center', gap: 4, marginBottom: space.sm }}>
-              <Text variant="caption" muted style={{ textAlign: 'center' }}>
-                da tarefa concluída
-              </Text>
-              <Text variant="caption" muted style={{ textAlign: 'center' }}>
-                {checklistTotal > 0
-                  ? `${checklistDone} de ${checklistTotal} itens · prioridade ${task.prioridade}`
-                  : task.status === 'done'
-                    ? 'Tarefa concluída'
-                    : `Status ${task.status} · prioridade ${task.prioridade}`}
-              </Text>
-            </View>
-
-            <View style={{ flexDirection: 'row', gap: 12, width: '100%' }}>
-              <View
-                style={{
-                  flex: 1,
-                  borderRadius: 14,
-                  gap: 8,
-                  padding: 16,
-                  backgroundColor: colors.surface,
-                  borderWidth: 1,
-                  borderColor: colors.hairline,
-                }}
-              >
-                <Text variant="caption" muted>
-                  Semana atual
-                </Text>
-                <Text variant="bodyStrong" style={{ fontSize: 19, letterSpacing: -0.3 }}>
-                  {weekLabel()}
-                </Text>
-              </View>
-              <View
-                style={{
-                  flex: 1,
-                  borderRadius: 14,
-                  gap: 8,
-                  padding: 16,
-                  backgroundColor: colors.surface,
-                  borderWidth: 1,
-                  borderColor: colors.hairline,
-                }}
-              >
-                <Text variant="caption" muted>
-                  Dias restantes
-                </Text>
-                <Text
-                  variant="bodyStrong"
-                  style={{
-                    fontSize: 19,
-                    letterSpacing: -0.3,
-                    color: remaining != null && remaining < 0 ? colors.danger : colors.ink,
-                  }}
-                >
-                  {remaining == null ? '-' : remaining < 0 ? `${Math.abs(remaining)} atraso` : String(remaining)}
-                </Text>
-              </View>
-            </View>
-
-            <View
-              style={{
-                width: '100%',
-                borderRadius: 14,
-                gap: 8,
-                padding: 16,
-                backgroundColor: colors.surface,
-                borderWidth: 1,
-                borderColor: colors.hairline,
-              }}
-            >
-              <Text variant="caption" muted>
-                Próximo prazo
-              </Text>
-              <Text variant="bodyStrong" style={{ fontSize: 19, letterSpacing: -0.2 }}>
-                {task.dataVencimento?.slice(0, 10) ?? 'Sem data definida'}
-              </Text>
-              <Text variant="caption" muted>
-                {bucket.replace('_', ' ')}
-              </Text>
-            </View>
-
-            <View style={{ flexDirection: 'row', gap: 8, width: '100%' }}>
-              <View style={{ flex: 1 }}>
-                <PrimaryButton
-                  label={task.status === 'done' ? 'Reabrir' : 'Concluir'}
-                  onPress={() => void toggleTaskDone(task.id, isGuest)}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <PrimaryButton
-                  label="Mover"
-                  variant="secondary"
-                  onPress={() => setMoveOpen(true)}
-                />
-              </View>
-            </View>
-            <PrimaryButton
-              label="Focar nesta tarefa"
-              variant="ghost"
-              icon="timer-outline"
-              onPress={() => openFocusForTask(router, task.id)}
-              style={{ width: '100%' }}
+            </Bloco>
+            <ContextoDoItem anotacao={task.anotacao} />
+            <TaskDetailEditor task={task} isGuest={isGuest} />
+            {task.status !== 'done' ? (
+            <AcaoTexto
+              icone="trash"
+              label="Excluir tarefa"
+              cor={colors.danger}
+              onPress={() =>
+                confirmDestructive('Excluir tarefa', 'Sai da lista. O histórico de feitas permanece.', () =>
+                {
+                  void removeTask(task.id, isGuest)
+                  router.back()
+                })}
             />
+            ) : null}
+          </View>
+        ) : null}
+
+        {tab === 'anotacoes' ? (
+          <Bloco titulo="Notas">
+            <TextInput
+              value={notes}
+              onChangeText={setNotes}
+              onBlur={salvarNotas}
+              multiline
+              placeholder="Contexto e decisões"
+              placeholderTextColor={colors.inkFaint}
+              accessibilityLabel="Notas da tarefa"
+              style={{
+                minHeight: 120,
+                paddingVertical: 8,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.hairline,
+                color: colors.ink,
+                fontSize: 15,
+                textAlignVertical: 'top',
+              }}
+            />
+          </Bloco>
+        ) : null}
+
+        {tab === 'espera' ? <TaskWaitPanel task={task} /> : null}
+
+        {tab === 'analise' ? (
+          <View style={{ gap: space.md }}>
+            <View style={{ borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+              <LinhaInfo rotulo="Concluído" valor={`${progress}%`} />
+              <LinhaInfo rotulo="Subtarefas" valor={checklistTotal > 0 ? `${checklistDone}/${checklistTotal}` : 'Nenhuma'} />
+              <LinhaInfo rotulo="Prazo" valor={task.dataVencimento ? diaHumano(task.dataVencimento.slice(0, 10)) : 'Sem prazo'} />
+              <LinhaInfo
+                rotulo="Dias restantes"
+                valor={remaining == null ? '-' : remaining < 0 ? `${Math.abs(remaining)} de atraso` : String(remaining)}
+                cor={remaining != null && remaining < 0 ? colors.attention : undefined}
+              />
+              <LinhaInfo rotulo="Situação" valor={BUCKET[bucket] ?? bucket} />
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 24 }}>
+              <AcaoTexto
+                icone={task.status === 'done' ? 'refresh' : 'checkmark-circle'}
+                label={task.status === 'done' ? 'Reabrir' : 'Concluir'}
+                cor={colors.axel}
+                onPress={() => void toggleTaskDone(task.id, isGuest)}
+              />
+              <AcaoTexto icone="calendar" label="Mover" onPress={() => setMoveOpen(true)} />
+              <AcaoTexto icone="timer-outline" label="Focar" onPress={() => openFocusForTask(router, task.id)} />
+            </View>
           </View>
         ) : null}
 
@@ -312,59 +301,6 @@ export default function TaskDetailScreen()
             <TaskClockCard task={task} />
             <TaskTimerPanel taskId={task.id} />
           </View>
-        ) : null}
-
-        {tab === 'espera' ? <TaskWaitPanel task={task} /> : null}
-
-        {tab === 'detalhes' ? (
-          <View style={{ gap: space.md }}>
-            <ContextoDoItem anotacao={task.anotacao} />
-            <TaskDetailEditor task={task} isGuest={isGuest} />
-          </View>
-        ) : null}
-
-        {tab === 'anotacoes' ? (
-          <Card style={{ gap: space.md }}>
-            <Text variant="section">Anotação</Text>
-            <Field
-              label="Notas"
-              value={notes}
-              onChangeText={setNotes}
-              onBlur={() =>
-                patchTaskNotes(
-                  task.id,
-                  applyTaskList(mergeEvoTags(comMarcas(notes, task.anotacao), task.anotacao), taskListId(task)),
-                )
-              }
-              multiline
-              placeholder="Contexto e decisões, não é lista de to-dos"
-            />
-            <PrimaryButton
-              label="Salvar notas"
-              onPress={() =>
-                patchTaskNotes(
-                  task.id,
-                  applyTaskList(mergeEvoTags(comMarcas(notes, task.anotacao), task.anotacao), taskListId(task)),
-                )
-              }
-            />
-          </Card>
-        ) : null}
-
-        {tab === 'detalhes' && task.status !== 'done' ? (
-          <PrimaryButton
-            label="Excluir tarefa"
-            variant="danger"
-            onPress={() =>
-            {
-              const go = () =>
-              {
-                void removeTask(task.id, isGuest)
-                router.back()
-              }
-              confirmDestructive('Excluir tarefa', 'Sai da lista. O histórico de feitas permanece.', go)
-            }}
-          />
         ) : null}
       </View>
       <MoveTaskSheet

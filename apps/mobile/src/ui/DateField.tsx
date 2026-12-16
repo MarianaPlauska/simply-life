@@ -16,6 +16,8 @@ type Props = {
   onChange: (iso: string) => void
   /** mesmos tons do Field: sand = papel do studio · widget = painel escuro da Saúde/Home */
   tone?: 'default' | 'sand' | 'widget'
+  /** só o valor, sem rótulo nem caixa: para linhas de detalhe com rótulo à esquerda */
+  linha?: boolean
 }
 
 function fromIso(iso: string): Date
@@ -33,7 +35,7 @@ function toIso(d: Date): string
  * Campo de data no celular: abre o calendário do próprio sistema (Android: janela do
  * sistema; iPhone: calendário logo abaixo). Na web há DateField.web.tsx com DD/MM/AAAA digitado.
  */
-export function DateField({ label, value, min, onChange, tone = 'default' }: Props)
+export function DateField({ label, value, min, onChange, tone = 'default', linha }: Props)
 {
   const { colors } = useTheme()
   const ripple = useRipple()
@@ -54,6 +56,41 @@ export function DateField({ label, value, min, onChange, tone = 'default' }: Pro
       return
     }
     setIosOpen((v) => !v)
+  }
+
+  const iosPicker = Platform.OS === 'ios' && iosOpen ? (
+    <DateTimePicker
+      value={current}
+      minimumDate={minimumDate}
+      mode="date"
+      display="inline"
+      locale="pt-BR"
+      accentColor={colors.axelFill}
+      onChange={(e, d) =>
+      {
+        handle(e, d)
+        setIosOpen(false)
+      }}
+    />
+  ) : null
+
+  if (linha)
+  {
+    return (
+      <View>
+        <Pressable
+          onPress={open}
+          accessibilityRole="button"
+          accessibilityLabel={`${label}: ${value ? brDateFromIso(value) : 'escolher'}`}
+          style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+        >
+          <Text variant="body" color={value ? colors.ink : colors.inkFaint} style={{ fontVariant: ['tabular-nums'] }}>
+            {value ? brDateFromIso(value) : 'Escolher'}
+          </Text>
+        </Pressable>
+        {iosPicker}
+      </View>
+    )
   }
 
   return (
@@ -82,21 +119,7 @@ export function DateField({ label, value, min, onChange, tone = 'default' }: Pro
           {value ? brDateFromIso(value) : 'Escolher o dia'}
         </Text>
       </Pressable>
-      {Platform.OS === 'ios' && iosOpen ? (
-        <DateTimePicker
-          value={current}
-          minimumDate={minimumDate}
-          mode="date"
-          display="inline"
-          locale="pt-BR"
-          accentColor={colors.axelFill}
-          onChange={(e, d) =>
-          {
-            handle(e, d)
-            setIosOpen(false)
-          }}
-        />
-      ) : null}
+      {iosPicker}
     </View>
   )
 }

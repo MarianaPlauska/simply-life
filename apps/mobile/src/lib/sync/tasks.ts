@@ -234,6 +234,16 @@ export async function toggleSubtarefa(taskId: string, subId: string, feito: bool
   }
 }
 
+export async function deleteSubtarefa(taskId: string, subId: string): Promise<void>
+{
+  const { error } = await supabase
+    .from('subtarefas')
+    .delete()
+    .eq('id', Number(subId))
+    .eq('tarefa_id', Number(taskId))
+  if (error) throw new Error(error.message)
+}
+
 /** Envia o estado inteiro da tarefa (usado pelo patch e pela fila offline). */
 export async function pushTarefaState(t: MobileTask, statusMudou = true): Promise<void>
 {

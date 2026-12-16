@@ -30,7 +30,7 @@ function quando(task: MobileTask, duracao: number | null): string | null
     partes.push(`${String(Math.floor(task.horaMinutos / 60)).padStart(2, '0')}:${String(task.horaMinutos % 60).padStart(2, '0')}`)
   }
   if (duracao) partes.push(`${duracao} min`)
-  return partes.length ? partes.join('  ') : null
+  return partes.length ? partes.join(' · ') : null
 }
 
 /** Detalhe ao lado da lista, em tela larga: contexto, passos e nota. */
@@ -70,16 +70,18 @@ export function TarefaPainel({ task }: { task: MobileTask })
         ) : null}
       </View>
 
-      <ContextoDoItem anotacao={task.anotacao} />
-
-      <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
+      <View style={{ gap: 4 }}>
         <Text variant="caption" color={colors.inkMuted}>
-          Passos
+          Subtarefas
         </Text>
-        <PassosInline task={task} />
+        <View style={{ borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+          <PassosInline task={task} />
+        </View>
       </View>
 
-      <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
+      <ContextoDoItem anotacao={task.anotacao} />
+
+      <View style={{ gap: 4 }}>
         <Text variant="caption" color={colors.inkMuted}>
           Nota
         </Text>
@@ -90,17 +92,15 @@ export function TarefaPainel({ task }: { task: MobileTask })
           multiline
           placeholder="Contexto"
           placeholderTextColor={colors.inkFaint}
+          accessibilityLabel="Nota da tarefa"
           style={{
-            minHeight: 96,
-            borderRadius: 12,
-            paddingHorizontal: 14,
-            paddingVertical: 12,
-            backgroundColor: colors.fill,
+            minHeight: 72,
+            paddingVertical: 8,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.hairline,
             color: colors.ink,
-            fontSize: 16,
+            fontSize: 15,
             textAlignVertical: 'top',
-            borderWidth: 1,
-            borderColor: colors.hairlineStrong,
           }}
         />
       </View>

@@ -2,18 +2,21 @@ import { useState } from 'react'
 import { Pressable, TextInput, View } from 'react-native'
 import type { MobileTask } from '@simply-life/shared'
 import { Text } from '../../ui'
+import { Icon } from '../../ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAuthStore } from '../../store/authStore'
 import { useDataStore } from '../../store/dataStore'
 
-/** Passos da tarefa sobre divisórias de 1px: marca em 1 toque e Enter cria o próximo. */
+/** Subtarefas sobre divisórias de 1px: marca em 1 toque, cria pelo + ou pelo Enter, remove pelo x. */
 export function PassosInline({ task, recuo = 0 }: { task: MobileTask; recuo?: number })
 {
   const { colors } = useTheme()
   const isGuest = useAuthStore((s) => s.isGuest)
   const toggleTaskCheck = useDataStore((s) => s.toggleTaskCheck)
   const addChecklistItem = useDataStore((s) => s.addChecklistItem)
+  const removeChecklistItem = useDataStore((s) => s.removeChecklistItem)
   const [novo, setNovo] = useState('')
+  const pronto = novo.trim().length > 0
 
   const adicionar = () =>
   {
@@ -26,59 +29,73 @@ export function PassosInline({ task, recuo = 0 }: { task: MobileTask; recuo?: nu
   return (
     <View style={{ paddingLeft: recuo }}>
       {task.checklist.map((c) => (
-        <Pressable
+        <View
           key={c.id}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: c.feito }}
-          accessibilityLabel={c.texto}
-          onPress={() => void toggleTaskCheck(task.id, c.id, !c.feito, isGuest)}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12,
-            minHeight: 44,
-            borderTopWidth: 1,
-            borderTopColor: colors.hairline,
-          }}
+          style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, borderTopWidth: 1, borderTopColor: colors.hairline }}
         >
-          <View
-            style={{
-              width: 18,
-              height: 18,
-              borderRadius: 5,
-              borderWidth: 1.5,
-              borderColor: c.feito ? colors.done : colors.hairlineStrong,
-              backgroundColor: c.feito ? colors.done : 'transparent',
-            }}
-          />
-          <Text
-            variant="body"
-            numberOfLines={2}
-            color={c.feito ? colors.inkMuted : colors.ink}
-            style={{ flex: 1, textDecorationLine: c.feito ? 'line-through' : 'none' }}
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: c.feito }}
+            accessibilityLabel={c.texto}
+            onPress={() => void toggleTaskCheck(task.id, c.id, !c.feito, isGuest)}
+            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 44 }}
           >
-            {c.texto}
-          </Text>
-        </Pressable>
+            <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <View
+                style={{
+                  width: 20,
+                  height: 20,
+                  borderRadius: 10,
+                  borderWidth: 1.5,
+                  borderColor: c.feito ? colors.done : colors.hairlineStrong,
+                  backgroundColor: c.feito ? colors.done : 'transparent',
+                }}
+              />
+            </View>
+            <Text
+              variant="body"
+              numberOfLines={2}
+              color={c.feito ? colors.inkMuted : colors.ink}
+              style={{ flex: 1, textDecorationLine: c.feito ? 'line-through' : 'none' }}
+            >
+              {c.texto}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Remover ${c.texto}`}
+            onPress={() => void removeChecklistItem(task.id, c.id, isGuest)}
+            style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}
+          >
+            <Icon name="close" size={16} color={colors.inkFaint} />
+          </Pressable>
+        </View>
       ))}
-      <TextInput
-        value={novo}
-        onChangeText={setNovo}
-        onSubmitEditing={adicionar}
-        submitBehavior="submit"
-        returnKeyType="next"
-        placeholder="+ Passo"
-        placeholderTextColor={colors.inkFaint}
-        accessibilityLabel={`Novo passo em ${task.titulo}`}
-        style={{
-          minHeight: 44,
-          paddingVertical: 10,
-          borderTopWidth: 1,
-          borderTopColor: colors.hairline,
-          color: colors.ink,
-          fontSize: 15,
-        }}
-      />
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, borderTopWidth: 1, borderTopColor: colors.hairline }}>
+        <TextInput
+          value={novo}
+          onChangeText={setNovo}
+          onSubmitEditing={adicionar}
+          submitBehavior="submit"
+          // web (react-native-web 0.19) só entende blurOnSubmit
+          blurOnSubmit={false}
+          returnKeyType="done"
+          placeholder="Adicionar subtarefa"
+          placeholderTextColor={colors.inkFaint}
+          accessibilityLabel={`Nova subtarefa em ${task.titulo}`}
+          style={{ flex: 1, minHeight: 44, paddingVertical: 10, color: colors.ink, fontSize: 15 }}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Adicionar subtarefa"
+          accessibilityState={{ disabled: !pronto }}
+          disabled={!pronto}
+          onPress={adicionar}
+          style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}
+        >
+          <Icon name="add" size={22} color={pronto ? colors.axel : colors.inkFaint} />
+        </Pressable>
+      </View>
     </View>
   )
 }

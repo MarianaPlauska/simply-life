@@ -49,7 +49,7 @@ import {
   type DumpKind,
 } from '@simply-life/shared'
 import { fetchHumorMes, limparNotaHumor, registrarHumor } from '../lib/sync/humor'
-import { createTarefa, fetchTarefas, insertSubtarefa, archiveTarefa, patchTarefa, persistTaskStatus, pushTarefaState, toggleSubtarefa, updateTarefaDue } from '../lib/sync/tasks'
+import { createTarefa, fetchTarefas, insertSubtarefa, deleteSubtarefa, archiveTarefa, patchTarefa, persistTaskStatus, pushTarefaState, toggleSubtarefa, updateTarefaDue } from '../lib/sync/tasks'
 import { dropPending, enqueue, isPending, registerSyncExecutor, renamePending, syncOrQueue } from '../lib/offlineQueue'
 import {
   addDespesa,
@@ -296,6 +296,7 @@ type DataState = {
   patchTask: (taskId: string, patch: Partial<MobileTask>, isGuest?: boolean) => Promise<void>
   removeTask: (taskId: string, isGuest?: boolean) => Promise<void>
   addChecklistItem: (taskId: string, texto: string, isGuest?: boolean) => Promise<void>
+  removeChecklistItem: (taskId: string, subId: string, isGuest?: boolean) => Promise<void>
   /** Bloqueia/desbloqueia cartão (estado local + demo) */
   setFinanceCardStatus: (cardId: string, status: FinanceCard['status']) => void
   /** Atualiza perfil do cartão (local/demo) */
@@ -2069,6 +2070,26 @@ export const useDataStore = create<DataState>((set, get) => ({
     {
       /* item local permanece */
     }
+  },
+
+  removeChecklistItem: async (taskId, subId, isGuest) =>
+  {
+    set({
+      tasks: get().tasks.map((t) =>
+      {
+        if (t.id !== taskId) return t
+        const checklist = t.checklist.filter((c) => c.id !== subId)
+        const progresso = t.status === 'done'
+          ? 1
+          : checklist.length > 0
+            ? checklist.filter((c) => c.feito).length / checklist.length
+            : t.progresso
+        return { ...t, checklist, progresso }
+      }),
+    })
+    // item que ainda não chegou ao banco (id local) só sai da lista
+    if (useLocal(isGuest) || taskId.startsWith('local-') || subId.startsWith('c-')) return
+    await deleteSubtarefa(taskId, subId)
   },
 
   addMedicamento: async (nome, horario, isGuest) =>
