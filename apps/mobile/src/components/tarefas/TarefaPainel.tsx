@@ -71,9 +71,16 @@ export function TarefaPainel({ task }: { task: MobileTask })
       </View>
 
       <View style={{ gap: 4 }}>
-        <Text variant="caption" color={colors.inkMuted}>
-          Subtarefas
-        </Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text variant="caption" color={colors.inkMuted}>
+            Subtarefas
+          </Text>
+          {task.checklist.length > 0 ? (
+            <Text variant="caption" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+              {task.checklist.filter((c) => c.feito).length}/{task.checklist.length}
+            </Text>
+          ) : null}
+        </View>
         <View style={{ borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
           <PassosInline task={task} />
         </View>
@@ -90,7 +97,7 @@ export function TarefaPainel({ task }: { task: MobileTask })
           onChangeText={setNota}
           onBlur={salvarNota}
           multiline
-          placeholder="Contexto"
+          placeholder="Anotações ou links"
           placeholderTextColor={colors.inkFaint}
           accessibilityLabel="Nota da tarefa"
           style={{

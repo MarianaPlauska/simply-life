@@ -21,6 +21,8 @@ import { useKanbanListsStore } from '../../store/kanbanListsStore'
 type Props = {
   task: MobileTask
   isGuest: boolean
+  /** No tablet deitado as propriedades vão para a coluna da direita e a descrição fica à esquerda. */
+  parte?: 'tudo' | 'propriedades' | 'descricao'
 }
 
 const STATUS: { id: TaskStatus; label: string }[] = [
@@ -68,7 +70,7 @@ function Linha({ rotulo, children }: { rotulo: string; children: ReactNode })
   )
 }
 
-/** Opção de texto: a ativa ganha um fundo tonal discreto em raio 8. */
+/** Opção de texto plano: a ativa ganha peso 600 e risco de 2px embaixo, sem caixa. */
 function Opcao({ label, ativa, onPress }: { label: string; ativa: boolean; onPress: () => void })
 {
   const { colors } = useTheme()
@@ -78,15 +80,20 @@ function Opcao({ label, ativa, onPress }: { label: string; ativa: boolean; onPre
       accessibilityState={{ selected: ativa }}
       onPress={onPress}
       style={({ pressed }) => ({
-        minHeight: 36,
-        paddingHorizontal: 10,
-        borderRadius: 8,
+        minHeight: 44,
+        paddingHorizontal: 8,
         justifyContent: 'center',
-        backgroundColor: ativa ? colors.fill : 'transparent',
+        borderBottomWidth: 2,
+        borderBottomColor: ativa ? colors.ink : 'transparent',
         opacity: pressed ? 0.65 : 1,
       })}
     >
-      <Text variant="caption" color={ativa ? colors.ink : colors.inkMuted} numberOfLines={1} style={{ maxWidth: 200 }}>
+      <Text
+        variant="caption"
+        color={ativa ? colors.ink : colors.inkMuted}
+        numberOfLines={1}
+        style={{ maxWidth: 200, fontWeight: ativa ? '600' : '400' }}
+      >
         {label}
       </Text>
     </Pressable>
@@ -103,7 +110,7 @@ function Acao({ label, onPress }: { label: string; onPress: () => void })
       hitSlop={6}
       style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 6, opacity: pressed ? 0.6 : 1 })}
     >
-      <Text variant="caption" color={colors.brandInk}>
+      <Text variant="caption" color={colors.inkMuted}>
         {label}
       </Text>
     </Pressable>
@@ -111,7 +118,7 @@ function Acao({ label, onPress }: { label: string; onPress: () => void })
 }
 
 /** Propriedades da tarefa em linhas compactas, e a descrição embaixo. */
-export function TaskDetailEditor({ task, isGuest }: Props)
+export function TaskDetailEditor({ task, isGuest, parte = 'tudo' }: Props)
 {
   const { colors, space } = useTheme()
   const patchTask = useDataStore((s) => s.patchTask)
@@ -161,6 +168,7 @@ export function TaskDetailEditor({ task, isGuest }: Props)
 
   return (
     <View style={{ gap: space.md }}>
+      {parte !== 'descricao' ? (
       <View style={{ borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
         <Linha rotulo="Status">
           {STATUS.map((s) => (
@@ -287,7 +295,9 @@ export function TaskDetailEditor({ task, isGuest }: Props)
           </Linha>
         ) : null}
       </View>
+      ) : null}
 
+      {parte !== 'propriedades' ? (
       <View style={{ gap: 4 }}>
         <Text variant="caption" color={colors.inkMuted}>
           Descrição
@@ -302,7 +312,7 @@ export function TaskDetailEditor({ task, isGuest }: Props)
             setAlturaBody((prev) => (Math.abs(next - prev) >= 4 ? next : prev))
           }}
           multiline
-          placeholder="Contexto, links, critérios de pronto"
+          placeholder="Anotações ou links"
           placeholderTextColor={colors.inkFaint}
           accessibilityLabel="Descrição"
           style={{
@@ -317,6 +327,7 @@ export function TaskDetailEditor({ task, isGuest }: Props)
           }}
         />
       </View>
+      ) : null}
     </View>
   )
 }

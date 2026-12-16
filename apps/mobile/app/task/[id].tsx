@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect, type ReactNode } from 'react'
-import { View, Pressable, TextInput } from 'react-native'
+import { View, Pressable, TextInput, useWindowDimensions } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { confirmDestructive } from '../../src/lib/confirmDestructive'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import {
@@ -92,14 +93,21 @@ function AcaoTexto({ icone, label, cor, onPress }: { icone: IconName; label: str
   )
 }
 
-function Bloco({ titulo, children }: { titulo: string; children: ReactNode })
+function Bloco({ titulo, extra, children }: { titulo: string; extra?: string; children: ReactNode })
 {
   const { colors } = useTheme()
   return (
     <View style={{ gap: 4 }}>
-      <Text variant="caption" color={colors.inkMuted}>
-        {titulo}
-      </Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text variant="caption" color={colors.inkMuted}>
+          {titulo}
+        </Text>
+        {extra ? (
+          <Text variant="caption" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+            {extra}
+          </Text>
+        ) : null}
+      </View>
       {children}
     </View>
   )
@@ -110,6 +118,9 @@ export default function TaskDetailScreen()
   const { id, aba } = useLocalSearchParams<{ id: string; aba?: string }>()
   const router = useRouter()
   const { colors, space } = useTheme()
+  const { width, height } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
+  const duas = width >= 800 && width > height
   const tasks = useDataStore((s) => s.tasks)
   const toggleTaskDone = useDataStore((s) => s.toggleTaskDone)
   const moveTaskBucket = useDataStore((s) => s.moveTaskBucket)
@@ -180,8 +191,35 @@ export default function TaskDetailScreen()
       applyTaskList(mergeEvoTags(comMarcas(notes, task.anotacao), task.anotacao), taskListId(task)),
     )
 
+  const subtarefas = (
+    <Bloco titulo="Subtarefas" extra={checklistTotal > 0 ? `${checklistDone}/${checklistTotal}` : undefined}>
+      <View style={{ borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+        <PassosInline task={task} />
+      </View>
+    </Bloco>
+  )
+
+  const excluir = task.status !== 'done' ? (
+    <AcaoTexto
+      icone="trash"
+      label="Excluir tarefa"
+      cor={colors.danger}
+      onPress={() =>
+        confirmDestructive('Excluir tarefa', 'Sai da lista. O histórico de feitas permanece.', () =>
+        {
+          void removeTask(task.id, isGuest)
+          safeBack(router, '/kanban')
+        })}
+    />
+  ) : null
+
+  // /task fica fora das abas: sem barra inferior, a reserva de 104px virava espaço morto
   return (
-    <Screen scroll>
+    <Screen
+      scroll
+      tabBarInset={false}
+      style={{ paddingBottom: Math.max(insets.bottom, 24), ...(duas ? { maxWidth: 1180 } : null) }}
+    >
       <View style={{ gap: space.md, paddingTop: space.sm }}>
         <Pressable
           accessibilityRole="button"
@@ -231,28 +269,35 @@ export default function TaskDetailScreen()
           onChange={setTab}
         />
 
-        {tab === 'detalhes' ? (
+        {tab === 'detalhes' && duas ? (
+          <View style={{ flexDirection: 'row', alignItems: 'stretch', minHeight: height - 260 }}>
+            <View style={{ flex: 3, minWidth: 0, gap: space.lg, paddingRight: space.lg }}>
+              {subtarefas}
+              <ContextoDoItem anotacao={task.anotacao} />
+              <TaskDetailEditor task={task} isGuest={isGuest} parte="descricao" />
+            </View>
+            <View
+              style={{
+                flex: 2,
+                minWidth: 0,
+                gap: space.lg,
+                paddingLeft: space.lg,
+                borderLeftWidth: 1,
+                borderLeftColor: colors.hairline,
+              }}
+            >
+              <TaskDetailEditor task={task} isGuest={isGuest} parte="propriedades" />
+              <View style={{ marginTop: 'auto' }}>{excluir}</View>
+            </View>
+          </View>
+        ) : null}
+
+        {tab === 'detalhes' && !duas ? (
           <View style={{ gap: space.lg }}>
-            <Bloco titulo={checklistTotal > 0 ? `Subtarefas  ${checklistDone}/${checklistTotal}` : 'Subtarefas'}>
-              <View style={{ borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
-                <PassosInline task={task} />
-              </View>
-            </Bloco>
+            {subtarefas}
             <ContextoDoItem anotacao={task.anotacao} />
             <TaskDetailEditor task={task} isGuest={isGuest} />
-            {task.status !== 'done' ? (
-            <AcaoTexto
-              icone="trash"
-              label="Excluir tarefa"
-              cor={colors.danger}
-              onPress={() =>
-                confirmDestructive('Excluir tarefa', 'Sai da lista. O histórico de feitas permanece.', () =>
-                {
-                  void removeTask(task.id, isGuest)
-                  safeBack(router, '/kanban')
-                })}
-            />
-            ) : null}
+            {excluir}
           </View>
         ) : null}
 
