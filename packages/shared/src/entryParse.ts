@@ -417,8 +417,11 @@ const IDA = new RegExp(
   + `${LUGAR}(?:\\s+(?:do|da|de|perto)\\s+\\S+(?:\\s+\\S+){0,3})?$`,
   'i',
 )
-const CORTE_IDA = /\s*(?:,(?!\d)|:(?!\d)|\s(?:e|pra|para)\s+(?=comprar\s)|\s(?=comprar\s))\s*/i
-const COMECA_COMPRAR = /^comprar\s+(?:(?:o|a|os|as)\s+)?/i
+// "compra do mês" é nome, não ordem de comprar
+const COMPRAR = '(?:comprar|compra(?!\\s+d[aeo]))(?=\\s|:|$)'
+const LIGA_COMPRA = '(?:(?:e|pra|para)\\s+)?(?:(?:depois|l[aá]|tamb[eé]m)\\s+)?'
+const CORTE_IDA = new RegExp(`\\s*(?:[,:](?!\\d)\\s*(?:${LIGA_COMPRA}(?=${COMPRAR}))?|\\s${LIGA_COMPRA}(?=${COMPRAR}))`, 'i')
+const COMECA_COMPRAR = new RegExp(`^${COMPRAR}\\s*:?\\s*(?:(?:o|a|os|as)\\s+)?`, 'i')
 const MARCADOR_LISTA = /^[\s\-*•]+/
 const INFINITIVO = /^(?!a[cç][uú]car|colher|talher)\S{2,}[aei]r(?:\s|$)/i
 const COMPROMISSO = /^(?:academia|dentista|m[eé]dic[oa]|consulta|exame|reuni[aã]o|aula|prova|escola|faculdade|trabalho|banco|correios?|igreja|anivers[aá]rio|festa|show|viagem|treino|terapia)(?=\s|$)/i
@@ -448,7 +451,7 @@ function separarCompras(texto: string): string[]
   return texto.split(/,(?!\d)\s*/).flatMap((parte) =>
   {
     const saida: string[] = []
-    for (const pedaco of parte.trim().split(/\s+e\s+/i))
+    for (const pedaco of parte.trim().replace(/^e\s+/i, '').split(/\s+e\s+/i))
     {
       const anterior = saida[saida.length - 1]
       if (anterior == null || pareceItem(semComprar(anterior)) || CLAUSULA_INDEPENDENTE.test(pedaco)) saida.push(pedaco)
@@ -468,7 +471,9 @@ function separarIda(seg: string, ref: Date): { partes: string[]; abreLista: bool
   const ida = corte ? frase.slice(0, corte.index) : frase
   if (!IDA.test(parseEntrada(ida, ref).titulo)) return null
   const resto = corte ? frase.slice(corte.index + corte[0].length) : ''
-  return { partes: [ida, ...separarCompras(resto)], abreLista: corte?.[0].trim() === ':' }
+  // "ir no mercado e comprar" com os itens nas linhas de baixo
+  const soVerbo = resto !== '' && semComprar(resto) === ''
+  return { partes: soVerbo ? [ida] : [ida, ...separarCompras(resto)], abreLista: soVerbo || corte?.[0].trim() === ':' }
 }
 
 function splitDespejoSegmentos(text: string, ref: Date): Segmento[]

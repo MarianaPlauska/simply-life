@@ -322,6 +322,17 @@ describe('compras viram subtarefas da ida', () =>
 
   it.each([
     ['ir ao mercado\ncomprar queijo\nbanana', [['Ir ao mercado', ['queijo', 'banana']]]],
+    ...[
+      'ir no mercado e comprar queijo, banana e carne',
+      'ir no mercado, e comprar queijo, banana, e carne',
+      'ir no mercado e depois comprar queijo, banana e carne',
+      'ir no mercado pra comprar queijo, banana, carne',
+      'ir no mercado e comprar: queijo, banana e carne',
+      'ir no mercado e compra queijo, banana e carne',
+      'ir no mercado e comprar\nqueijo\nbanana\ncarne',
+      'ir no mercado e comprar:\n- queijo\n- banana\n- carne',
+    ].map((texto): [string, unknown[]] => [texto, [['Ir no mercado', ['queijo', 'banana', 'carne']]]]),
+    ['ir ao mercado e comprar queijo, banana e carne e pagar conta', [['Ir ao mercado', ['queijo', 'banana', 'carne']], 'pagar conta']],
     ['passar no mercado, queijo, banana', [['Passar no mercado', ['queijo', 'banana']]]],
     ['passar no mercado e comprar queijo e banana', [['Passar no mercado', ['queijo', 'banana']]]],
     ['mercado: leite, pão de queijo, açúcar', [['Mercado', ['leite', 'pão de queijo', 'açúcar']]]],

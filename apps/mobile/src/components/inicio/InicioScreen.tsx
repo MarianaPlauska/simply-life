@@ -3,6 +3,7 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import
 {
+  estadoDoDia,
   falaDoAxel,
   humorDoDia,
   isoDaysAgo,
@@ -208,6 +209,8 @@ export function InicioScreen()
   )
   const feitas = noHoje.filter((t) => t.status === 'done').length
   const total = noHoje.length
+  const concluido = estadoDoDia(feitas, total) === 'concluido'
+  const opacidadeHoje = concluido ? 0.58 : 1
   const proximas = noHoje.filter((t) => t.status !== 'done').slice(0, 3)
   const humorHoje = humorDoDia(humor)?.humor
   const agoraMin = agora.getHours() * 60 + agora.getMinutes()
@@ -326,7 +329,7 @@ export function InicioScreen()
           ) : null}
 
           <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', opacity: opacidadeHoje }}>
               <Text variant="caption" color={colors.inkMuted}>
                 Hoje
               </Text>
@@ -340,6 +343,7 @@ export function InicioScreen()
                 borderRadius: 999,
                 backgroundColor: colors.fill,
                 overflow: 'hidden',
+                opacity: opacidadeHoje,
               }}
             >
               <View
@@ -352,8 +356,8 @@ export function InicioScreen()
             </View>
             {proximas.length === 0 ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 36 }}>
-                <Text variant="body" color={colors.inkMuted}>
-                  Nada para hoje.
+                <Text variant="body" color={colors.inkMuted} style={{ opacity: opacidadeHoje }}>
+                  {concluido ? 'Tudo concluído' : 'Nada para hoje.'}
                 </Text>
                 {futurasCount > 0 ? (
                   <Pressable

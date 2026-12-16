@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { falaDoAxel } from '../axelFala'
+import { estadoDoDia, falaDoAxel } from '../axelFala'
 
 const base = { atrasadas: 0, feitas: 0, total: 3, humor: null, proxima: null }
 
@@ -14,6 +14,9 @@ describe('falaDoAxel', () =>
   it('dia fechado', () =>
   {
     expect(falaDoAxel({ ...base, feitas: 3 })).toBe('Hoje está feito.')
+    expect(estadoDoDia(3, 3)).toBe('concluido')
+    expect(estadoDoDia(2, 3)).toBe('aberto')
+    expect(estadoDoDia(0, 0)).toBe('vazio')
   })
 
   it('humor baixo pede o essencial', () =>

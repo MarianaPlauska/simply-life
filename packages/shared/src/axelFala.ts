@@ -10,7 +10,7 @@ export function falaDoAxel(input: {
 {
   const { atrasadas, feitas, total, humor, proxima } = input
   if (atrasadas > 0) return atrasadas === 1 ? '1 atrasada. Começa por ela.' : `${atrasadas} atrasadas. Uma de cada vez.`
-  if (total > 0 && feitas === total) return 'Hoje está feito.'
+  if (estadoDoDia(feitas, total) === 'concluido') return 'Hoje está feito.'
   if (humor != null && humor <= 2) return 'Dia pesado. Só o essencial.'
   if (proxima && proxima.horaMinutos != null)
   {
@@ -22,4 +22,11 @@ export function falaDoAxel(input: {
   if (total === 0) return 'Nada marcado para hoje.'
   const faltam = total - feitas
   return faltam === 1 ? 'Falta 1 para hoje.' : `Faltam ${faltam} para hoje.`
+}
+
+/** Dia sem tarefa planejada é vazio; com todas feitas, concluído. */
+export function estadoDoDia(feitas: number, total: number): 'vazio' | 'aberto' | 'concluido'
+{
+  if (total === 0) return 'vazio'
+  return feitas === total ? 'concluido' : 'aberto'
 }
