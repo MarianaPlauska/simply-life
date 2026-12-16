@@ -52,7 +52,9 @@ export function FinanceHomeTab({
 }: Props)
 {
   const { colors, space } = useTheme()
-  const { showRail, isDesktop } = useWorkspace()
+  const { showRail, isDesktop, layout } = useWorkspace()
+  // tablet deitado: saldo à esquerda, lançamentos à direita
+  const duas = layout.colunasInicio === 2
   const desk = useWebDesk()
   const deskGrid = useFinanceDeskGrid()
   const insets = useSafeAreaInsets()
@@ -71,8 +73,8 @@ export function FinanceHomeTab({
   const detailCard = cards.find((c) => c.id === detailId) ?? null
 
   const recent = useMemo(
-    () => [...txs].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 3),
-    [txs],
+    () => [...txs].sort((a, b) => b.data.localeCompare(a.data)).slice(0, duas ? 10 : 3),
+    [txs, duas],
   )
   const openEditPrimary = () =>
   {
@@ -393,6 +395,23 @@ export function FinanceHomeTab({
               <FinanceTxTable rows={recentDesk} onPress={setEditingTx} />
             )}
           </View>
+        </View>
+        {sheets}
+        <FinanceTxEditSheet txId={editingTx} onClose={() => setEditingTx(null)} />
+      </View>
+    )
+  }
+
+  if (duas)
+  {
+    return (
+      <View style={{ flexDirection: 'row', gap: space.xl, alignItems: 'stretch', width: '100%' }}>
+        <View style={{ flex: 1, minWidth: 0, maxWidth: 520, gap: space.md }}>
+          {blocoSaldo}
+          <SalaryConfirmCard />
+        </View>
+        <View style={{ flex: 1, minWidth: 0, borderLeftWidth: 1, borderLeftColor: colors.hairline, paddingLeft: space.xl }}>
+          {blocoTransacoes}
         </View>
         {sheets}
         <FinanceTxEditSheet txId={editingTx} onClose={() => setEditingTx(null)} />

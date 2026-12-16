@@ -5,8 +5,21 @@ import { Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { NotaDoDia } from '../tarefas/DiaExtras'
 
-/** Coluna da Início em tela grande: a semana, a nota de hoje e o que veio de fora. */
-export function LadoDoDia({ tasks, humores, hoje }: { tasks: MobileTask[]; humores: number[]; hoje: string })
+/**
+ * Coluna da Início em tela grande: a semana, a nota de hoje e o que veio de fora.
+ * compacto: tablet em retrato, abaixo do Elo, só semana e nota.
+ */
+export function LadoDoDia({
+  tasks,
+  humores,
+  hoje,
+  compacto,
+}: {
+  tasks: MobileTask[]
+  humores: number[]
+  hoje: string
+  compacto?: boolean
+})
 {
   const { colors, space } = useTheme()
   const carga = useMemo(() => cargaDaSemana(tasks, humores, hoje), [tasks, humores, hoje])
@@ -14,7 +27,13 @@ export function LadoDoDia({ tasks, humores, hoje }: { tasks: MobileTask[]; humor
   const abertas = tasks.filter((t) => t.status !== 'done').length
 
   return (
-    <View style={{ flex: 2, minWidth: 0, gap: space.lg }}>
+    <View
+      style={
+        compacto
+          ? { gap: space.lg }
+          : { flex: 2, minWidth: 0, gap: space.lg, borderLeftWidth: 1, borderLeftColor: colors.hairline, paddingLeft: space.xl }
+      }
+    >
       <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
         <Text variant="caption" color={colors.inkMuted}>
           Semana
@@ -34,7 +53,7 @@ export function LadoDoDia({ tasks, humores, hoje }: { tasks: MobileTask[]; humor
         <NotaDoDia dayIso={hoje} />
       </View>
 
-      {fora.length > 0 ? (
+      {!compacto && fora.length > 0 ? (
         <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
           <Text variant="caption" color={colors.inkMuted}>
             De fora

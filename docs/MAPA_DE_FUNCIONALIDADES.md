@@ -38,7 +38,8 @@ Celular: barra inferior com as quatro abas e o `+` no meio, entre Tarefas e Saú
 | Check-in de 1 a 5 | `InicioScreen.tsx` | Aba, até registrar o do dia |
 | Água: gotas clicáveis do dia | `InicioExtras.tsx` (`AguaRapida`). O rótulo abre `/cuidado/hidratacao` | Aba, com o módulo Água ligado. Sem caixa de `+1 copo` |
 | Elo, nível e prêmios | `InicioExtras.tsx` (`EloResumo`) | Aba, faixa com ícone, sem caixa. Abre `/ofensiva`, `/desbloqueios` e `/colecao` |
-| Semana (carga), Nota de hoje, De fora | `inicio/LadoDoDia.tsx` | Aba, só em tela larga (tablet e computador) |
+| Semana (carga), Nota de hoje, De fora | `inicio/LadoDoDia.tsx` | Aba. Tablet deitado: coluna da direita. Tablet em pé: Semana e Nota abaixo do Elo |
+| Passos da tarefa no Hoje | Toque no `1/3` abre os passos na linha (`tarefas/PassosInline.tsx`) | Aba |
 | Lembrete local do check-in da manhã | `InicioScreen.tsx` chama `syncMorningCheckInReminder` | Sem tela própria |
 
 Menu Conta (avatar): Apoio do dia, Juntos, Perfil, Configurações, Seu AXEL, Mais do dia, Histórico AXEL, Personalizar Início, Preferências, Relatórios, Meu Mundo, Sua semana, Anotações, Elo, Relatório (PDF), Modo foco, Hábitos, Metas importantes, Saúde, Carteira, tema claro ou escuro e sair.
@@ -96,8 +97,10 @@ Seletor de primeiro nível no celular e no tablet: **Dia**, **Kanban**, **Meu Mu
 | Nota deste dia | `DiaExtras.tsx` (`NotaDoDia`) | Aba (Dia) |
 | Link ou imagem do item | `tarefas/ContextoDoItem.tsx` | Detalhe e painel lateral |
 | Checklist: progresso `2/4` | `TarefasCalma.tsx`, `kanban/KanbanTaskRow.tsx`, `kanban/web/WebBoardColumns.tsx` | Aba (Dia e Kanban) |
-| Checklist: marcar passos | Toque no `2/4` abre os passos na própria linha (`TarefasCalma.tsx`). Também no painel lateral (`TarefaPainel.tsx`) e no detalhe (`kanban/TaskDetailEditor.tsx`) | Aba e detalhe |
+| Checklist: marcar e criar passos | Toque no `2/4` abre os passos na própria linha, com campo `+ Passo` (`tarefas/PassosInline.tsx`, usado em `TarefasCalma.tsx`, `TarefaPainel.tsx` e `kanban/TaskDetailEditor.tsx`) | Aba e detalhe |
+| Subtarefas na criação | `+ Subtarefa` na aba Tarefa da folha do `+` (`captura/NovaEntradaSheet.tsx`). Enter cria a próxima linha | Folha do + |
 | Lista com detalhe ao lado | `TarefaPainel.tsx`, regra em `shared/screenLayout.ts` | Tablet deitado e computador |
+| Duas colunas na Carteira e na Saúde | `finance/FinanceHomeTab.tsx` (saldo, lançamentos), `health/diary/HealthDiaryStudio.tsx` (registro, padrões e histórico) | Tablet deitado. A tela gira em tempo real (`app.json` `orientation: default`) |
 | Kanban: colunas por prazo, status (A fazer, Fazendo, Feito) ou agenda | `kanban/DueBucketColumns.tsx`, `kanban/web/WebBoardColumns.tsx` | Aba (Kanban) |
 | Carga da agenda no Kanban | `kanban/reports/AgendaLoadPane.tsx`, `shared/workReports.ts` (`agendaLoad`) | Aba (Kanban, modo agenda) |
 | Mover de coluna ou de dia | `kanban/MoveStatusSheet.tsx`, `kanban/MoveTaskSheet.tsx` | Toque longo no Kanban |

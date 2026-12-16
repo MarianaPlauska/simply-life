@@ -21,9 +21,12 @@ import { useDuePaidStore } from '../../store/duePaidStore'
 import { KanbanDateStrip, buildDayRange } from '../kanban/KanbanDateStrip'
 import { NotaDoDia, TimerToque } from './DiaExtras'
 import { TarefaPainel } from './TarefaPainel'
+import { PassosInline } from './PassosInline'
 import { useWorkspace } from '../../layout/useWorkspace'
 
 type Modo = 'abertas' | 'concluidas'
+
+const ALTURA_TOPO = 200
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
@@ -61,7 +64,6 @@ export function TarefasCalma({
   const router = useRouter()
   const isGuest = useAuthStore((s) => s.isGuest)
   const toggleTaskDone = useDataStore((s) => s.toggleTaskDone)
-  const toggleTaskCheck = useDataStore((s) => s.toggleTaskCheck)
   const [passosDe, setPassosDe] = useState<string | null>(null)
   const [busyBill, setBusyBill] = useState<string | null>(null)
   const fixas = useDataStore((s) => s.contasFixas)
@@ -74,7 +76,8 @@ export function TarefasCalma({
   const today = localTodayIso()
   const days = useMemo(() => buildDayRange(15, 15), [])
   const [dayIso, setDayIso] = useState(today)
-  const lado = useWorkspace().layout.listaComDetalhe
+  const { layout, height } = useWorkspace()
+  const lado = layout.listaComDetalhe
   const [selId, setSelId] = useState<string | null>(null)
 
   useEffect(() =>
@@ -345,37 +348,7 @@ export function TarefasCalma({
                   </Text>
                 ) : null}
               </View>
-              {abertos ? (
-                <View style={{ paddingLeft: 48, paddingBottom: 4 }}>
-                  {task.checklist.map((c) => (
-                    <Pressable
-                      key={c.id}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: c.feito }}
-                      onPress={() => void toggleTaskCheck(task.id, c.id, !c.feito, isGuest)}
-                      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}
-                    >
-                      <View
-                        style={{
-                          width: 18,
-                          height: 18,
-                          borderRadius: 5,
-                          borderWidth: 1.5,
-                          borderColor: c.feito ? colors.done : colors.hairlineStrong,
-                          backgroundColor: c.feito ? colors.done : 'transparent',
-                        }}
-                      />
-                      <Text
-                        variant="body"
-                        color={c.feito ? colors.inkMuted : colors.ink}
-                        style={{ flex: 1, textDecorationLine: c.feito ? 'line-through' : 'none' }}
-                      >
-                        {c.texto}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
+              {abertos ? <PassosInline task={task} recuo={48} /> : null}
               </View>
             )
           })
@@ -389,7 +362,8 @@ export function TarefasCalma({
   if (!lado) return coluna
 
   return (
-    <View style={{ flexDirection: 'row', gap: space.xl, alignItems: 'flex-start' }}>
+    // a divisória e o detalhe descem até o fim da tela, mesmo com a lista curta (topo, abas e régua ficam acima)
+    <View style={{ flexDirection: 'row', gap: space.xl, alignItems: 'stretch', minHeight: Math.max(0, height - ALTURA_TOPO) }}>
       {coluna}
       <View style={{ flex: 2, minWidth: 0, borderLeftWidth: 1, borderLeftColor: colors.hairline, paddingLeft: space.xl }}>
         {escolhida ? <TarefaPainel task={escolhida} /> : null}

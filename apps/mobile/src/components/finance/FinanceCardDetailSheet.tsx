@@ -13,6 +13,7 @@ import { Text, PressableScale, PrimaryButton, ListRow } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { CreditCardVisual } from './CreditCardVisual'
 import { tabBarScreenPadding } from '../../ui/chrome'
+import { useWorkspace } from '../../layout/useWorkspace'
 import { useDataStore } from '../../store/dataStore'
 import { useAuthStore } from '../../store/authStore'
 
@@ -43,6 +44,7 @@ export function FinanceCardDetailSheet({
   const { colors, space, elevation } = useTheme()
   const insets = useSafeAreaInsets()
   const { width } = useWindowDimensions()
+  const { showRail } = useWorkspace()
   const txs = useDataStore((s) => s.finance)
   const payCardInvoice = useDataStore((s) => s.payCardInvoice)
   const isGuest = useAuthStore((s) => s.isGuest)
@@ -52,7 +54,8 @@ export function FinanceCardDetailSheet({
   if (!card) return null
 
   const cardW = Math.min(width - 48, 320)
-  const bottomPad = tabBarScreenPadding(insets.bottom)
+  // barra lateral (tablet): não há tab bar embaixo para desviar
+  const bottomPad = showRail ? Math.max(insets.bottom, 16) : tabBarScreenPadding(insets.bottom)
   const digits = (card.numeroMascarado || '').replace(/\D/g, '').slice(-4)
   const account = digits
     ? `**** **** **** ${digits}`

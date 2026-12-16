@@ -34,13 +34,15 @@ describe('layoutDaTela', () =>
       listaComDetalhe: false,
       folhaCentral: false,
       folhaLargura: 390,
+      larguraConteudo: 560,
     })
   })
 
-  it('Tab S10 retrato: duas colunas na Início, detalhe ainda em outra tela', () =>
+  it('Tab S10 retrato: uma coluna de 720 na Início, detalhe ainda em outra tela', () =>
   {
     const l = layoutDaTela(800, 1280, 800 - RAIL)
-    expect(l.colunasInicio).toBe(2)
+    expect(l.colunasInicio).toBe(1)
+    expect(l.larguraConteudo).toBe(720)
     expect(l.listaComDetalhe).toBe(false)
     expect(l.folhaCentral).toBe(true)
     expect(l.folhaLargura).toBe(560)
@@ -60,6 +62,7 @@ describe('layoutDaTela', () =>
       const l = layoutDaTela(w, h, w - 256)
       expect(l.classe).toBe('tablet-landscape')
       expect(l.colunasInicio).toBe(2)
+      expect(l.larguraConteudo).toBe(1040)
       expect(l.listaComDetalhe).toBe(true)
       expect(l.folhaCentral).toBe(true)
       expect(l.folhaLargura).toBe(560)
@@ -73,9 +76,26 @@ describe('layoutDaTela', () =>
       const conteudo = w >= 768 ? w - 76 : w
       const l = layoutDaTela(w, h, conteudo)
       expect(l.classe).toBe('tablet')
+      expect(l.colunasInicio).toBe(1)
       expect(l.listaComDetalhe).toBe(false)
       expect(l.folhaCentral).toBe(true)
       expect(l.folhaLargura).toBe(560)
     }
+  })
+})
+
+describe('girar o tablet', () =>
+{
+  it('o mesmo aparelho troca de uma para duas colunas ao virar', () =>
+  {
+    const retrato = layoutDaTela(800, 1280, 800 - RAIL)
+    const paisagem = layoutDaTela(1280, 800, 1280 - RAIL)
+    expect([retrato.colunasInicio, paisagem.colunasInicio]).toEqual([1, 2])
+    expect([retrato.listaComDetalhe, paisagem.listaComDetalhe]).toEqual([false, true])
+  })
+
+  it('celular deitado não abre duas colunas', () =>
+  {
+    expect(layoutDaTela(844, 390, 844 - RAIL).colunasInicio).toBe(1)
   })
 })

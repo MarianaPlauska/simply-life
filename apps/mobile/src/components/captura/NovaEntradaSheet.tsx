@@ -302,6 +302,9 @@ export function NovaEntradaSheet()
   const [snap, setSnap] = useState<'meio' | 'alto'>('meio')
   const [gasto, setGasto] = useState<GastoRascunho>(() => gastoVazio(localTodayIso()))
   const [pastaId, setPastaId] = useState<string | null>(null)
+  const [passos, setPassos] = useState<string[]>([])
+  const [focoPasso, setFocoPasso] = useState<number | null>(null)
+  const passoRefs = useRef<(TextInput | null)[]>([])
   const pastas = useKanbanListsStore((s) => s.lists)
   const hidratarPastas = useKanbanListsStore((s) => s.hydrate)
 
@@ -330,8 +333,23 @@ export function NovaEntradaSheet()
     setSnap('meio')
     setGasto(gastoVazio(localTodayIso()))
     setPastaId(null)
+    setPassos([])
+    setFocoPasso(null)
     hidratarPastas()
   }, [open, legadoGasto, seedLancamento, kind, hidratarPastas])
+
+  useEffect(() =>
+  {
+    if (focoPasso == null) return
+    passoRefs.current[focoPasso]?.focus()
+    setFocoPasso(null)
+  }, [focoPasso, passos.length])
+
+  const novoPasso = (depois: number) =>
+  {
+    setPassos((atual) => [...atual.slice(0, depois + 1), '', ...atual.slice(depois + 1)])
+    setFocoPasso(depois + 1)
+  }
 
   const hoje = localTodayIso()
   const base = useMemo(() => parseEntrada(text, new Date()), [text])
@@ -665,6 +683,7 @@ export function NovaEntradaSheet()
           dataVencimento: data,
           horaMinutos: horaParaMinutos(efetivo.time),
           ...(efetivo.duration ? { estimativaMinutos: efetivo.duration } : {}),
+          checklist: passos,
         })
       }
       else if (tipo === 'gasto')
@@ -1192,6 +1211,47 @@ export function NovaEntradaSheet()
                 }}
               />
             ) : null}
+
+            <View>
+              {passos.map((p, i) => (
+                <TextInput
+                  key={i}
+                  ref={(el) => { passoRefs.current[i] = el }}
+                  value={p}
+                  onChangeText={(next) => setPassos((atual) => atual.map((x, j) => (j === i ? next : x)))}
+                  onSubmitEditing={() => (p.trim() ? novoPasso(i) : undefined)}
+                  onKeyPress={(e) =>
+                  {
+                    // apagar numa linha vazia tira a linha
+                    if (e.nativeEvent.key !== 'Backspace' || p) return
+                    setPassos((atual) => atual.filter((_, j) => j !== i))
+                    if (i > 0) setFocoPasso(i - 1)
+                  }}
+                  submitBehavior="submit"
+                  returnKeyType="next"
+                  placeholder="Passo"
+                  placeholderTextColor={colors.inkFaint}
+                  accessibilityLabel={`Subtarefa ${i + 1}`}
+                  style={{
+                    minHeight: 44,
+                    paddingVertical: 10,
+                    borderBottomWidth: 1,
+                    borderBottomColor: colors.hairline,
+                    color: colors.ink,
+                    fontSize: 15,
+                  }}
+                />
+              ))}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => novoPasso(passos.length - 1)}
+                style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', opacity: pressed ? 0.65 : 1 })}
+              >
+                <Text variant="caption" color={colors.brandInk}>
+                  + Subtarefa
+                </Text>
+              </Pressable>
+            </View>
 
             {tipo === 'gasto' ? (
               <View style={{ flexDirection: 'row', gap: 8 }}>

@@ -147,7 +147,9 @@ export function HealthDiaryStudio(props: Props)
   } = props
 
   const { colors, space } = useTheme()
-  const { showRail } = useWorkspace()
+  const { showRail, layout } = useWorkspace()
+  // paisagem larga: registro à esquerda, padrões e histórico à direita
+  const duas = showRail && layout.colunasInicio === 2
   const router = useRouter()
   const [page, setPage] = useState(0)
   const [openSection, setOpenSection] = useState<DiarySectionId | null>(null)
@@ -298,7 +300,7 @@ export function HealthDiaryStudio(props: Props)
   const subTitleFor = [
     daySlot ? 'seu dia' : null,
     !showRail ? 'padrões' : null,
-    notesBlock ? 'notas' : null,
+    notesBlock && !duas ? 'notas' : null,
     'relatório',
   ].filter(Boolean).join(', ')
 
@@ -446,18 +448,43 @@ export function HealthDiaryStudio(props: Props)
           </Text>
         </View>
 
-        {showRail ? (
-          <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}>
+        {duas ? (
+          <View style={{ flexDirection: 'row', gap: 24, alignItems: 'stretch' }}>
             <View style={{ flex: 1, minWidth: 0, gap: space.md }}>{registerBlock}</View>
-            <View style={{ flex: 1, minWidth: 0, gap: space.md }}>
+            <View
+              style={{
+                flex: 1,
+                minWidth: 0,
+                gap: space.md,
+                borderLeftWidth: 1,
+                borderLeftColor: colors.hairline,
+                paddingLeft: 24,
+              }}
+            >
+              <Text variant="caption" muted style={{ fontWeight: '600' }}>
+                Padrões
+              </Text>
+              {patternsBlock}
+              {notesBlock ? (
+                <View style={{ gap: space.sm, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
+                  <Text variant="caption" muted style={{ fontWeight: '600' }}>
+                    O que você escreveu
+                  </Text>
+                  {notesBlock}
+                </View>
+              ) : null}
+            </View>
+          </View>
+        ) : (
+          <View style={{ gap: space.md }}>
+            {registerBlock}
+            <View style={{ gap: space.md, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
               <Text variant="caption" muted style={{ fontWeight: '600' }}>
                 Padrões
               </Text>
               {patternsBlock}
             </View>
           </View>
-        ) : (
-          <View style={{ gap: space.md }}>{registerBlock}</View>
         )}
       </View>
 
@@ -478,7 +505,7 @@ export function HealthDiaryStudio(props: Props)
                 {patternsBlock}
               </DiarySection>
             ) : null}
-            {notesBlock ? (
+            {notesBlock && !duas ? (
               <DiarySection title="O que você escreveu" dividerTop>
                 {notesBlock}
               </DiarySection>

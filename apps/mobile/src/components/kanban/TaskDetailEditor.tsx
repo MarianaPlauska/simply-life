@@ -14,10 +14,11 @@ import {
   type MobileTask,
   type TaskStatus,
 } from '@simply-life/shared'
-import { Text, Field, Chip, PrimaryButton, CheckRow, PressableScale } from '../../ui'
+import { Text, Field, Chip, PressableScale } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useDataStore } from '../../store/dataStore'
 import { useKanbanListsStore } from '../../store/kanbanListsStore'
+import { PassosInline } from '../tarefas/PassosInline'
 
 type Props = {
   task: MobileTask
@@ -46,8 +47,6 @@ export function TaskDetailEditor({ task, isGuest }: Props)
   const { colors, space } = useTheme()
   const patchTask = useDataStore((s) => s.patchTask)
   const setTaskStatus = useDataStore((s) => s.setTaskStatus)
-  const toggleTaskCheck = useDataStore((s) => s.toggleTaskCheck)
-  const addChecklistItem = useDataStore((s) => s.addChecklistItem)
   const tasks = useDataStore((s) => s.tasks) ?? []
   const lists = useKanbanListsStore((s) => s.lists)
   const hydrateLists = useKanbanListsStore((s) => s.hydrate)
@@ -60,7 +59,6 @@ export function TaskDetailEditor({ task, isGuest }: Props)
     task.horaMinutos != null ? minutesToLabel(task.horaMinutos) : '',
   )
   const [estimativa, setEstimativa] = useState(String(task.estimativaMinutos || 30))
-  const [item, setItem] = useState('')
   const [novaLista, setNovaLista] = useState('')
   const [criarPastaOpen, setCriarPastaOpen] = useState(false)
 
@@ -278,42 +276,7 @@ export function TaskDetailEditor({ task, isGuest }: Props)
 
       <View style={{ gap: 12 }}>
         <Text variant="section">Checklist</Text>
-        {task.checklist.length === 0 ? (
-          <Text variant="caption" muted>
-            Nenhum item. Adicione passos abaixo.
-          </Text>
-        ) : (
-          task.checklist.map((c) => (
-            <CheckRow
-              key={c.id}
-              title={c.texto}
-              subtitle={c.feito ? 'Feito' : 'Pendente'}
-              done={c.feito}
-              showSeparator
-              onToggle={() => void toggleTaskCheck(task.id, c.id, !c.feito, isGuest)}
-            />
-          ))
-        )}
-        <Field
-          label="Novo item"
-          value={item}
-          onChangeText={setItem}
-          placeholder="Quebrar em um passo"
-          onSubmitEditing={() =>
-          {
-            void addChecklistItem(task.id, item, isGuest)
-            setItem('')
-          }}
-        />
-        <PrimaryButton
-          label="Adicionar item"
-          variant="secondary"
-          onPress={() =>
-          {
-            void addChecklistItem(task.id, item, isGuest)
-            setItem('')
-          }}
-        />
+        <PassosInline task={task} />
       </View>
     </View>
   )
