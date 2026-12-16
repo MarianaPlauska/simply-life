@@ -19,6 +19,7 @@ import { Icon, type IconName } from '../../src/ui/Icon'
 import { useTheme } from '../../src/theme/ThemeProvider'
 import { useDataStore } from '../../src/store/dataStore'
 import { useAuthStore } from '../../src/store/authStore'
+import { safeBack } from '../../src/lib/safeBack'
 import { MoveTaskSheet } from '../../src/components/kanban/MoveTaskSheet'
 import { TaskDetailEditor } from '../../src/components/kanban/TaskDetailEditor'
 import { TaskTimerPanel } from '../../src/components/kanban/TaskTimerPanel'
@@ -115,7 +116,10 @@ export default function TaskDetailScreen()
   const patchTaskNotes = useDataStore((s) => s.patchTaskNotes)
   const patchTask = useDataStore((s) => s.patchTask)
   const removeTask = useDataStore((s) => s.removeTask)
+  const source = useDataStore((s) => s.source)
+  const refreshAll = useDataStore((s) => s.refreshAll)
   const isGuest = useAuthStore((s) => s.isGuest)
+  const userId = useAuthStore((s) => s.userId)
   const task = useMemo(() => tasks.find((t) => t.id === id), [tasks, id])
   const [tab, setTab] = useState<DetailTab>(aba === 'espera' ? 'espera' : 'detalhes')
   const [notes, setNotes] = useState('')
@@ -132,12 +136,19 @@ export default function TaskDetailScreen()
     if (task) setTitulo(task.titulo)
   }, [task?.id, task?.titulo])
 
+  // aberta direto pela URL (recarregar no navegador): as abas ainda nao carregaram as tarefas
+  useEffect(() =>
+  {
+    if (source === 'idle' && userId) void refreshAll({ isGuest })
+  }, [source, userId, isGuest, refreshAll])
+
   if (!task)
   {
+    if (source === 'idle') return <Screen />
     return (
       <Screen>
         <Text variant="section">Tarefa não encontrada</Text>
-        <PrimaryButton label="Voltar" variant="ghost" onPress={() => router.back()} />
+        <PrimaryButton label="Voltar" variant="ghost" onPress={() => safeBack(router, '/kanban')} />
       </Screen>
     )
   }
@@ -174,7 +185,7 @@ export default function TaskDetailScreen()
       <View style={{ gap: space.md, paddingTop: space.sm }}>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.back()}
+          onPress={() => safeBack(router, '/kanban')}
           style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}
         >
           <Icon name="chevron-back" size={18} color={colors.inkMuted} />
@@ -238,7 +249,7 @@ export default function TaskDetailScreen()
                 confirmDestructive('Excluir tarefa', 'Sai da lista. O histórico de feitas permanece.', () =>
                 {
                   void removeTask(task.id, isGuest)
-                  router.back()
+                  safeBack(router, '/kanban')
                 })}
             />
             ) : null}
