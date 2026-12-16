@@ -296,7 +296,11 @@ export function TaskDetailEditor({ task, isGuest }: Props)
           value={body}
           onChangeText={setBody}
           onBlur={() => commitNotes(body, listId)}
-          onContentSizeChange={(e) => setAlturaBody(Math.max(72, Math.ceil(e.nativeEvent.contentSize.height) + 16))}
+          onContentSizeChange={(e) => {
+            // web: contentSize = scrollHeight (inclui a altura atual); somar padding aqui gerava loop
+            const next = Math.max(72, Math.min(320, Math.round(e.nativeEvent.contentSize.height)))
+            setAlturaBody((prev) => (Math.abs(next - prev) >= 4 ? next : prev))
+          }}
           multiline
           placeholder="Contexto, links, critérios de pronto"
           placeholderTextColor={colors.inkFaint}
