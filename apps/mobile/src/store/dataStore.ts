@@ -431,6 +431,49 @@ function aguaComCopos(agua: HabitoDiario, copos: number): HabitoDiario
   }
 }
 
+/** Toque duplo na web marca e desmarca o mesmo passo no mesmo instante. */
+const ultimoToquePasso = new Map<string, number>()
+/** Um refresh que saiu antes do banco confirmar não pode apagar a marca. */
+const passosLocaisAte = new Map<string, number>()
+
+function statusDosPassos(checklist: { feito: boolean }[]): TaskStatus | null
+{
+  if (checklist.length === 0) return null
+  const feitos = checklist.filter((c) => c.feito).length
+  if (feitos === checklist.length) return 'done'
+  if (feitos > 0) return 'doing'
+  return 'todo'
+}
+
+function comPassos(
+  task: MobileTask,
+  checklist: MobileTask['checklist'],
+): Pick<MobileTask, 'checklist' | 'progresso' | 'status'>
+{
+  const feitos = checklist.filter((c) => c.feito).length
+  const status = statusDosPassos(checklist) ?? task.status
+  const progresso = checklist.length > 0 ? feitos / checklist.length : task.progresso
+  return { checklist, progresso, status }
+}
+
+function segurarPassos(taskId: string, ms: number): void
+{
+  passosLocaisAte.set(taskId, Date.now() + ms)
+}
+
+function checklistLocalVence(taskId: string): boolean
+{
+  return (passosLocaisAte.get(taskId) ?? 0) > Date.now()
+}
+
+function celebrarSeConcluiu(antes: MobileTask, status: TaskStatus): void
+{
+  if (status !== 'done' || antes.status === 'done') return
+  void useTaskHabitsStore.getState().recordCompleted(antes)
+  void cancelTaskReminder(antes.id).catch(() => undefined)
+  rewardTaskDone(antes.titulo)
+}
+
 function nextAguaState(agua: HabitoDiario, delta: number): HabitoDiario
 {
   const today = localTodayIso()
@@ -694,10 +737,24 @@ export const useDataStore = create<DataState>((set, get) => ({
       // metas vêm do banco (antes: sempre [] e o que a pessoa criou sumia)
       const goals = await fetchFinanceGoals().catch(() => get().financeGoals)
       // o que ainda está na fila offline vale mais que a cópia do servidor
-      const pendentes = get().tasks.filter((t) => isPending('task', t.id))
+      const locais = get().tasks
+      const pendentes = locais.filter((t) => isPending('task', t.id))
       const tarefas = [
         ...pendentes.filter((t) => !tasks.some((r) => r.id === t.id)),
-        ...tasks.map((r) => pendentes.find((t) => t.id === r.id) ?? r),
+        ...tasks.map((r) =>
+        {
+          const pendente = pendentes.find((t) => t.id === r.id)
+          if (pendente) return pendente
+          if (!checklistLocalVence(r.id)) return r
+          const local = locais.find((t) => t.id === r.id)
+          if (!local) return r
+          return {
+            ...r,
+            checklist: local.checklist,
+            status: local.status,
+            progresso: local.progresso,
+          }
+        }),
       ].filter((t) => !isPending('task-archive', t.id))
       set({
         humor,
@@ -1042,25 +1099,36 @@ export const useDataStore = create<DataState>((set, get) => ({
 
   toggleTaskCheck: async (taskId, subId, feito, isGuest) =>
   {
-    set({
-      tasks: get().tasks.map((t) =>
-      {
-        if (t.id !== taskId) return t
-        const checklist = t.checklist.map((c) =>
-          c.id === subId ? { ...c, feito } : c,
-        )
-        const doneCount = checklist.filter((c) => c.feito).length
-        const progresso = t.status === 'done'
-          ? 1
-          : checklist.length > 0
-            ? doneCount / checklist.length
-            : t.progresso
-        return { ...t, checklist, progresso }
-      }),
-    })
+    const chave = `${taskId}:${subId}`
+    const agora = Date.now()
+    if (agora - (ultimoToquePasso.get(chave) ?? 0) < 400) return
+    ultimoToquePasso.set(chave, agora)
 
-    if (useLocal(isGuest) || taskId.startsWith('local-')) return
-    await toggleSubtarefa(taskId, subId, feito)
+    const current = get().tasks.find((t) => t.id === taskId)
+    if (!current) return
+    const item = current.checklist.find((c) => c.id === subId)
+    if (!item || item.feito === feito) return
+
+    const checklist = current.checklist.map((c) => (c.id === subId ? { ...c, feito } : c))
+    const next = comPassos(current, checklist)
+    segurarPassos(taskId, 20000)
+    hapticLight()
+    set({
+      tasks: get().tasks.map((t) => (t.id === taskId ? { ...t, ...next } : t)),
+    })
+    celebrarSeConcluiu(current, next.status)
+
+    if (useLocal(isGuest) || taskId.startsWith('local-') || subId.startsWith('c-')) return
+    try
+    {
+      await toggleSubtarefa(taskId, subId, feito)
+      if (next.status !== current.status) await persistTaskStatus(taskId, next.status)
+      segurarPassos(taskId, 1500)
+    }
+    catch
+    {
+      segurarPassos(taskId, 20000)
+    }
   },
 
   toggleTaskDone: async (taskId, isGuest) =>
@@ -2045,51 +2113,63 @@ export const useDataStore = create<DataState>((set, get) => ({
   {
     const label = texto.trim()
     if (!label) return
+    const current = get().tasks.find((t) => t.id === taskId)
+    if (!current) return
     const localItem = { id: `c-${Date.now()}`, texto: label, feito: false }
+    const next = comPassos(current, [...current.checklist, localItem])
+    segurarPassos(taskId, 20000)
     set({
-      tasks: get().tasks.map((t) =>
-        t.id === taskId ? { ...t, checklist: [...t.checklist, localItem] } : t,
-      ),
+      tasks: get().tasks.map((t) => (t.id === taskId ? { ...t, ...next } : t)),
     })
     if (useLocal(isGuest) || taskId.startsWith('local-')) return
     try
     {
       const saved = await insertSubtarefa(taskId, label)
+      const vivo = get().tasks.find((t) => t.id === taskId)
+      const marcado = vivo?.checklist.find((c) => c.id === localItem.id)?.feito ?? false
       set({
         tasks: get().tasks.map((t) =>
-          t.id === taskId
-            ? {
-                ...t,
-                checklist: t.checklist.map((c) => (c.id === localItem.id ? saved : c)),
-              }
-            : t,
-        ),
+        {
+          if (t.id !== taskId) return t
+          const checklist = t.checklist.map((c) =>
+            c.id === localItem.id ? { ...saved, feito: c.feito } : c,
+          )
+          return { ...t, ...comPassos(t, checklist) }
+        }),
       })
+      if (marcado) await toggleSubtarefa(taskId, saved.id, true)
+      const depois = get().tasks.find((t) => t.id === taskId)
+      if (depois && depois.status !== current.status) await persistTaskStatus(taskId, depois.status)
+      segurarPassos(taskId, 1500)
     }
     catch
     {
-      /* item local permanece */
+      segurarPassos(taskId, 20000)
     }
   },
 
   removeChecklistItem: async (taskId, subId, isGuest) =>
   {
+    const current = get().tasks.find((t) => t.id === taskId)
+    if (!current) return
+    const next = comPassos(current, current.checklist.filter((c) => c.id !== subId))
+    segurarPassos(taskId, 20000)
     set({
-      tasks: get().tasks.map((t) =>
-      {
-        if (t.id !== taskId) return t
-        const checklist = t.checklist.filter((c) => c.id !== subId)
-        const progresso = t.status === 'done'
-          ? 1
-          : checklist.length > 0
-            ? checklist.filter((c) => c.feito).length / checklist.length
-            : t.progresso
-        return { ...t, checklist, progresso }
-      }),
+      tasks: get().tasks.map((t) => (t.id === taskId ? { ...t, ...next } : t)),
     })
+    celebrarSeConcluiu(current, next.status)
     // item que ainda não chegou ao banco (id local) só sai da lista
     if (useLocal(isGuest) || taskId.startsWith('local-') || subId.startsWith('c-')) return
-    await deleteSubtarefa(taskId, subId)
+    try
+    {
+      await deleteSubtarefa(taskId, subId)
+      if (next.status !== current.status) await persistTaskStatus(taskId, next.status)
+      segurarPassos(taskId, 1500)
+    }
+    catch
+    {
+      segurarPassos(taskId, 20000)
+    }
   },
 
   addMedicamento: async (nome, horario, isGuest) =>

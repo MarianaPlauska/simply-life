@@ -14,6 +14,7 @@ import {
   type TaskStatus,
 } from '@simply-life/shared'
 import { Text } from '../../ui'
+import { Icon } from '../../ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useDataStore } from '../../store/dataStore'
 import { useKanbanListsStore } from '../../store/kanbanListsStore'
@@ -207,14 +208,25 @@ export function TaskDetailEditor({ task, isGuest, parte = 'tudo' }: Props)
             />
           </View>
           {task.dataVencimento ? (
-            <Acao
-              label="Limpar"
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Limpar prazo"
+              hitSlop={6}
               onPress={() =>
               {
                 setDue('')
                 void patchTask(task.id, { dataVencimento: null }, isGuest)
               }}
-            />
+              style={({ pressed }) => ({
+                width: 44,
+                height: 44,
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <Icon name="trash" size={18} color={colors.inkMuted} />
+            </Pressable>
           ) : null}
         </Linha>
 

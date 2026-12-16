@@ -30,7 +30,7 @@ function mapTask(row: Record<string, unknown>): MobileTask
   const checks = subtarefas.map((s) => ({
     id: String(s.id),
     texto: s.texto || s.titulo || 'Item',
-    feito: Boolean(s.concluida ?? s.feito),
+    feito: passoFeito(s.concluida, s.feito),
   }))
   const doneCount = checks.filter((c) => c.feito).length
   const anotacao = String(row.notas_locais || row.descricao || '')
@@ -215,22 +215,34 @@ export async function insertSubtarefa(taskId: string, titulo: string): Promise<{
   }
 }
 
+/** 0 e false contam como aberto. Null num campo cai no outro. */
+function passoFeito(concluida: unknown, feito: unknown): boolean
+{
+  if (concluida === true || concluida === 1 || concluida === '1') return true
+  if (concluida === false || concluida === 0 || concluida === '0') return false
+  return feito === true || feito === 1 || feito === '1'
+}
+
 export async function toggleSubtarefa(taskId: string, subId: string, feito: boolean): Promise<void>
 {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('subtarefas')
     .update({ concluida: feito ? 1 : 0 })
     .eq('id', Number(subId))
     .eq('tarefa_id', Number(taskId))
+    .select('id')
 
-  if (error)
+  if (!error && data && data.length > 0) return
+
+  // schema legado pode usar "feito"
+  const alt = await supabase
+    .from('subtarefas')
+    .update({ feito })
+    .eq('id', Number(subId))
+    .select('id')
+  if (alt.error || !alt.data?.length)
   {
-    // schema legado pode usar "feito"
-    const alt = await supabase
-      .from('subtarefas')
-      .update({ feito })
-      .eq('id', Number(subId))
-    if (alt.error) throw new Error(alt.error.message)
+    throw new Error(alt.error?.message || error?.message || 'Subtarefa não atualizada')
   }
 }
 
