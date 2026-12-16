@@ -16,7 +16,7 @@ import { useTheme } from '../theme/ThemeProvider'
 type Props = {
   open: boolean
   title: string
-  subtitle: string
+  subtitle?: string
   children: ReactNode
   footer: ReactNode
   onClose: () => void
@@ -175,9 +175,7 @@ export function CaptureStudioChrome({
                 <Text variant="hero" style={{ fontSize: 24, lineHeight: 32, letterSpacing: -0.25 }}>
                   {title}
                 </Text>
-                <Text variant="caption" muted>
-                  {subtitle}
-                </Text>
+                {subtitle ? <Text variant="caption" muted>{subtitle}</Text> : null}
               </View>
               <CloseButton onPress={onClose} />
             </View>

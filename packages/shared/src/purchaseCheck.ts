@@ -187,12 +187,12 @@ export function purchaseCheckMessage(
   {
     return {
       titulo: 'Cabe, mas deixa pouco',
-      mensagem: `Depois dele, sobram só ${fmt(pior.sobraDepois)} ${pior.ym === thisYm ? 'no fim do mês' : `em ${monthNamePt(pior.ym)}`}.`,
+      mensagem: `Com este gasto, a previsão é sobrar só ${fmt(pior.sobraDepois)} ${pior.ym === thisYm ? 'no fim do mês' : `em ${monthNamePt(pior.ym)}`}.`,
     }
   }
   return {
     titulo: 'Cabe no mês',
-    mensagem: `Depois dele, ainda sobram ${fmt(pior.sobraDepois)} ${pior.ym === thisYm ? 'no fim do mês' : `em ${monthNamePt(pior.ym)}`}.`,
+    mensagem: `Com este gasto, a previsão é sobrar ${fmt(pior.sobraDepois)} ${pior.ym === thisYm ? 'no fim do mês' : `em ${monthNamePt(pior.ym)}`}.`,
   }
 }
 

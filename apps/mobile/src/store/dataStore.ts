@@ -466,6 +466,38 @@ function checklistLocalVence(taskId: string): boolean
   return (passosLocaisAte.get(taskId) ?? 0) > Date.now()
 }
 
+/** Grava no banco um passo que já está na lista local e troca o id dele pelo do banco. */
+async function subirPasso(taskId: string, item: MobileTask['checklist'][number], statusAntes: TaskStatus): Promise<void>
+{
+  const tarefa = () => useDataStore.getState().tasks.find((t) => t.id === taskId)
+  // tirado da lista antes de subir
+  if (!tarefa()?.checklist.some((c) => c.id === item.id)) return
+  segurarPassos(taskId, 20000)
+  try
+  {
+    const saved = await insertSubtarefa(taskId, item.texto)
+    const vivo = tarefa()?.checklist.find((c) => c.id === item.id)
+    if (!vivo)
+    {
+      await deleteSubtarefa(taskId, saved.id)
+      return
+    }
+    useDataStore.setState((s) => ({
+      tasks: s.tasks.map((t) => (t.id === taskId
+        ? { ...t, ...comPassos(t, t.checklist.map((c) => (c.id === item.id ? { ...saved, feito: c.feito } : c))) }
+        : t)),
+    }))
+    if (vivo.feito) await toggleSubtarefa(taskId, saved.id, true)
+    const depois = tarefa()
+    if (depois && depois.status !== statusAntes) await persistTaskStatus(taskId, depois.status)
+    segurarPassos(taskId, 1500)
+  }
+  catch
+  {
+    segurarPassos(taskId, 20000)
+  }
+}
+
 function celebrarSeConcluiu(antes: MobileTask, status: TaskStatus): void
 {
   if (status !== 'done' || antes.status === 'done') return
@@ -882,6 +914,8 @@ export const useDataStore = create<DataState>((set, get) => ({
           }),
           new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000)),
         ])
+        // um refresh no meio do envio não pode trazer a tarefa ainda sem os passos
+        if (checklist.length > 0) segurarPassos(saved.id, 20000)
         await dropPending('task', t.id)
         const current = get().tasks
         const hasLocal = current.some((x) => x.id === t.id)
@@ -893,10 +927,9 @@ export const useDataStore = create<DataState>((set, get) => ({
             : [saved, ...current]
         set({ tasks: nextTasks })
         await writeOffline(get())
-        for (const texto of checklist)
-        {
-          await get().addChecklistItem(saved.id, texto, isGuest)
-        }
+        // os passos já estão na tela: cada um só troca o id local pelo do banco
+        for (const item of t.checklist) await subirPasso(saved.id, item, saved.status)
+        if (checklist.length > 0) await writeOffline(get())
       }
       catch (e)
       {
@@ -2122,30 +2155,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       tasks: get().tasks.map((t) => (t.id === taskId ? { ...t, ...next } : t)),
     })
     if (useLocal(isGuest) || taskId.startsWith('local-')) return
-    try
-    {
-      const saved = await insertSubtarefa(taskId, label)
-      const vivo = get().tasks.find((t) => t.id === taskId)
-      const marcado = vivo?.checklist.find((c) => c.id === localItem.id)?.feito ?? false
-      set({
-        tasks: get().tasks.map((t) =>
-        {
-          if (t.id !== taskId) return t
-          const checklist = t.checklist.map((c) =>
-            c.id === localItem.id ? { ...saved, feito: c.feito } : c,
-          )
-          return { ...t, ...comPassos(t, checklist) }
-        }),
-      })
-      if (marcado) await toggleSubtarefa(taskId, saved.id, true)
-      const depois = get().tasks.find((t) => t.id === taskId)
-      if (depois && depois.status !== current.status) await persistTaskStatus(taskId, depois.status)
-      segurarPassos(taskId, 1500)
-    }
-    catch
-    {
-      segurarPassos(taskId, 20000)
-    }
+    await subirPasso(taskId, localItem, current.status)
   },
 
   removeChecklistItem: async (taskId, subId, isGuest) =>

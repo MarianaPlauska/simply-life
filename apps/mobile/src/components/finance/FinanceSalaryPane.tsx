@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Pressable, View } from 'react-native'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Pressable, ScrollView, View } from 'react-native'
 import { Icon } from '../../ui/Icon'
 import {
   describeDayPt,
@@ -13,7 +13,8 @@ import {
   weeklyHoursFromSchedule,
   type OvertimeKind,
 } from '@simply-life/shared'
-import { Text, Field, PrimaryButton, SectionHeader } from '../../ui'
+import { CloseButton, Text, Field, PrimaryButton, SectionHeader } from '../../ui'
+import { Modal } from '../../ui/Modal'
 import { useTheme } from '../../theme/ThemeProvider'
 import { SelectChip } from '../CaptureTaskForm'
 import { competenciaLabel, emptySalary, scheduleSummary, useSalaryStore } from '../../store/salaryStore'
@@ -85,6 +86,15 @@ export function ProximoSalario()
     setReady(true)
   }, [salary, ready])
 
+  // fechar a janela com o campo em foco também guarda as horas
+  const guardar = useRef(() => {})
+  guardar.current = () =>
+  {
+    const min = parsePlanHours(he)
+    if (ready && (min ?? 0) !== (salary?.hePlanejadaMin ?? 0)) setPlan({ hePlanejadaMin: min })
+  }
+  useEffect(() => () => guardar.current(), [])
+
   if (!salary || !(salary.base > 0)) return null
 
   const ym = nextMonthYm(localTodayIso())
@@ -105,14 +115,77 @@ export function ProximoSalario()
         placeholder="2h30"
         value={he}
         onChangeText={setHe}
-        onBlur={() => setPlan({ hePlanejadaMin: parsePlanHours(he) })}
+        onBlur={() => guardar.current()}
       />
-      <Row label="Salário" value={formatBRL(pay.salario)} />
+      <Row label="Salário cadastrado" value={formatBRL(pay.salario)} />
       <Row label="Hora extra" value={formatBRL(pay.horaExtra)} />
       <Row label="Ganhos" value={formatBRL(pay.ganhos)} strong />
-      <Row label="Gastos" value={formatBRL(gastos)} />
-      <Row label="Sobra" value={formatBRL(sobra)} strong />
+      <Row label="Contas fixas" value={formatBRL(contas)} />
+      <Row label="Já lançado para o mês" value={formatBRL(lancados)} />
+      <Row label="Sobra prevista" value={formatBRL(sobra)} strong />
     </View>
+  )
+}
+
+/** Linha do formulário de gasto que abre as horas extras à parte. Sem salário cadastrado, não aparece. */
+export function LinhaHorasExtras()
+{
+  const { colors, space } = useTheme()
+  const temSalario = useSalaryStore((s) => (s.salary?.base ?? 0) > 0)
+  const [aberto, setAberto] = useState(false)
+  const fechar = () => setAberto(false)
+
+  if (!temSalario) return null
+
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setAberto(true)}
+        style={({ pressed }) => ({
+          minHeight: 48,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          borderTopWidth: 1,
+          borderTopColor: colors.hairline,
+          opacity: pressed ? 0.65 : 1,
+        })}
+      >
+        <Icon name="time-outline" size={18} color={colors.inkMuted} />
+        <Text variant="body" style={{ flex: 1, fontSize: 15 }}>Horas extras e próximo salário</Text>
+        <Icon name="chevron-forward" size={16} color={colors.inkMuted} />
+      </Pressable>
+      <Modal visible={aberto} transparent animationType="fade" onRequestClose={fechar}>
+        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay }}>
+          <Pressable
+            accessibilityLabel="Fechar horas extras"
+            onPress={fechar}
+            style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
+          />
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            style={{
+              flexGrow: 0,
+              width: '100%',
+              maxWidth: 560,
+              maxHeight: '85%',
+              alignSelf: 'center',
+              backgroundColor: colors.elevated,
+              borderTopLeftRadius: 28,
+              borderTopRightRadius: 28,
+            }}
+            contentContainerStyle={{ padding: space.lg, paddingBottom: space.xl, gap: space.sm }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Text variant="section" style={{ flex: 1 }}>Horas extras</Text>
+              <CloseButton onPress={fechar} label="Fechar" />
+            </View>
+            <ProximoSalario />
+          </ScrollView>
+        </View>
+      </Modal>
+    </>
   )
 }
 

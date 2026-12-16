@@ -91,7 +91,7 @@ type Recorrencia = 'nenhuma' | 'mensal' | 'semanal'
 function studioCopy(
   kind: CaptureKind,
   lancamento: 'despesa' | 'receita',
-): { title: string; subtitle: string }
+): { title: string; subtitle?: string }
 {
   if (kind === 'task')
   {
@@ -106,12 +106,10 @@ function studioCopy(
     {
       return {
         title: 'Nova receita',
-        subtitle: 'O que entrou.',
       }
     }
     return {
       title: 'Novo gasto',
-      subtitle: 'Valor e quando.',
     }
   }
   if (kind === 'note')
@@ -248,10 +246,8 @@ export function CaptureSheet()
   {
     if (!open || kind !== 'expense' || lancamento !== 'despesa') return null
     const parsed = parseExpenseQuick(text)
-    if (!parsed)
-    {
-      return { text: spendRoomHint(projection, formatBRL), tone: projection.sobra < 0 ? 'apertado' as const : 'ok' as const }
-    }
+    // antes do valor, só avisa se o mês já não fecha
+    if (!parsed) return projection.sobra < 0 ? { text: spendRoomHint(projection, formatBRL), tone: 'apertado' as const } : null
     const check = evaluateSpend({
       launches: expensePlan(parsed.valor, expenseIso(expenseDate)),
       cardId: pagamento === 'cartao' ? cardId : null,
@@ -752,7 +748,7 @@ export function CaptureSheet()
             title={studioCopy(kind, lancamento).title}
             subtitle={studioCopy(kind, lancamento).subtitle}
             onClose={resetAndClose}
-            expanded={promptMode && promptState.result != null}
+            expanded={kind === 'expense' || (promptMode && promptState.result != null)}
             footer={(
               <>
                 {error ? (

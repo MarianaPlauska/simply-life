@@ -1,12 +1,12 @@
 import { Pressable, ScrollView, TextInput, View } from 'react-native'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { todayIso, isoDaysFromNow, type FinanceCategory, type FinanceEscopo } from '@simply-life/shared'
 import { Field, Text } from '../ui'
 import { Icon } from '../ui/Icon'
 import { DateField } from '../ui/DateField'
 import { useTheme } from '../theme/ThemeProvider'
 import { ExpenseCategoryChips, ExpenseFixasChips } from './finance/ExpenseCategoryChips'
-import { ProximoSalario } from './finance/FinanceSalaryPane'
+import { LinhaHorasExtras } from './finance/FinanceSalaryPane'
 import type { PartnerWorkspaceState } from '../lib/partnerWorkspace'
 
 type Pagamento = 'conta' | 'cartao' | 'boleto'
@@ -42,6 +42,25 @@ function ChoiceChip({
     </Pressable>
   )
 }
+
+/** Bloco do formulário: divisória, título com peso e as opções abaixo. */
+function Secao({ titulo, acao, children }: { titulo?: string; acao?: ReactNode; children: ReactNode })
+{
+  const { colors } = useTheme()
+  return (
+    <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: 12 }}>
+      {titulo ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text variant="bodyStrong">{titulo}</Text>
+          {acao}
+        </View>
+      ) : null}
+      {children}
+    </View>
+  )
+}
+
+const OPCOES = { flexDirection: 'row', flexWrap: 'wrap', gap: 12 } as const
 
 export type CaptureExpenseModel = {
   lancamento: 'despesa' | 'receita'
@@ -96,53 +115,168 @@ export function CaptureExpenseFields({
 {
   const { colors, space } = useTheme()
   const [novaPasta, setNovaPasta] = useState('')
+  const [criandoPasta, setCriandoPasta] = useState(false)
   const { lancamento, categoria, pagamento, cardId, folderId, salvarFixa, recorrencia, expenseDate, parcelas, porParcela, parcelasPagas, text, escopo, pagoContaCasal } = model
   const isReceita = lancamento === 'receita'
 
   return (
     <View style={{ gap: space.md }}>
-      <View style={{ gap: 12 }}>
-        <Text variant="caption" muted>
-          Tipo
-        </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          <ChoiceChip
-            label="Gasto"
-            active={!isReceita}
-            onPress={() => patch({ lancamento: 'despesa' })}
-          />
-          <ChoiceChip
-            label="Receita"
-            active={isReceita}
-            onPress={() => patch({ lancamento: 'receita', pagamento: 'conta', parcelas: 1, parcelasPagas: 0 })}
-          />
-        </View>
+      <View style={{ flexDirection: 'row', backgroundColor: colors.fill, borderRadius: 10, padding: 4, gap: 4 }}>
+        {([false, true] as const).map((receita) =>
+        {
+          const ativo = receita === isReceita
+          return (
+            <Pressable
+              key={String(receita)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: ativo }}
+              onPress={() => patch(receita
+                ? { lancamento: 'receita', pagamento: 'conta', parcelas: 1, parcelasPagas: 0 }
+                : { lancamento: 'despesa' })}
+              style={{ flex: 1, minHeight: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: ativo ? colors.brand : 'transparent' }}
+            >
+              <Text variant="caption" color={ativo ? colors.onBrand : colors.inkMuted}>{receita ? 'Receita' : 'Gasto'}</Text>
+            </Pressable>
+          )
+        })}
       </View>
 
-      <View style={{ gap: 12 }}>
-        <Text variant="caption" muted>
-          Pasta
-        </Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <ChoiceChip
-              label="Sem pasta"
-              active={!folderId}
-              onPress={() => patch({ folderId: null })}
-            />
-            {folders.map((f) => (
-              <ChoiceChip
-                key={f.id}
-                label={f.nome}
-                active={folderId === f.id}
-                onPress={() => patch({ folderId: f.id })}
-              />
-            ))}
+      <View style={{ gap: 8 }}>
+        <Text variant="bodyStrong">{isReceita ? 'O que entrou e o valor' : 'Descrição e valor'}</Text>
+        <TextInput
+          value={text}
+          onChangeText={(next) => patch({ text: next })}
+          placeholder={isReceita ? 'Ex.: reembolso 75' : 'Ex.: lanche 8,00'}
+          placeholderTextColor={colors.inkFaint}
+          accessibilityLabel={isReceita ? 'O que entrou e o valor' : 'Descrição e valor'}
+          style={{
+            minHeight: 48,
+            color: colors.ink,
+            fontSize: 18,
+            fontVariant: ['tabular-nums'],
+          }}
+        />
+        {!isReceita && spendHint ? (
+          <Text
+            variant="caption"
+            accessibilityLiveRegion="polite"
+            color={spendHint.tone === 'apertado' ? colors.attention : colors.inkMuted}
+          >
+            {spendHint.text}
+          </Text>
+        ) : null}
+      </View>
+
+      <Secao titulo="Data">
+        <View style={{ ...OPCOES, alignItems: 'center' }}>
+          <ChoiceChip label="Hoje" active={expenseDate === todayIso()} onPress={() => patch({ expenseDate: todayIso() })} />
+          <ChoiceChip label="Ontem" active={expenseDate === isoDaysFromNow(-1)} onPress={() => patch({ expenseDate: isoDaysFromNow(-1) })} />
+          <ChoiceChip label="Amanhã" active={expenseDate === isoDaysFromNow(1)} onPress={() => patch({ expenseDate: isoDaysFromNow(1) })} />
+          <View style={{ width: 120, marginLeft: 'auto' }}>
+            <DateField linha label="Data" value={expenseDate} onChange={(expenseDate) => patch({ expenseDate })} />
           </View>
+        </View>
+      </Secao>
+
+      {!isReceita ? (
+        <>
+          <Secao>
+            <ExpenseCategoryChips
+              value={categoria}
+              onChange={(next) => patch({ categoria: next })}
+              onEditCategories={onEditCategories}
+            />
+          </Secao>
+
+          <Secao titulo="Pagamento">
+            <View style={OPCOES}>
+              <ChoiceChip label="Conta" active={pagamento === 'conta'} onPress={() => patch({ pagamento: 'conta', parcelas: 1, parcelasPagas: 0 })} />
+              <ChoiceChip label="Cartão de crédito" active={pagamento === 'cartao'} onPress={() => patch({ pagamento: 'cartao' })} />
+              <ChoiceChip label="Boleto ou carnê" active={pagamento === 'boleto'} onPress={() => patch({ pagamento: 'boleto' })} />
+            </View>
+            {pagamento === 'cartao' ? (
+              cards.length === 0 ? (
+                <Text variant="caption" muted>Cadastre um cartão em Contas, Cartões.</Text>
+              ) : (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, alignItems: 'center' }}>
+                  <Icon name="card-outline" size={18} color={colors.inkMuted} />
+                  {cards.map((c) => (
+                    <ChoiceChip key={c.id} label={c.nome} active={cardId === c.id} onPress={() => patch({ cardId: c.id })} />
+                  ))}
+                </ScrollView>
+              )
+            ) : null}
+            {pagamento !== 'conta' ? (
+              <InstallmentFields
+                parcelas={parcelas}
+                porParcela={porParcela}
+                parcelasPagas={parcelasPagas}
+                boleto={pagamento === 'boleto'}
+                patch={patch}
+              />
+            ) : null}
+          </Secao>
+
+          <Secao titulo="Repetir">
+            <View style={OPCOES}>
+              <ChoiceChip label="Única" active={recorrencia === 'nenhuma'} onPress={() => patch({ recorrencia: 'nenhuma' })} />
+              <ChoiceChip label="Mensal" active={recorrencia === 'mensal'} onPress={() => patch({ recorrencia: 'mensal', salvarFixa: true })} />
+              <ChoiceChip label="Semanal" active={recorrencia === 'semanal'} onPress={() => patch({ recorrencia: 'semanal' })} />
+            </View>
+            <Pressable
+              onPress={() => patch({ salvarFixa: !salvarFixa })}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: salvarFixa }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
+            >
+              <Icon name={salvarFixa ? 'checkbox' : 'square-outline'} size={20} color={salvarFixa ? colors.brandInk : colors.inkMuted} />
+              <Text variant="caption" color={salvarFixa ? colors.ink : colors.inkMuted}>Guardar nas contas fixas</Text>
+            </Pressable>
+          </Secao>
+
+          <Secao>
+            <ExpenseFixasChips
+              fixas={fixas}
+              onEditFixas={onEditFixas}
+              onPick={(fixa) =>
+              {
+                const valorStr = Number(fixa.valor).toFixed(2).replace('.', ',')
+                const cat = String(fixa.categoria || '').toLowerCase()
+                patch({
+                  text: `${fixa.nome} ${valorStr}`,
+                  salvarFixa: false,
+                  recorrencia: 'mensal',
+                  ...(cat ? { categoria: cat as FinanceCategory } : {}),
+                })
+              }}
+            />
+          </Secao>
+        </>
+      ) : null}
+
+      <Secao
+        titulo="Pasta"
+        acao={onCreateFolder ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: criandoPasta }}
+            onPress={() => setCriandoPasta((v) => !v)}
+            style={{ minHeight: 44, minWidth: 44, alignItems: 'flex-end', justifyContent: 'center' }}
+          >
+            <Text variant="caption" color={colors.inkMuted}>{criandoPasta ? 'Cancelar' : 'Nova pasta'}</Text>
+          </Pressable>
+        ) : null}
+      >
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+          <ChoiceChip label="Sem pasta" active={!folderId} onPress={() => patch({ folderId: null })} />
+          {folders.map((f) => (
+            <ChoiceChip key={f.id} label={f.nome} active={folderId === f.id} onPress={() => patch({ folderId: f.id })} />
+          ))}
         </ScrollView>
-        {onCreateFolder ? (
+        {onCreateFolder && criandoPasta ? (
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <TextInput
+              autoFocus
               value={novaPasta}
               onChangeText={setNovaPasta}
               placeholder="Nome da pasta"
@@ -169,240 +303,19 @@ export function CaptureExpenseFields({
                 {
                   patch({ folderId: id })
                   setNovaPasta('')
+                  setCriandoPasta(false)
                 }
               }}
-              style={{
-                minWidth: 44,
-                minHeight: 44,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
+              style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
             >
               <Text variant="caption" color={novaPasta.trim() ? colors.brandInk : colors.inkMuted}>Criar</Text>
             </Pressable>
           </View>
         ) : null}
-      </View>
-
-      {!isReceita ? (
-      <>
-      <ExpenseCategoryChips
-        value={categoria}
-        onChange={(next) => patch({ categoria: next })}
-        onEditCategories={onEditCategories}
-      />
-      <ExpenseFixasChips
-        fixas={fixas}
-        onEditFixas={onEditFixas}
-        onPick={(fixa) =>
-        {
-          const valorStr = Number(fixa.valor).toFixed(2).replace('.', ',')
-          const cat = String(fixa.categoria || '').toLowerCase()
-          patch({
-            text: `${fixa.nome} ${valorStr}`,
-            salvarFixa: false,
-            recorrencia: 'mensal',
-            ...(cat ? { categoria: cat as FinanceCategory } : {}),
-          })
-        }}
-      />
-
-      <View style={{ gap: 12 }}>
-        <Text variant="caption" muted>
-          Forma de pagamento
-        </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          <ChoiceChip
-            label="Conta"
-            active={pagamento === 'conta'}
-            onPress={() => patch({ pagamento: 'conta', parcelas: 1, parcelasPagas: 0 })}
-          />
-          <ChoiceChip
-            label="Cartão de crédito"
-            active={pagamento === 'cartao'}
-            onPress={() => patch({ pagamento: 'cartao' })}
-          />
-          <ChoiceChip
-            label="Boleto ou carnê"
-            active={pagamento === 'boleto'}
-            onPress={() => patch({ pagamento: 'boleto' })}
-          />
-        </View>
-      </View>
-
-      {pagamento === 'cartao' ? (
-        <View style={{ gap: 12 }}>
-          <Text variant="caption" muted>
-            Cartão
-          </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              {cards.length === 0 ? (
-                <Text variant="caption" muted>
-                  Cadastre um cartão em Contas → Cartões.
-                </Text>
-              ) : (
-                cards.map((c) => (
-                  <ChoiceChip
-                    key={c.id}
-                    label={c.nome}
-                    active={cardId === c.id}
-                    onPress={() => patch({ cardId: c.id })}
-                  />
-                ))
-              )}
-            </View>
-          </ScrollView>
-        </View>
-      ) : null}
-
-      {pagamento === 'cartao' || pagamento === 'boleto' ? (
-        <InstallmentFields
-          parcelas={parcelas}
-          porParcela={porParcela}
-          parcelasPagas={parcelasPagas}
-          boleto={pagamento === 'boleto'}
-          patch={patch}
-        />
-      ) : null}
-
-      <View style={{ gap: 12 }}>
-        <Text variant="caption" muted>
-          Recorrência
-        </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          <ChoiceChip
-            label="Única"
-            active={recorrencia === 'nenhuma'}
-            onPress={() => patch({ recorrencia: 'nenhuma' })}
-          />
-          <ChoiceChip
-            label="Mensal"
-            active={recorrencia === 'mensal'}
-            onPress={() => patch({ recorrencia: 'mensal', salvarFixa: true })}
-          />
-          <ChoiceChip
-            label="Semanal"
-            active={recorrencia === 'semanal'}
-            onPress={() => patch({ recorrencia: 'semanal' })}
-          />
-        </View>
-      </View>
-      </>
-      ) : null}
-
-      <View style={{ gap: 12 }}>
-        <Text variant="caption" muted>
-          Quando aconteceu (ou vai acontecer)
-        </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          <ChoiceChip
-            label="Hoje"
-            active={expenseDate === todayIso()}
-            onPress={() => patch({ expenseDate: todayIso() })}
-          />
-          <ChoiceChip
-            label="Ontem"
-            active={expenseDate === isoDaysFromNow(-1)}
-            onPress={() => patch({ expenseDate: isoDaysFromNow(-1) })}
-          />
-          <ChoiceChip
-            label="Amanhã"
-            active={expenseDate === isoDaysFromNow(1)}
-            onPress={() => patch({ expenseDate: isoDaysFromNow(1) })}
-          />
-        </View>
-        <DateField
-          tone="sand"
-          label="Data"
-          value={expenseDate}
-          onChange={(expenseDate) => patch({ expenseDate })}
-        />
-      </View>
-
-      {!isReceita ? (
-      <Pressable
-        onPress={() => patch({ salvarFixa: !salvarFixa })}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: salvarFixa }}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          gap: 12,
-          minHeight: 48,
-          paddingVertical: 8,
-          paddingHorizontal: 12,
-          borderRadius: 14,
-          borderWidth: 1,
-          borderColor: colors.hairline,
-        }}
-      >
-        <View
-          style={{
-            width: 20,
-            height: 20,
-            marginTop: 2,
-            borderRadius: 4,
-            borderWidth: salvarFixa ? 0 : 1.5,
-            borderColor: colors.ink,
-            backgroundColor: salvarFixa ? colors.axelFill : 'transparent',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          {salvarFixa ? (
-            <Text variant="micro" style={{ color: colors.axelOnFill }}>
-              ✓
-            </Text>
-          ) : null}
-        </View>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text variant="bodyStrong" style={{ fontSize: 13 }}>
-            Adicionar em Contas fixas
-          </Text>
-          <Text variant="caption" muted>
-            Cria ou reforça o item em Contas → Fixas para o próximo mês.
-          </Text>
-        </View>
-      </Pressable>
-      ) : null}
-
-      <Field
-        tone="sand"
-        label={isReceita ? 'O que entrou e o valor' : 'Descrição e valor'}
-        placeholder={isReceita ? 'Ex: reembolso 75' : 'Ex: lanche 8,00'}
-        multiline
-        value={text}
-        onChangeText={(next) => patch({ text: next })}
-        style={{ minHeight: 88, textAlignVertical: 'top', paddingTop: 14 }}
-      />
-      {!isReceita && spendHint ? (
-        <View
-          accessibilityLiveRegion="polite"
-          style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: -4 }}
-        >
-          <Icon
-            name="wallet-outline"
-            size={16}
-            color={spendHint.tone === 'apertado' ? colors.attention : spendHint.tone === 'atencao' ? colors.finance : colors.inkMuted}
-          />
-          <Text
-            variant="caption"
-            style={{ flex: 1 }}
-            color={spendHint.tone === 'apertado' ? colors.attention : colors.inkMuted}
-          >
-            {spendHint.text}
-          </Text>
-        </View>
-      ) : null}
-
-      <ProximoSalario />
+      </Secao>
 
       {partnerWs?.partnerUserId ? (
-        <View style={{ gap: space.sm }}>
-          <Text variant="caption" muted>
-            Escopo do gasto
-          </Text>
+        <Secao titulo={isReceita ? 'De quem é a receita' : 'De quem é o gasto'}>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             {([
               { id: 'pessoal' as const, label: 'Pessoal', hint: 'Só você.' },
@@ -487,8 +400,10 @@ export function CaptureExpenseFields({
               </View>
             </Pressable>
           ) : null}
-        </View>
+        </Secao>
       ) : null}
+
+      <LinhaHorasExtras />
     </View>
   )
 }

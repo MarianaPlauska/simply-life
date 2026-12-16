@@ -14,7 +14,7 @@ import { useTheme } from '../../theme/ThemeProvider'
 import { useCategoryMetaStore } from '../../store/categoryMetaStore'
 import { useKanbanListsStore } from '../../store/kanbanListsStore'
 import { useDataStore } from '../../store/dataStore'
-import { ProximoSalario } from '../finance/FinanceSalaryPane'
+import { LinhaHorasExtras } from '../finance/FinanceSalaryPane'
 import { FinanceIcon, FINANCE_ICON_NAMES } from '../../lib/financeIcons'
 
 export type GastoRascunho = {
@@ -437,7 +437,7 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
               borderBottomColor: colors.hairline,
             }}
           />
-          {mostrarSalario ? <ProximoSalario /> : null}
+          {mostrarSalario ? <LinhaHorasExtras /> : null}
         </View>
       ) : null}
 

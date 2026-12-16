@@ -32,11 +32,9 @@ export function ExpenseCategoryChips({ value, onChange, onEditCategories }: Prop
   }, [hydrate])
 
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 4 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text variant="caption" muted>
-          Categoria
-        </Text>
+        <Text variant="bodyStrong">Categoria</Text>
         {onEditCategories ? (
           <PrimaryButton
             label="Editar"
@@ -113,11 +111,9 @@ export function ExpenseFixasChips({
   }, [hydrate])
 
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 4 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text variant="caption" muted>
-          Contas fixas
-        </Text>
+        <Text variant="bodyStrong">Contas fixas</Text>
         {onEditFixas ? (
           <PrimaryButton
             label="Editar"

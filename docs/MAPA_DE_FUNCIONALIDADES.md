@@ -171,9 +171,9 @@ Toda conta de tempo usa `minutosDaTarefa` (`shared/tasks.ts`): a estimativa da t
 
 | Função | Onde | Visível |
 | --- | --- | --- |
-| Folha: Despejar, Tarefa, Gasto ou Nota | `captura/NovaEntradaSheet.tsx`, `captura/GastoForm.tsx`, `shared/entryParse.ts`, `shared/capturaFolha.ts` | `+` da Início. Tarefas só Tarefa e Despejar. Carteira e a aba Gasto: valor, categoria, pasta, marcador, limite e, no ícone de opções, o próximo salário |
+| Folha: Despejar, Tarefa, Gasto ou Nota | `captura/NovaEntradaSheet.tsx`, `captura/GastoForm.tsx`, `shared/entryParse.ts`, `shared/capturaFolha.ts` | `+` da Início. Tarefas só Tarefa e Despejar. Carteira e a aba Gasto: valor, categoria, pasta, marcador, limite e, no ícone de opções, Horas extras e próximo salário (janela à parte) |
 | Compras do Dump viram subtarefas ("passar no mercado, comprar queijo, banana") | `shared/entryParse.ts` (`parseDespejo`, `montarDespejo`), `captura/NovaEntradaSheet.tsx` | Dump. Setas na linha juntam no item de cima ou soltam |
-| Lançamento longo da Carteira | `CaptureSheet.tsx`, `CaptureExpenseFields.tsx` | Continua nos botões de dentro da Carteira que pedem o estúdio |
+| Lançamento longo da Carteira | `CaptureSheet.tsx`, `CaptureExpenseFields.tsx` | Continua nos botões de dentro da Carteira que pedem o estúdio. Ordem: tipo, descrição e valor, data, categoria, pagamento, repetir, contas fixas, pasta. Horas extras e próximo salário abrem em janela à parte (`LinhaHorasExtras`) e seguem em Contas > Salário |
 | Leitura do texto (hora, data, recorrência, valor, link) | `shared/entryParse.ts` | Sem modelo |
 | Estúdio de tarefa (formulário longo) | `CaptureSheet.tsx`, `CaptureTaskForm.tsx` | Botão "Nova tarefa" no computador |
 | Lembrete "lembrar às 18h" | `lib/pushNotifications.native.ts` | Aviso local |
