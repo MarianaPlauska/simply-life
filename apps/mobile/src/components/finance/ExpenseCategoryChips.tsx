@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { ScrollView, View } from 'react-native'
-import { seriesColor, type FinanceCategory } from '@simply-life/shared'
+import { type FinanceCategory } from '@simply-life/shared'
 import { Text, PressableScale, PrimaryButton } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useCategoryMetaStore } from '../../store/categoryMetaStore'
@@ -19,7 +19,7 @@ type Props = {
 /** Chips de categoria com ícone personalizável */
 export function ExpenseCategoryChips({ value, onChange, onEditCategories }: Props)
 {
-  const { colors, chart } = useTheme()
+  const { colors } = useTheme()
   const hydrate = useCategoryMetaStore((s) => s.hydrate)
   const resolve = useCategoryMetaStore((s) => s.resolve)
   const map = useCategoryMetaStore((s) => s.map)
@@ -55,7 +55,6 @@ export function ExpenseCategoryChips({ value, onChange, onEditCategories }: Prop
         {
           const meta = resolve(id)
           const active = value === id
-          const accent = seriesColor(meta.color, chart)
           void map
           return (
             <PressableScale
@@ -67,34 +66,16 @@ export function ExpenseCategoryChips({ value, onChange, onEditCategories }: Prop
               style={{
                 minHeight: 44,
                 minWidth: 44,
-                paddingHorizontal: 12,
-                borderRadius: 999,
+                paddingHorizontal: 4,
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 12,
-                backgroundColor: active ? `${accent}38` : colors.fill,
-                borderWidth: 1,
-                borderColor: active ? accent : colors.hairline,
+                gap: 6,
+                borderBottomWidth: 2,
+                borderBottomColor: active ? colors.brandInk : 'transparent',
               }}
             >
-              <View
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 999,
-                  backgroundColor: accent,
-                }}
-              />
-              <FinanceIcon name={String(meta.icon)} size={16} color={accent} />
-              <Text
-                variant="caption"
-                style={{
-                  fontWeight: '600',
-                  color: active ? colors.ink : colors.inkMuted,
-                }}
-              >
-                {meta.label}
-              </Text>
+              <FinanceIcon name={String(meta.icon)} size={18} color={active ? colors.brandInk : colors.inkMuted} />
+              <Text variant="caption" color={active ? colors.ink : colors.inkMuted}>{meta.label}</Text>
             </PressableScale>
           )
         })}
@@ -121,7 +102,7 @@ export function ExpenseFixasChips({
   onEditFixas?: () => void
 })
 {
-  const { colors, chart } = useTheme()
+  const { colors } = useTheme()
   const hydrate = useFixaMetaStore((s) => s.hydrate)
   const resolve = useFixaMetaStore((s) => s.resolve)
   const map = useFixaMetaStore((s) => s.map)
@@ -159,7 +140,6 @@ export function ExpenseFixasChips({
           {fixas.slice(0, 12).map((f) =>
           {
             const meta = resolve(f.id, f.categoria)
-            const accent = meta.urgencia === 1 ? colors.danger : seriesColor(meta.color, chart)
             void map
             return (
               <PressableScale
@@ -168,26 +148,14 @@ export function ExpenseFixasChips({
                 accessibilityLabel={`Usar ${f.nome}`}
                 style={{
                   minHeight: 44,
-                  paddingHorizontal: 12,
-                  borderRadius: 14,
+                  paddingHorizontal: 4,
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 12,
-                  backgroundColor: `${accent}22`,
-                  borderWidth: 1,
-                  borderColor: accent,
+                  gap: 6,
                 }}
               >
-                <View
-                  style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: 999,
-                    backgroundColor: accent,
-                  }}
-                />
-                <FinanceIcon name={meta.icon} size={16} color={accent} />
-                <Text variant="caption" style={{ fontWeight: '600' }} numberOfLines={1}>
+                <FinanceIcon name={meta.icon} size={18} color={meta.urgencia === 1 ? colors.danger : colors.inkMuted} />
+                <Text variant="caption" numberOfLines={1}>
                   {f.nome}
                 </Text>
                 {meta.urgencia === 1 ? (

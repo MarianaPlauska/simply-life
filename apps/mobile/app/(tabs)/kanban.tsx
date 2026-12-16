@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
+import { Icon } from '../../src/ui/Icon'
 import { Modal } from '../../src/ui/Modal'
 import { useLocalSearchParams } from 'expo-router'
 import { syncGmailNow, type AxelDecisionEvent } from '@simply-life/shared'
@@ -170,9 +171,9 @@ export default function KanbanScreen()
                 accessibilityRole="button"
                 accessibilityLabel="Mais vistas"
                 onPress={() => setMaisAberto(true)}
-                style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
+                style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.65 : 1 })}
               >
-                <Text variant="label" color={colors.inkMuted}>Mais</Text>
+                <Icon name="ellipsis-horizontal" size={20} color={colors.inkMuted} />
               </Pressable>
             )}
           />

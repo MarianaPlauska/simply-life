@@ -17,6 +17,7 @@ import
   localTodayIso,
   parseDespejo,
   parseEntrada,
+  montarDespejo,
   isoMonthsFrom,
   stampListTag,
   tomDoLimite,
@@ -27,7 +28,7 @@ import
 } from '@simply-life/shared'
 import { Modal } from '../../ui/Modal'
 import { CloseButton, PrimaryButton, Text } from '../../ui'
-import { Icon } from '../../ui/Icon'
+import { Icon, type IconName } from '../../ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useCaptureStore, type CaptureKind } from '../../store/captureStore'
 import { useAuthStore } from '../../store/authStore'
@@ -259,6 +260,21 @@ function aplicar(base: EntradaLida, hide: Set<EntradaChipId>, manual: Manual, ho
   }
 }
 
+function BotaoLinha({ icone, rotulo, onPress }: { icone: IconName; rotulo: string; onPress: () => void })
+{
+  const { colors } = useTheme()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={rotulo}
+      onPress={onPress}
+      style={({ pressed }) => ({ width: 40, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.65 : 1 })}
+    >
+      <Icon name={icone} size={18} color={colors.inkMuted} />
+    </Pressable>
+  )
+}
+
 export function NovaEntradaSheet()
 {
   const { colors, space } = useTheme()
@@ -288,6 +304,7 @@ export function NovaEntradaSheet()
   const [tipoLinha, setTipoLinha] = useState<Record<string, TipoDump>>({})
   const [valorLinha, setValorLinha] = useState<Record<string, string>>({})
   const [fora, setFora] = useState<Set<string>>(() => new Set())
+  const [pais, setPais] = useState<Record<string, string | null>>({})
   const [hide, setHide] = useState<Set<EntradaChipId>>(() => new Set())
   const [manual, setManual] = useState<Manual>({})
   const [painel, setPainel] = useState<Painel>(null)
@@ -319,6 +336,7 @@ export function NovaEntradaSheet()
     setTipoLinha({})
     setValorLinha({})
     setFora(new Set())
+    setPais({})
     setHide(new Set())
     setManual({})
     setPainel(null)
@@ -365,26 +383,25 @@ export function NovaEntradaSheet()
   const tipo: EntradaTipo = tiposOk.includes(tipoBruto) ? tipoBruto : (tiposOk[0] ?? 'tarefa')
   const modoLockOk = modoLock && modos.some((m) => m.id === modoLock) ? modoLock : null
   const modo: Modo = modoLockOk ?? (despejo.length > 1 && modos.some((m) => m.id === 'despejar') ? 'despejar' : tipo)
-  const linhasVivas = despejo
-    .map((item, i) =>
-    {
-      const chave = chaveLinha(i, item.linha)
-      const sugerido: TipoDump = podeAmbos && item.tambemTarefa && item.tambemGasto
-        ? 'ambos'
-        : tiposOk.includes(item.tipoSugerido)
-          ? item.tipoSugerido
-          : 'tarefa'
-      const escolhido = tipoLinha[chave]
-      const tipoItem: TipoDump = escolhido && tiposDumpOk.includes(escolhido) ? escolhido : sugerido
-      const centsEfetivo = centavosDeTexto(valorLinha[chave] ?? '') ?? item.amountCents
-      return {
-        item,
-        chave,
-        tipoItem,
-        centsEfetivo,
-      }
-    })
-    .filter((row) => !fora.has(row.chave))
+  const linhasDespejo = despejo.map((item, i) => ({ item, chave: chaveLinha(i, item.linha) }))
+  const gruposVivos = montarDespejo(linhasDespejo, pais, fora).map(({ linha: { item, chave }, filhos }) =>
+  {
+    // com subtarefas, a linha precisa ser tarefa; o valor dos itens soma nela
+    const tiposLinha = filhos.length > 0
+      ? tiposDumpOk.filter((t) => t === 'tarefa' || t === 'ambos')
+      : tiposDumpOk
+    const valores = [item, ...filhos.map((f) => f.item)].flatMap((it) => it.amountCents ?? [])
+    const centsLido = valores.length > 0 ? valores.reduce((a, b) => a + b, 0) : null
+    const sugerido: TipoDump = podeAmbos && (filhos.length > 0 ? centsLido != null : item.tambemTarefa && item.tambemGasto)
+      ? 'ambos'
+      : filhos.length === 0 && tiposOk.includes(item.tipoSugerido)
+        ? item.tipoSugerido
+        : 'tarefa'
+    const escolhido = tipoLinha[chave]
+    const tipoItem: TipoDump = escolhido && tiposLinha.includes(escolhido) ? escolhido : sugerido
+    const centsEfetivo = centavosDeTexto(valorLinha[chave] ?? '') ?? centsLido
+    return { item, chave, filhos, tiposLinha, tipoItem, centsLido, centsEfetivo }
+  })
 
   const larga = largura >= 768 || central
   const fracao = snap === 'alto' ? 0.92 : 0.55
@@ -465,6 +482,7 @@ export function NovaEntradaSheet()
       setTipoLinha({})
       setValorLinha({})
       setFora(new Set())
+      setPais({})
       if (res.notice) setAvisoOrganizar(res.notice)
     }
     finally
@@ -498,9 +516,11 @@ export function NovaEntradaSheet()
     tipoItem: TipoDump,
     frase: string,
     centsEfetivo: number | null,
+    checklist: string[],
   ) =>
   {
     const titulo = (item.titulo || frase).trim()
+    const tituloGasto = titulo.replace(/^(?:comprar|pagar|gastar)\s+/i, '').trim() || titulo
     const data = tipoItem === 'nota' ? null : (item.date ?? hoje)
     const valor = centsEfetivo != null && centsEfetivo > 0 ? centsEfetivo / 100 : 0
     if (tipoItem === 'tarefa' || tipoItem === 'ambos')
@@ -516,10 +536,10 @@ export function NovaEntradaSheet()
         dataVencimento: data,
         horaMinutos: item.horaMinutos,
         ...(item.durationMin ? { estimativaMinutos: item.durationMin } : {}),
+        checklist,
       })
       if (tipoItem === 'ambos')
       {
-        const tituloGasto = titulo.replace(/^(?:comprar|pagar|gastar)\s+/i, '').trim() || titulo
         const res = await addExpenseFromText(`${tituloGasto} ${valor.toFixed(2).replace('.', ',')}`, isGuest, {
           lido: { titulo: tituloGasto, valor },
           data: data ?? hoje,
@@ -531,8 +551,8 @@ export function NovaEntradaSheet()
     }
     if (tipoItem === 'gasto')
     {
-      const res = await addExpenseFromText(`${titulo} ${valor.toFixed(2).replace('.', ',')}`, isGuest, {
-        lido: { titulo, valor },
+      const res = await addExpenseFromText(`${tituloGasto} ${valor.toFixed(2).replace('.', ',')}`, isGuest, {
+        lido: { titulo: tituloGasto, valor },
         data: data ?? hoje,
         tipo: 'despesa',
       })
@@ -549,7 +569,7 @@ export function NovaEntradaSheet()
     if (saving) return
     if (modo === 'despejar')
     {
-      if (linhasVivas.length === 0)
+      if (gruposVivos.length === 0)
       {
         setError('Escreva uma coisa por linha.')
         return
@@ -558,9 +578,9 @@ export function NovaEntradaSheet()
       setError(null)
       try
       {
-        for (const row of linhasVivas)
+        for (const row of gruposVivos)
         {
-          await salvarLinha(row.item, row.tipoItem, row.item.linha, row.centsEfetivo)
+          await salvarLinha(row.item, row.tipoItem, row.item.linha, row.centsEfetivo, row.filhos.map((f) => f.item.passo))
         }
         hapticLight()
         closeCapture()
@@ -880,104 +900,113 @@ export function NovaEntradaSheet()
               </View>
             ) : null}
 
-            {modo === 'despejar' && linhasVivas.length > 0 ? (
+            {modo === 'despejar' && gruposVivos.length > 0 ? (
               <View>
-                {linhasVivas.map((row, idx) =>
+                {gruposVivos.map((row, idx) =>
                 {
+                  const { filhos } = row
+                  const nome = row.item.titulo || row.item.linha
                   const meta = metaDespejo(row.item, row.tipoItem, row.centsEfetivo)
-                  const pedirValor = (row.tipoItem === 'ambos' || row.tipoItem === 'gasto') && row.item.amountCents == null
+                  const pedirValor = (row.tipoItem === 'ambos' || row.tipoItem === 'gasto') && row.centsLido == null
+                  const acima = gruposVivos[idx - 1]
+                  const podeJuntar = acima != null && tiposDumpOk.includes('tarefa')
                   return (
                     <View
                       key={row.chave}
                       style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 8,
-                        minHeight: 46,
-                        paddingVertical: 6,
-                        borderBottomWidth: idx < linhasVivas.length - 1 ? 1 : 0,
+                        paddingVertical: 2,
+                        borderBottomWidth: idx < gruposVivos.length - 1 ? 1 : 0,
                         borderBottomColor: colors.hairline,
                       }}
                     >
-                      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                        <Text variant="body" numberOfLines={1}>
-                          {row.item.titulo || row.item.linha}
-                        </Text>
-                        {meta ? (
-                          <Text variant="micro" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
-                            {meta}
-                          </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48 }}>
+                        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                          <Text variant="body" numberOfLines={2}>{nome}</Text>
+                          {meta ? (
+                            <Text variant="micro" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+                              {meta}
+                            </Text>
+                          ) : null}
+                        </View>
+                        {pedirValor ? (
+                          <TextInput
+                            value={valorLinha[row.chave] ?? ''}
+                            onChangeText={(next) =>
+                            {
+                              setValorLinha((atual) => ({ ...atual, [row.chave]: next }))
+                              setError(null)
+                            }}
+                            placeholder="Valor"
+                            placeholderTextColor={colors.inkFaint}
+                            keyboardType="decimal-pad"
+                            accessibilityLabel={`Valor para ${nome}`}
+                            style={{
+                              width: 56,
+                              minHeight: 44,
+                              paddingHorizontal: 2,
+                              color: colors.ink,
+                              fontSize: 13,
+                              textAlign: 'right',
+                              fontVariant: ['tabular-nums'],
+                            }}
+                          />
                         ) : null}
-                      </View>
-                      {pedirValor ? (
-                        <TextInput
-                          value={valorLinha[row.chave] ?? ''}
-                          onChangeText={(next) =>
-                          {
-                            setValorLinha((atual) => ({ ...atual, [row.chave]: next }))
-                            setError(null)
-                          }}
-                          placeholder="R$ 0"
-                          placeholderTextColor={colors.inkFaint}
-                          keyboardType="decimal-pad"
-                          accessibilityLabel={`Valor para ${row.item.titulo || row.item.linha}`}
-                          style={{
-                            width: 64,
-                            minHeight: 34,
-                            paddingVertical: 4,
-                            paddingHorizontal: 2,
-                            borderBottomWidth: 1,
-                            borderBottomColor: colors.hairlineStrong,
-                            color: colors.ink,
-                            fontSize: 13,
-                            textAlign: 'right',
-                            fontVariant: ['tabular-nums'],
-                          }}
+                        {row.tiposLinha.length > 1 ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Tipo ${rotuloTipoDump(row.tipoItem)}. Toque para trocar.`}
+                            onPress={() =>
+                            {
+                              setTipoLinha((atual) => ({
+                                ...atual,
+                                [row.chave]: proximoTipoDump(row.tipoItem, row.tiposLinha),
+                              }))
+                              setError(null)
+                            }}
+                            style={({ pressed }) => ({
+                              minHeight: 44,
+                              paddingHorizontal: 4,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              opacity: pressed ? 0.65 : 1,
+                            })}
+                          >
+                            <Text variant="micro" color={colors.inkMuted}>{rotuloTipoDump(row.tipoItem)}</Text>
+                          </Pressable>
+                        ) : (
+                          <Text variant="micro" color={colors.inkMuted}>{rotuloTipoDump(row.tipoItem)}</Text>
+                        )}
+                        {podeJuntar ? (
+                          <BotaoLinha
+                            icone="return-down-forward-outline"
+                            rotulo={`Virar subtarefa de ${acima.item.titulo || acima.item.linha}`}
+                            onPress={() => setPais((atual) => ({ ...atual, [row.chave]: acima.chave }))}
+                          />
+                        ) : null}
+                        <BotaoLinha
+                          icone="close"
+                          rotulo={`Tirar ${nome} da lista`}
+                          onPress={() => setFora((atual) => new Set(atual).add(row.chave))}
                         />
-                      ) : null}
-                      {tiposDumpOk.length > 1 ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`Tipo ${rotuloTipoDump(row.tipoItem)}. Toque para trocar.`}
-                        onPress={() =>
-                        {
-                          setTipoLinha((atual) => ({
-                            ...atual,
-                            [row.chave]: proximoTipoDump(row.tipoItem, tiposDumpOk),
-                          }))
-                          setError(null)
-                        }}
-                        hitSlop={6}
-                        style={({ pressed }) => ({
-                          minHeight: 36,
-                          paddingHorizontal: 4,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          opacity: pressed ? 0.65 : 1,
-                        })}
-                      >
-                        <Text
-                          variant="micro"
-                          color={row.tipoItem === 'ambos' || row.tipoItem === 'gasto' ? colors.brandInk : colors.inkMuted}
-                        >
-                          {rotuloTipoDump(row.tipoItem)}
-                        </Text>
-                      </Pressable>
-                      ) : (
-                        <Text variant="micro" color={colors.inkMuted}>Tarefa</Text>
-                      )}
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Tirar da lista"
-                        onPress={() =>
-                        {
-                          setFora((atual) => new Set(atual).add(row.chave))
-                        }}
-                        hitSlop={8}
-                        style={{ minWidth: 32, minHeight: 36, alignItems: 'center', justifyContent: 'center' }}
-                      >
-                        <Icon name="close" size={16} color={colors.inkMuted} />
-                      </Pressable>
+                      </View>
+                      {filhos.map((filho) => (
+                        <View key={filho.chave} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingLeft: 12 }}>
+                          <Icon name="square-outline" size={16} color={colors.inkMuted} />
+                          <Text variant="caption" numberOfLines={2} style={{ flex: 1, minWidth: 0, marginLeft: 6 }}>
+                            {filho.item.passo}
+                          </Text>
+                          <BotaoLinha
+                            icone="return-up-back-outline"
+                            rotulo={`Soltar ${filho.item.passo} da tarefa`}
+                            onPress={() => setPais((atual) => ({ ...atual, [filho.chave]: null }))}
+                          />
+                          <BotaoLinha
+                            icone="close"
+                            rotulo={`Tirar ${filho.item.passo} da lista`}
+                            onPress={() => setFora((atual) => new Set(atual).add(filho.chave))}
+                          />
+                        </View>
+                      ))}
                     </View>
                   )
                 })}
@@ -1292,13 +1321,13 @@ export function NovaEntradaSheet()
           ) : null}
 
           <PrimaryButton
-            label={modo === 'despejar' ? `Salvar tudo (${linhasVivas.length})` : modo === 'gasto' ? (gasto.receita ? 'Salvar receita' : 'Salvar despesa') : 'Salvar'}
+            label={modo === 'despejar' ? `Salvar tudo (${gruposVivos.length})` : modo === 'gasto' ? (gasto.receita ? 'Salvar receita' : 'Salvar despesa') : 'Salvar'}
             block
             loading={saving}
             disabled={
               saving
               || (modo === 'despejar'
-                ? linhasVivas.length === 0
+                ? gruposVivos.length === 0
                 : modo === 'gasto'
                   ? !((gasto.cents != null && gasto.cents > 0) || gasto.titulo.trim().length > 0 || gasto.nota.trim().length > 0)
                   : !text.trim())

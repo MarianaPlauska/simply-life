@@ -85,7 +85,7 @@ O AXEL não usa modelo na Início, na captura nem no `ingest`. Telas antigas que
 
 ## Tarefas
 
-Seletor de primeiro nível no celular e no tablet: **Dia**, **Kanban**, **Meu Mundo**. No computador as mesmas vistas são subitens de Tarefas na barra lateral. O resto fica em **Mais**.
+Seletor de primeiro nível no celular e no tablet: **Dia**, **Kanban**, **Meu Mundo**. No computador as mesmas vistas são subitens de Tarefas na barra lateral. O resto fica em **Mais** (ícone de três pontos no cabeçalho).
 
 | Função | Onde | Visível |
 | --- | --- | --- |
@@ -171,7 +171,8 @@ Toda conta de tempo usa `minutosDaTarefa` (`shared/tasks.ts`): a estimativa da t
 
 | Função | Onde | Visível |
 | --- | --- | --- |
-| Folha: Despejar, Tarefa, Gasto ou Nota | `captura/NovaEntradaSheet.tsx`, `captura/GastoForm.tsx`, `shared/entryParse.ts`, `shared/capturaFolha.ts` | `+` da Início. Tarefas só Tarefa e Despejar. Carteira e a aba Gasto: valor, categoria, pasta, marcador, limite e, em Mais opções, o próximo salário |
+| Folha: Despejar, Tarefa, Gasto ou Nota | `captura/NovaEntradaSheet.tsx`, `captura/GastoForm.tsx`, `shared/entryParse.ts`, `shared/capturaFolha.ts` | `+` da Início. Tarefas só Tarefa e Despejar. Carteira e a aba Gasto: valor, categoria, pasta, marcador, limite e, no ícone de opções, o próximo salário |
+| Compras do Dump viram subtarefas ("passar no mercado, comprar queijo, banana") | `shared/entryParse.ts` (`parseDespejo`, `montarDespejo`), `captura/NovaEntradaSheet.tsx` | Dump. Setas na linha juntam no item de cima ou soltam |
 | Lançamento longo da Carteira | `CaptureSheet.tsx`, `CaptureExpenseFields.tsx` | Continua nos botões de dentro da Carteira que pedem o estúdio |
 | Leitura do texto (hora, data, recorrência, valor, link) | `shared/entryParse.ts` | Sem modelo |
 | Estúdio de tarefa (formulário longo) | `CaptureSheet.tsx`, `CaptureTaskForm.tsx` | Botão "Nova tarefa" no computador |

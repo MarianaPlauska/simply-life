@@ -1,5 +1,6 @@
 import {
   addDaysIso,
+  agruparItensDespejo,
   buildDumpAiRequest,
   localTodayIso,
   parseDespejo,
@@ -7,6 +8,7 @@ import {
   type DespejoItem,
   type DumpAiItem,
   type DumpAiResponse,
+  type EntradaLida,
   type EntradaTipo,
 } from '@simply-life/shared'
 import { apiFetch } from './apiBase'
@@ -44,7 +46,7 @@ function tipoDoItem(raw: DumpAiItem, fallback: EntradaTipo): EntradaTipo
   return fallback
 }
 
-function paraDespejoItem(raw: DumpAiItem, ref: Date): DespejoItem | null
+function paraDespejoItem(raw: DumpAiItem, ref: Date): (EntradaLida & { linha: string }) | null
 {
   const linha = typeof raw.linha === 'string' && raw.linha.trim()
     ? raw.linha.trim()
@@ -158,10 +160,10 @@ export async function organizarTextoDump(
 
     const mapped = json.items
       .map((item) => paraDespejoItem(item, ref))
-      .filter((item): item is DespejoItem => item !== null)
+      .filter((item): item is EntradaLida & { linha: string } => item !== null)
 
     if (mapped.length === 0) return { items: local, refined: false }
-    return { items: mapped, refined: true }
+    return { items: agruparItensDespejo(mapped, ref), refined: true }
   }
   catch
   {

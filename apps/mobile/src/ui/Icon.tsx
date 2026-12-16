@@ -30,6 +30,7 @@ import { CircleIcon } from 'phosphor-react-native/src/icons/Circle'
 import { ClockIcon } from 'phosphor-react-native/src/icons/Clock'
 import { ClockCounterClockwiseIcon } from 'phosphor-react-native/src/icons/ClockCounterClockwise'
 import { ArrowBendDownRightIcon } from 'phosphor-react-native/src/icons/ArrowBendDownRight'
+import { ArrowBendUpLeftIcon } from 'phosphor-react-native/src/icons/ArrowBendUpLeft'
 import { ExportIcon } from 'phosphor-react-native/src/icons/Export'
 import { CloudIcon } from 'phosphor-react-native/src/icons/Cloud'
 import { CloudLightningIcon } from 'phosphor-react-native/src/icons/CloudLightning'
@@ -422,6 +423,8 @@ const BY_NAME: Record<string, ComponentType<IconProps>> = {
   reload: ClockCounterClockwiseIcon,
   /** Adiado, ficou para depois */
   'return-down-forward': ArrowBendDownRightIcon,
+  /** Soltar do grupo de cima */
+  'return-up-back': ArrowBendUpLeftIcon,
   /** Compartilhar ou exportar */
   share: ExportIcon,
   timer: TimerIcon,

@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, View } from 'react-native'
+import { Pressable, ScrollView, TextInput, View } from 'react-native'
 import { useState } from 'react'
 import { todayIso, isoDaysFromNow, type FinanceCategory, type FinanceEscopo } from '@simply-life/shared'
 import { Field, Text } from '../ui'
@@ -27,23 +27,18 @@ function ChoiceChip({
   const { colors } = useTheme()
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
       onPress={onPress}
       style={{
-        minHeight: 40,
-        paddingHorizontal: 12,
-        borderRadius: 8,
+        minHeight: 44,
+        paddingHorizontal: 4,
         justifyContent: 'center',
-        backgroundColor: active ? colors.axelMuted : colors.hairline,
-        borderWidth: 1,
-        borderColor: active ? colors.axel : colors.hairline,
+        borderBottomWidth: 2,
+        borderBottomColor: active ? colors.brandInk : 'transparent',
       }}
     >
-      <Text
-        variant="caption"
-        style={{ fontWeight: '600', color: active ? colors.ink : colors.inkMuted }}
-      >
-        {label}
-      </Text>
+      <Text variant="caption" color={active ? colors.ink : colors.inkMuted}>{label}</Text>
     </Pressable>
   )
 }
@@ -126,7 +121,7 @@ export function CaptureExpenseFields({
 
       <View style={{ gap: 12 }}>
         <Text variant="caption" muted>
-          Pasta: gastos da mesma história ficam juntos.
+          Pasta
         </Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -146,17 +141,27 @@ export function CaptureExpenseFields({
           </View>
         </ScrollView>
         {onCreateFolder ? (
-          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-end' }}>
-            <View style={{ flex: 1 }}>
-              <Field
-                tone="sand"
-                label="Nova pasta"
-                value={novaPasta}
-                placeholder="Ex: Viagem, reforma, casamento"
-                onChangeText={setNovaPasta}
-              />
-            </View>
+          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <TextInput
+              value={novaPasta}
+              onChangeText={setNovaPasta}
+              placeholder="Nome da pasta"
+              placeholderTextColor={colors.inkFaint}
+              accessibilityLabel="Nome da pasta"
+              style={{
+                flex: 1,
+                minWidth: 0,
+                minHeight: 44,
+                color: colors.ink,
+                fontSize: 15,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.hairline,
+              }}
+            />
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Criar pasta"
+              disabled={!novaPasta.trim()}
               onPress={() =>
               {
                 const id = onCreateFolder(novaPasta)
@@ -167,16 +172,13 @@ export function CaptureExpenseFields({
                 }
               }}
               style={{
+                minWidth: 44,
                 minHeight: 44,
-                paddingHorizontal: 14,
-                borderRadius: 12,
+                alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: colors.axelMuted,
               }}
             >
-              <Text variant="caption" style={{ fontWeight: '700' }}>
-                Criar
-              </Text>
+              <Text variant="caption" color={novaPasta.trim() ? colors.brandInk : colors.inkMuted}>Criar</Text>
             </Pressable>
           </View>
         ) : null}

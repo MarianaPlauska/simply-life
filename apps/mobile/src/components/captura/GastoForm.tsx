@@ -161,14 +161,11 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
         inputMode="decimal"
         style={{
           minHeight: 52,
-          borderRadius: 10,
-          paddingHorizontal: 14,
-          backgroundColor: colors.fill,
           color: colors.ink,
           fontSize: 22,
           fontVariant: ['tabular-nums'],
-          borderWidth: 1,
-          borderColor: colors.hairlineStrong,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.hairline,
         }}
       />
 
@@ -187,13 +184,10 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
         placeholderTextColor={colors.inkFaint}
         style={{
           minHeight: 48,
-          borderRadius: 10,
-          paddingHorizontal: 14,
-          backgroundColor: colors.fill,
           color: colors.ink,
           fontSize: 16,
-          borderWidth: 1,
-          borderColor: colors.hairlineStrong,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.hairline,
         }}
       />
 
@@ -300,12 +294,11 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
               placeholderTextColor={colors.inkFaint}
               style={{
                 flex: 1,
+                minWidth: 0,
                 minHeight: 44,
-                borderRadius: 8,
-                paddingHorizontal: 12,
                 color: colors.ink,
-                borderWidth: 1,
-                borderColor: colors.hairline,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.hairline,
               }}
             />
             <Pressable
@@ -369,8 +362,14 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
             {value.cardId ? (cards.find((c) => c.id === value.cardId)?.nome ?? 'Cartão') : 'Conta'}
           </Text>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => setMais((v) => !v)} style={{ minHeight: 44, justifyContent: 'center' }}>
-          <Text variant="caption" color={colors.inkMuted}>{mais ? 'Menos opções' : 'Mais opções'}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={mais ? 'Menos opções' : 'Mais opções'}
+          accessibilityState={{ expanded: mais }}
+          onPress={() => setMais((v) => !v)}
+          style={({ pressed }) => ({ width: 44, height: 44, marginLeft: 'auto', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.65 : 1 })}
+        >
+          <Icon name="options-outline" size={20} color={mais ? colors.ink : colors.inkMuted} />
         </Pressable>
       </View>
 
@@ -433,10 +432,9 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
             placeholderTextColor={colors.inkFaint}
             style={{
               minHeight: 44,
-              borderRadius: 8,
-              paddingHorizontal: 12,
               color: colors.ink,
-              backgroundColor: colors.fill,
+              borderBottomWidth: 1,
+              borderBottomColor: colors.hairline,
             }}
           />
           {mostrarSalario ? <ProximoSalario /> : null}

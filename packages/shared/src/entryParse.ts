@@ -284,7 +284,9 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
   }
 
   const tituloBruto = cleanTitle(rest)
-  const tituloBase = tipoSugerido === 'gasto' ? limparTituloGasto(tituloBruto) : tituloBruto
+  // "pagar conta" sem valor ainda é algo a fazer: o verbo fica
+  const pagarDepois = amountCents == null && /\bpagar\b/i.test(tituloBruto)
+  const tituloBase = tipoSugerido === 'gasto' && !pagarDepois ? limparTituloGasto(tituloBruto) : tituloBruto
   const titulo = tituloBase || (tipoSugerido === 'gasto' ? 'Gasto' : 'Tarefa')
 
   const chips: EntradaChip[] = []
@@ -323,7 +325,13 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
   }
 }
 
-export type DespejoItem = EntradaLida & { linha: string }
+export type DespejoItem = EntradaLida & {
+  linha: string
+  /** Entra no checklist da última linha acima que não é subtarefa. */
+  subtarefa: boolean
+  /** Como a linha aparece quando vira item de checklist: "comprar queijo" vira "queijo". */
+  passo: string
+}
 
 const INTENCAO_COMPRA = /\b(?:comprar|comprei|pagar|paguei|gastar|gastei|custou|mercado|supermercado|presente|boleto|fatura|pix|aluguel|farm[aá]cia|uber|lanche)\b/i
 const GASTO_DIRETO = /\b(?:comprei|paguei|gastei|custou)\b/i
@@ -400,7 +408,70 @@ function expandirListaVirgula(seg: string): string[]
   return partes
 }
 
-function splitDespejoSegmentos(text: string): string[]
+// `\b` falha depois de letra acentuada, por isso o fim da palavra é explícito
+const LUGAR = '(?:(?:super|hiper)?mercado|mercadinho|feira|hortifruti|sacol[aã]o|padaria|a[cç]ougue|farm[aá]cia|drogaria|atacad[aã]o|papelaria|shopping|compras)(?=\\s|$|[,.:;])'
+const TEM_LUGAR = new RegExp(`(?:^|\\s)${LUGAR}`, 'i')
+const IDA = new RegExp(
+  '^(?:(?:tenho\\s+que|preciso|vou|quero|lembrar\\s+de)\\s+)?'
+  + '((?:passar|ir|dar\\s+um\\s+pulo|dar\\s+uma\\s+passada)\\s+(?:no|na|ao|à|a|pro|pra|(?:para|at[eé])\\s+[oa])\\s+|fazer\\s+(?:(?:o|a|as)\\s+)?)?'
+  + `${LUGAR}(?:\\s+(?:do|da|de|perto)\\s+\\S+(?:\\s+\\S+){0,3})?$`,
+  'i',
+)
+const CORTE_IDA = /\s*(?:,(?!\d)|:(?!\d)|\s(?:e|pra|para)\s+(?=comprar\s)|\s(?=comprar\s))\s*/i
+const COMECA_COMPRAR = /^comprar\s+(?:(?:o|a|os|as)\s+)?/i
+const MARCADOR_LISTA = /^[\s\-*•]+/
+const INFINITIVO = /^(?!a[cç][uú]car|colher|talher)\S{2,}[aei]r(?:\s|$)/i
+const COMPROMISSO = /^(?:academia|dentista|m[eé]dic[oa]|consulta|exame|reuni[aã]o|aula|prova|escola|faculdade|trabalho|banco|correios?|igreja|anivers[aá]rio|festa|show|viagem|treino|terapia)(?=\s|$)/i
+
+function semComprar(linha: string): string
+{
+  return cleanTitle(linha.replace(MARCADOR_LISTA, '').replace(COMECA_COMPRAR, ''))
+}
+
+function comecaComVerbo(texto: string): boolean
+{
+  return CLAUSULA_INDEPENDENTE.test(texto) || INFINITIVO.test(texto)
+}
+
+function pareceItem(texto: string): boolean
+{
+  return texto.length > 0
+    && texto.split(/\s+/).length <= 5
+    && !comecaComVerbo(texto)
+    && !COMPROMISSO.test(texto)
+    && !TEM_LUGAR.test(texto)
+}
+
+/** Vírgulas e "e" de uma lista de compras. "lavar e passar roupa" continua inteiro. */
+function separarCompras(texto: string): string[]
+{
+  return texto.split(/,(?!\d)\s*/).flatMap((parte) =>
+  {
+    const saida: string[] = []
+    for (const pedaco of parte.trim().split(/\s+e\s+/i))
+    {
+      const anterior = saida[saida.length - 1]
+      if (anterior == null || pareceItem(semComprar(anterior)) || CLAUSULA_INDEPENDENTE.test(pedaco)) saida.push(pedaco)
+      else saida[saida.length - 1] = `${anterior} e ${pedaco}`
+    }
+    return saida
+  }).filter(Boolean)
+}
+
+type Segmento = { linha: string; bloco: number; abreLista: boolean }
+
+/** "passar no mercado, comprar queijo e banana" vira a ida e os itens. Sem ida no começo, devolve nulo. */
+function separarIda(seg: string, ref: Date): { partes: string[]; abreLista: boolean } | null
+{
+  const frase = SO_DATA_INICIO.test(seg) ? seg.replace(',', ' ') : seg
+  const corte = CORTE_IDA.exec(frase)
+  const ida = corte ? frase.slice(0, corte.index) : frase
+  if (!IDA.test(parseEntrada(ida, ref).titulo)) return null
+  const resto = corte ? frase.slice(corte.index + corte[0].length) : ''
+  return { partes: [ida, ...separarCompras(resto)], abreLista: corte?.[0].trim() === ':' }
+}
+
+function splitDespejoSegmentos(text: string, ref: Date): Segmento[]
 {
   const urls: string[] = []
   const protegido = text.replace(/https?:\/\/[^\s]+/gi, (match) =>
@@ -410,17 +481,173 @@ function splitDespejoSegmentos(text: string): string[]
     const idx = urls.push(limpo) - 1
     return `__URL_${idx}__${sobra}`
   })
+  let naLista = false
   return protegido
     .split(/\r?\n|;\s*|\.\s+/)
     .map((parte) => parte.replace(/__URL_(\d+)__/g, (_, i) => urls[Number(i)] ?? '').trim())
     .filter((linha) => linha.length > 0)
-    .flatMap(expandirListaVirgula)
+    .flatMap((linha, bloco) =>
+    {
+      const ida = separarIda(linha, ref)
+      const continua = !ida && naLista && COMECA_COMPRAR.test(linha)
+      naLista = Boolean(ida) || continua
+      const partes = ida?.partes ?? (continua ? separarCompras(linha) : expandirListaVirgula(linha))
+      return partes.map((parte, i) => ({ linha: parte, bloco, abreLista: i === 0 && Boolean(ida?.abreLista) }))
+    })
 }
 
-/** Várias coisas, por linha, ponto final, ponto e vírgula ou lista com vírgulas. Cada trecho passa por `parseEntrada`. */
+const SO_QUANDO = new Set<EntradaChipId>(['date', 'time', 'repeat'])
+
+/**
+ * Compra depois de uma ida ("passar no mercado") vira subtarefa dela.
+ * Item com valor próprio, horário de outra coisa ou outro lugar fica solto.
+ * Nome sem verbo só entra na mesma frase da ida ou depois que a lista abriu (dois pontos ou "comprar").
+ */
+function agruparCompras(itens: DespejoItem[], segmentos: Segmento[], ref: Date): DespejoItem[]
+{
+  const grupos: DespejoItem[][] = []
+  let grupo: DespejoItem[] | null = null
+  let blocoIda = -1
+  let temVerboIda = false
+  let aberta = false
+  let seguida = false
+
+  itens.forEach((item, i) =>
+  {
+    const seg = segmentos[i]!
+    const ida = IDA.exec(item.titulo)
+    if (ida)
+    {
+      grupo = [item]
+      grupos.push(grupo)
+      blocoIda = seg.bloco
+      temVerboIda = Boolean(ida[1])
+      aberta = seg.abreLista
+      seguida = true
+      return
+    }
+
+    const pai = grupo?.[0]
+    const mesmaFrase = seg.bloco === blocoIda
+    const texto = semComprar(item.linha)
+    const explicita = COMECA_COMPRAR.test(item.linha.replace(MARCADOR_LISTA, ''))
+    const lido = parseEntrada(texto, ref)
+    // "comprar 2 leites": o número é quantidade, não preço
+    const temValor = lido.amountCents != null || (item.amountCents != null && !/^\d/.test(texto))
+    const quando = lido.chips.length > 0
+    const herdaQuando = quando
+      && mesmaFrase
+      && (explicita || aberta)
+      && lido.chips.every((c) => SO_QUANDO.has(c.id))
+      && !pai?.chips.some((c) => SO_QUANDO.has(c.id))
+    const entra = pai
+      && (explicita ? mesmaFrase || seguida : seguida && (aberta || (mesmaFrase && temVerboIda)))
+      && !temValor
+      && (!quando || herdaQuando)
+      && !comecaComVerbo(texto)
+      && pareceItem(lido.titulo)
+
+    if (!grupo || !pai || !entra)
+    {
+      grupos.push([item])
+      seguida = false
+      if (!mesmaFrase) grupo = null
+      return
+    }
+
+    if (herdaQuando)
+    {
+      Object.assign(pai, {
+        date: lido.date,
+        time: lido.time,
+        horaMinutos: lido.horaMinutos,
+        rrule: lido.rrule,
+        weekdays: lido.weekdays,
+        chips: [...lido.chips, ...pai.chips],
+      })
+    }
+    if (grupo.length === 1)
+    {
+      Object.assign(pai, {
+        titulo: pai.titulo.charAt(0).toUpperCase() + pai.titulo.slice(1),
+        tipoSugerido: 'tarefa',
+        tambemTarefa: true,
+        tambemGasto: pai.amountCents != null,
+        date: pai.date ?? localTodayIso(ref),
+      })
+    }
+    grupo.push({
+      ...item,
+      ...(item.amountCents != null
+        ? {
+          titulo: cleanTitle(item.linha),
+          tipoSugerido: 'tarefa' as const,
+          date: item.date ?? localTodayIso(ref),
+          amountCents: null,
+          chips: item.chips.filter((c) => c.id !== 'money'),
+        }
+        : {}),
+      subtarefa: true,
+      passo: lido.titulo,
+    })
+    aberta = aberta || explicita
+    seguida = true
+  })
+
+  return grupos.flat()
+}
+
+/** Agrupa itens que não vieram do parser local. Cada item conta como uma linha. */
+export function agruparItensDespejo(itens: (EntradaLida & { linha: string })[], ref = new Date()): DespejoItem[]
+{
+  return agruparCompras(
+    itens.map((item) => ({ ...item, subtarefa: false, passo: semComprar(item.linha) })),
+    itens.map((item, bloco) => ({ linha: item.linha, bloco, abreLista: false })),
+    ref,
+  )
+}
+
+/**
+ * Várias coisas, por linha, ponto final, ponto e vírgula ou lista com vírgulas. Cada trecho passa por `parseEntrada`.
+ * A lista é plana: as subtarefas vêm logo depois da tarefa delas.
+ */
 export function parseDespejo(text: string, ref = new Date()): DespejoItem[]
 {
-  return splitDespejoSegmentos(text).map((linha) => ({ linha, ...parseEntrada(linha, ref) }))
+  const segmentos = splitDespejoSegmentos(text, ref)
+  const itens = segmentos.map(({ linha }) => ({ linha, subtarefa: false, passo: semComprar(linha), ...parseEntrada(linha, ref) }))
+  return agruparCompras(itens, segmentos, ref)
+}
+
+export type DespejoLinha = { chave: string; item: DespejoItem }
+
+/**
+ * Monta tarefa + subtarefas para a prévia e para salvar.
+ * `pais` guarda a escolha da pessoa: chave da tarefa de cima, ou nulo para soltar.
+ * Se a tarefa de cima saiu da lista, os itens dela voltam a ser linhas soltas.
+ */
+export function montarDespejo<T extends DespejoLinha>(
+  linhas: T[],
+  pais: Record<string, string | null> = {},
+  fora: ReadonlySet<string> = new Set(),
+): { linha: T; filhos: T[] }[]
+{
+  const paiDe = new Map<string, string | null>()
+  let ultima: string | null = null
+  for (const { chave, item } of linhas)
+  {
+    const escolhido = pais[chave]
+    paiDe.set(chave, escolhido !== undefined ? escolhido : item.subtarefa ? ultima : null)
+    if (!item.subtarefa) ultima = chave
+  }
+  const raiz = (chave: string): string =>
+  {
+    const pai = paiDe.get(chave)
+    return pai == null || fora.has(pai) ? chave : raiz(pai)
+  }
+  const vivas = linhas.filter((l) => !fora.has(l.chave))
+  return vivas
+    .filter((l) => raiz(l.chave) === l.chave)
+    .map((linha) => ({ linha, filhos: vivas.filter((l) => l !== linha && raiz(l.chave) === linha.chave) }))
 }
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseEntrada, parseDespejo } from '../entryParse'
+import { agruparItensDespejo, montarDespejo, parseEntrada, parseDespejo } from '../entryParse'
 import { formatTaskDueTimestamp, parseTaskDueTimestamp } from '../dates'
 
 /** Domingo, 13 dez 2026, no fuso do teste. Amanhã é 14. */
@@ -219,6 +219,8 @@ describe('parseEntrada: data escrita', () =>
     expect(pagar.amountCents).toBe(12000)
     expect(pagar.titulo).toBe('luz')
 
+    expect(parseEntrada('pagar conta', REF).titulo).toBe('pagar conta')
+
     const contextoSemValor = parseEntrada('presente do evandro', REF)
     expect(contextoSemValor.tipoSugerido).toBe('gasto')
     expect(contextoSemValor.amountCents).toBeNull()
@@ -300,3 +302,92 @@ describe('parseEntrada: data escrita', () =>
   })
 })
 
+
+describe('compras viram subtarefas da ida', () =>
+{
+  const linhas = (texto: string) => parseDespejo(texto, REF).map((item, i) => ({ chave: String(i), item }))
+  const resumo = (texto: string) => montarDespejo(linhas(texto)).map(({ linha, filhos }) => (
+    filhos.length ? [linha.item.titulo, filhos.map((f) => f.item.passo)] : linha.item.linha
+  ))
+
+  it('a frase do mercado vira uma tarefa com checklist e a conta fica fora', () =>
+  {
+    const texto = 'passar no mercado, comprar queijo, banana e pagar conta'
+    expect(resumo(texto)).toEqual([['Passar no mercado', ['queijo', 'banana']], 'pagar conta'])
+    const ida = parseDespejo(texto, REF)[0]
+    expect(ida.tipoSugerido).toBe('tarefa')
+    expect(ida.tambemGasto).toBe(false)
+    expect(ida.date).toBe('2026-12-13')
+  })
+
+  it.each([
+    ['ir ao mercado\ncomprar queijo\nbanana', [['Ir ao mercado', ['queijo', 'banana']]]],
+    ['passar no mercado, queijo, banana', [['Passar no mercado', ['queijo', 'banana']]]],
+    ['passar no mercado e comprar queijo e banana', [['Passar no mercado', ['queijo', 'banana']]]],
+    ['mercado: leite, pão de queijo, açúcar', [['Mercado', ['leite', 'pão de queijo', 'açúcar']]]],
+    ['mercado:\n- leite\n- pão', [['Mercado', ['leite', 'pão']]]],
+    ['passar no mercado\ncomprar pão de queijo, leite', [['Passar no mercado', ['pão de queijo', 'leite']]]],
+    ['ir na farmácia comprar 2 sabonetes', [['Ir na farmácia', ['2 sabonetes']]]],
+    ['passar no mercado, pagar conta, comprar queijo', [['Passar no mercado', ['queijo']], 'pagar conta']],
+    ['passar no mercado, comprar queijo, passar na farmácia, comprar dipirona', [
+      ['Passar no mercado', ['queijo']],
+      ['Passar na farmácia', ['dipirona']],
+    ]],
+  ])('agrupa: %s', (texto, esperado) =>
+  {
+    expect(resumo(texto)).toEqual(esperado)
+  })
+
+  it.each([
+    ['mercado 150, farmácia 40', ['mercado 150', 'farmácia 40']],
+    ['mercado, academia, dentista', ['mercado', 'academia', 'dentista']],
+    ['passar no mercado, academia, ligar pro pai', ['passar no mercado', 'academia', 'ligar pro pai']],
+    ['passar no mercado\nlavar a louça\ncomprar passagem', ['passar no mercado', 'lavar a louça', 'comprar passagem']],
+    ['passar no mercado, comprar vinho 40', ['passar no mercado', 'comprar vinho 40']],
+    ['passar no mercado, comprar remédio na farmácia', ['passar no mercado', 'comprar remédio na farmácia']],
+    ['comprar queijo, banana', ['comprar queijo', 'comprar banana']],
+  ])('não agrupa: %s', (texto, esperado) =>
+  {
+    expect(resumo(texto)).toEqual(esperado)
+  })
+
+  it('data e hora ficam na ida, ditas antes ou depois dos itens', () =>
+  {
+    for (const texto of [
+      'amanhã, passar no mercado 18h, comprar queijo e banana',
+      'passar no mercado comprar queijo e banana amanhã 18h',
+    ])
+    {
+      expect(resumo(texto)).toEqual([['Passar no mercado', ['queijo', 'banana']]])
+      const ida = parseDespejo(texto, REF)[0]
+      expect(ida.date).toBe('2026-12-14')
+      expect(ida.time).toBe('18:00')
+    }
+  })
+
+  it('valor dito na ida continua nela', () =>
+  {
+    const [ida, queijo] = parseDespejo('passar no mercado 150 reais, comprar queijo', REF)
+    expect(ida.amountCents).toBe(15000)
+    expect(ida.tambemGasto).toBe(true)
+    expect(queijo.subtarefa).toBe(true)
+    expect(queijo.amountCents).toBeNull()
+  })
+
+  it('soltar um item não arrasta os outros, e juntar leva os filhos', () =>
+  {
+    const l = linhas('ligar pro pai\npassar no mercado, comprar queijo, banana')
+    const chaves = (pais: Record<string, string | null>, fora?: Set<string>) =>
+      montarDespejo(l, pais, fora).map((g) => [g.linha.chave, g.filhos.map((f) => f.chave)])
+    expect(chaves({})).toEqual([['0', []], ['1', ['2', '3']]])
+    expect(chaves({ 2: null })).toEqual([['0', []], ['1', ['3']], ['2', []]])
+    expect(chaves({ 1: '0' })).toEqual([['0', ['1', '2', '3']]])
+    expect(chaves({}, new Set(['1']))).toEqual([['0', []], ['2', []], ['3', []]])
+  })
+
+  it('agrupa também itens que não vieram do parser local', () =>
+  {
+    const itens = ['passar no mercado', 'comprar queijo', 'banana'].map((linha) => ({ linha, ...parseEntrada(linha, REF) }))
+    expect(agruparItensDespejo(itens, REF).map((i) => i.subtarefa)).toEqual([false, true, true])
+  })
+})
