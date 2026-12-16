@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { View } from 'react-native'
-import { financeCategoryColor, formatBRL, parseBrlNumber } from '@simply-life/shared'
+import { Pressable, View } from 'react-native'
+import {
+  computeCategoryEnvelopes,
+  financeCategoryColor,
+  formatBRL,
+  localTodayIso,
+  monthlyProvisionTotal,
+  parseBrlNumber,
+} from '@simply-life/shared'
 import {
   Text,
   SectionHeader,
@@ -11,6 +18,9 @@ import {
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAuthStore } from '../../store/authStore'
 import { useCategoryMetaStore } from '../../store/categoryMetaStore'
+import { useDataStore } from '../../store/dataStore'
+import { applyFinanceExtras, useFinanceExtrasStore } from '../../store/financeExtrasStore'
+import { visibleCategoryIds } from '../../lib/categoryMeta'
 import {
   fetchBudgetPlanning,
   upsertBudgetLimit,
@@ -31,10 +41,14 @@ export function FinancePlanningPanel()
   const resolveCat = useCategoryMetaStore((s) => s.resolve)
   const catMap = useCategoryMetaStore((s) => s.map)
   const hydrateCats = useCategoryMetaStore((s) => s.hydrate)
+  const rawTxs = useDataStore((s) => s.finance)
+  const finExtras = useFinanceExtrasStore()
+  const hydrateExtras = useFinanceExtrasStore((s) => s.hydrate)
   useEffect(() =>
   {
     void hydrateCats()
-  }, [hydrateCats])
+    void hydrateExtras()
+  }, [hydrateCats, hydrateExtras])
   const isGuest = useAuthStore((s) => s.isGuest)
   const [monthOffset, setMonthOffset] = useState(0)
   const [rows, setRows] = useState<MobileBudgetCategory[]>([])
@@ -43,6 +57,11 @@ export function FinancePlanningPanel()
   const [editingId, setEditingId] = useState<number | null>(null)
   const [limitText, setLimitText] = useState('')
   const [savingLimit, setSavingLimit] = useState(false)
+  const [envCat, setEnvCat] = useState('alimentacao')
+  const [envVal, setEnvVal] = useState('')
+  const [provTitulo, setProvTitulo] = useState('')
+  const [provValor, setProvValor] = useState('')
+  const [provMes, setProvMes] = useState('1')
 
   const saveLimit = async (id: number) =>
   {
@@ -276,6 +295,169 @@ export function FinancePlanningPanel()
           })}
         </View>
       )}
+
+      <View style={{ gap: space.sm, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.md }}>
+        <SectionHeader title="Tetos por categoria (neste aparelho)" />
+        {(() =>
+        {
+          const currentYm = localTodayIso().slice(0, 7)
+          const enrichedTxs = applyFinanceExtras(rawTxs, finExtras)
+          const catIds = visibleCategoryIds(catMap)
+          const labels = Object.fromEntries(catIds.map((id) => [id, resolveCat(id).label]))
+          const envs = computeCategoryEnvelopes(enrichedTxs, finExtras.categoryLimits, currentYm, labels)
+          return (
+            <View style={{ gap: space.sm }}>
+              {envs.length === 0 ? (
+                <Text variant="caption" muted>
+                  Defina um teto por categoria para acompanhar quanto ainda resta no mês.
+                </Text>
+              ) : envs.map((env, i) => (
+                <View
+                  key={env.categoria}
+                  style={{
+                    gap: 4,
+                    paddingVertical: 8,
+                    borderTopWidth: i > 0 ? 1 : 0,
+                    borderTopColor: colors.hairline,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <Text variant="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>{env.label}</Text>
+                    <Text
+                      variant="caption"
+                      color={env.restante < 0 ? colors.danger : env.pct >= 80 ? colors.attention : colors.health}
+                      style={{ fontVariant: ['tabular-nums'] }}
+                    >
+                      {env.restante >= 0 ? `Restam ${formatBRL(env.restante)}` : `Passou ${formatBRL(Math.abs(env.restante))}`}
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+                      {formatBRL(env.usado)} de {formatBRL(env.teto)} ({env.pct}%)
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => finExtras.setCategoryLimit(env.categoria, null)}
+                      style={{ minHeight: 36, justifyContent: 'center', paddingHorizontal: 4 }}
+                    >
+                      <Text variant="caption" color={colors.inkMuted}>Remover</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ))}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {catIds.map((id) =>
+                {
+                  const active = envCat === id
+                  return (
+                    <Pressable
+                      key={id}
+                      accessibilityRole="button"
+                      onPress={() => setEnvCat(id)}
+                      style={{
+                        minHeight: 38,
+                        justifyContent: 'center',
+                        paddingHorizontal: 8,
+                        borderBottomWidth: active ? 2 : 0,
+                        borderBottomColor: colors.brandInk,
+                      }}
+                    >
+                      <Text variant="caption" color={active ? colors.ink : colors.inkMuted}>
+                        {resolveCat(id).label}
+                      </Text>
+                    </Pressable>
+                  )
+                })}
+              </View>
+              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-end' }}>
+                <View style={{ flex: 1 }}>
+                  <Field
+                    label={`Teto mensal (${resolveCat(envCat).label})`}
+                    placeholder="Ex.: 800"
+                    keyboardType="decimal-pad"
+                    value={envVal}
+                    onChangeText={setEnvVal}
+                  />
+                </View>
+                <PrimaryButton
+                  label="Definir"
+                  size="sm"
+                  onPress={() =>
+                  {
+                    const v = parseBrlNumber(envVal)
+                    if (v != null && v > 0)
+                    {
+                      finExtras.setCategoryLimit(envCat, v)
+                      setEnvVal('')
+                    }
+                  }}
+                />
+              </View>
+            </View>
+          )
+        })()}
+      </View>
+
+      <View style={{ gap: space.sm, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.md }}>
+        <SectionHeader title="Despesas anuais previstas" />
+        <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+          Reserva mensal considerada na projeção: {formatBRL(monthlyProvisionTotal(finExtras.annualProvisions))}/mês
+        </Text>
+        {finExtras.annualProvisions.map((p, i) => (
+          <View
+            key={p.id}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              paddingVertical: 8,
+              borderTopWidth: i > 0 ? 1 : 0,
+              borderTopColor: colors.hairline,
+            }}
+          >
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="body">{p.titulo}</Text>
+              <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+                {formatBRL(p.valorAnual)}/ano · {MONTHS[(Math.max(1, Math.min(12, p.mesVencimento)) - 1)] ?? 'Jan'} ({formatBRL(p.valorAnual / 12)}/mês)
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => finExtras.removeAnnualProvision(p.id)}
+              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
+            >
+              <Text variant="caption" color={colors.danger}>Remover</Text>
+            </Pressable>
+          </View>
+        ))}
+        <View style={{ gap: 8 }}>
+          <Field label="Nova provisão anual" placeholder="Ex.: IPVA, Seguro, IPTU" value={provTitulo} onChangeText={setProvTitulo} />
+          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-end' }}>
+            <View style={{ flex: 1 }}>
+              <Field label="Valor anual (R$)" placeholder="1200" keyboardType="decimal-pad" value={provValor} onChangeText={setProvValor} />
+            </View>
+            <View style={{ width: 96 }}>
+              <Field label="Mês (1-12)" placeholder="1" keyboardType="number-pad" value={provMes} onChangeText={setProvMes} />
+            </View>
+            <PrimaryButton
+              label="Adicionar"
+              size="sm"
+              onPress={() =>
+              {
+                const val = parseBrlNumber(provValor)
+                const mes = Math.max(1, Math.min(12, Math.round(Number(provMes) || 1)))
+                if (provTitulo.trim() && val != null && val > 0)
+                {
+                  finExtras.addAnnualProvision({ titulo: provTitulo.trim(), valorAnual: val, mesVencimento: mes })
+                  setProvTitulo('')
+                  setProvValor('')
+                }
+              }}
+            />
+          </View>
+        </View>
+      </View>
 
       <InvitePartnerCard />
     </View>

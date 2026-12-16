@@ -2,6 +2,8 @@ import { freeSlots, type CalendarEvent } from './icsCalendar'
 import { minutosDaTarefa, type MobileTask } from './tasks'
 import type { RoutineHabit } from './routines'
 import { addDaysIso, horaCurtaPt } from './dates'
+import { metaDaTarefa, tarefaNoDia } from './taskOccurrence'
+import type { FinanceCategory } from './finance'
 
 export type BlocoTipo = 'fixo' | 'flexivel'
 export type BlocoRepete = 'nao' | 'diario' | 'semanal'
@@ -264,6 +266,11 @@ export function parseBlocoFala(text: string): BlocoFala | null
   }
 }
 
+export const MUNDO_JANELA_PADRAO = {
+  dayStart: 8 * 60,
+  dayEnd: 22 * 60,
+}
+
 /**
  * Encaixa os blocos flexíveis do dia nos espaços livres entre os fixos.
  * Devolve a hora nova de cada um que mudou (sem hora, batendo com outro ou já no passado).
@@ -272,9 +279,11 @@ export function fitFlexiveis(
   dia: string,
   ocorrencias: BlocoOcorrencia[],
   events: CalendarEvent[],
-  opts: { from?: number } = {},
+  opts: { from?: number; dayStart?: number; dayEnd?: number } = {},
 ): { blocoId: string; horaMinutos: number }[]
 {
+  const dayStart = opts.dayStart ?? MUNDO_JANELA_PADRAO.dayStart
+  const dayEnd = opts.dayEnd ?? MUNDO_JANELA_PADRAO.dayEnd
   const doDia = ocorrencias.filter((o) => o.dia === dia && o.status == null)
   const placed = doDia.filter((o) => o.inicio != null)
   const out: { blocoId: string; horaMinutos: number }[] = []
@@ -285,9 +294,9 @@ export function fitFlexiveis(
     const tooEarly = o.inicio != null && opts.from != null && o.inicio < opts.from
     if (o.inicio != null && !clash && !tooEarly) continue
     const at = nextFreeSlot(dia, o.bloco.duracaoMinutos, others, events, {
-      from: Math.max(8 * 60, opts.from ?? 0),
-      dayStart: 8 * 60,
-      dayEnd: 22 * 60,
+      from: Math.max(dayStart, opts.from ?? 0),
+      dayStart,
+      dayEnd,
     })
     if (at == null) continue
     out.push({ blocoId: o.bloco.id, horaMinutos: at })
@@ -306,7 +315,12 @@ export type ResumoDia = {
 }
 
 /** Base de "Amanhã: 6 blocos, 2 conflitos, livre das 15h às 17h". */
-export function resumoDia(dia: string, ocorrencias: BlocoOcorrencia[], events: CalendarEvent[]): ResumoDia
+export function resumoDia(
+  dia: string,
+  ocorrencias: BlocoOcorrencia[],
+  events: CalendarEvent[],
+  opts: { dayStart?: number; dayEnd?: number } = {},
+): ResumoDia
 {
   const doDia = ocorrencias.filter((o) => o.dia === dia && o.status !== 'pulado')
   const busy = [...busyOthers(doDia, dia), ...busyEvents(events, dia)].sort((a, b) => a.inicio - b.inicio)
@@ -325,7 +339,11 @@ export function resumoDia(dia: string, ocorrencias: BlocoOcorrencia[], events: C
     busy: true,
     local: null,
   }))
-  const livre = freeSlots(asEvents, dia, { dayStart: 8 * 60, dayEnd: 21 * 60, buffer: 0 })
+  const livre = freeSlots(asEvents, dia, {
+    dayStart: opts.dayStart ?? 8 * 60,
+    dayEnd: opts.dayEnd ?? 21 * 60,
+    buffer: 0,
+  })
     .sort((a, b) => (b.fim - b.inicio) - (a.fim - a.inicio))[0] ?? null
   return { total: doDia.length + busyEvents(events, dia).length, conflitos, livre }
 }
@@ -393,23 +411,69 @@ export function tarefaComoBloco(t: MobileTask): Bloco
   }
 }
 
-/** Tarefas com data entre `from` e `to` como ocorrências (feita = "feito"), para a agenda única. */
+/** Tarefas com data entre `from` e `to` (inclusive recorrências semanais RRULE) como ocorrências, para a agenda única. */
 export function tarefasComoOcorrencias(tarefas: MobileTask[], from: string, to: string): BlocoOcorrencia[]
 {
-  return tarefas
-    .filter((t) => t.dataVencimento && t.dataVencimento.slice(0, 10) >= from && t.dataVencimento.slice(0, 10) <= to)
-    .map((t) =>
+  const out: BlocoOcorrencia[] = []
+  const seen = new Set<string>()
+
+  for (const t of tarefas)
+  {
+    const baseDue = t.dataVencimento ? t.dataVencimento.slice(0, 10) : null
+    const inicio = t.horaMinutos
+    const pushDay = (dia: string) =>
     {
-      const bloco = tarefaComoBloco(t)
-      const inicio = t.horaMinutos
-      return {
+      const key = `${t.id}|${dia}`
+      if (seen.has(key)) return
+      seen.add(key)
+      const bloco = { ...tarefaComoBloco(t), dataInicio: dia }
+      out.push({
         bloco,
-        dia: bloco.dataInicio,
+        dia,
         inicio,
         fim: inicio == null ? null : Math.min(24 * 60, inicio + bloco.duracaoMinutos),
         status: t.status === 'done' ? 'feito' as const : null,
+      })
+    }
+
+    if (baseDue && baseDue >= from && baseDue <= to)
+    {
+      pushDay(baseDue)
+    }
+
+    const meta = metaDaTarefa(t.anotacao)
+    if (meta.weekdays.length > 0 && t.status !== 'done')
+    {
+      let steps = 0
+      for (let dia = from; dia <= to && steps < 120; dia = addDaysIso(dia, 1), steps += 1)
+      {
+        if (tarefaNoDia(t, dia, from)) pushDay(dia)
       }
-    })
+    }
+  }
+
+  return out
+}
+
+export function detectPurchaseTask(
+  task: Pick<MobileTask, 'titulo' | 'checklist'>,
+): { isPurchase: boolean; categoria: FinanceCategory; sugestaoTitulo: string }
+{
+  const titulo = (task.titulo || '').trim()
+  const norm = titulo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const isPharma = /\b(farmacia|drogaria|remedio|medicamento)\b/.test(norm)
+  const isMarket = /\b(mercado|supermercado|mercadinho|feira|hortifruti|sacolao|padaria|acougue|atacadao|compras)\b/.test(norm)
+  const hasComprar = /\bcomprar\b/.test(norm) && task.checklist.length > 0
+  if (!isPharma && !isMarket && !hasComprar)
+  {
+    return { isPurchase: false, categoria: 'outros', sugestaoTitulo: titulo }
+  }
+  const cleanTitle = titulo.replace(/^(?:passar\s+(?:no|na)|ir\s+(?:no|na|ao)|fazer)\s+/i, '').trim() || titulo
+  return {
+    isPurchase: true,
+    categoria: isPharma ? 'saude' : 'alimentacao',
+    sugestaoTitulo: cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1),
+  }
 }
 
 /** Blocos e tarefas com data juntos, em ordem de dia e hora. */

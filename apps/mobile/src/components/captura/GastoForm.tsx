@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, TextInput, View } from 'react-native'
 import
 {
+  BANK_ACCOUNT_TYPE_LABELS,
   isoDaysFromNow,
+  learnMerchantCategories,
+  parseBankTextSnippet,
   parseEntrada,
+  predictCategoryForTitle,
   todayIso,
   type FinanceCategory,
   type TomLimite,
@@ -14,6 +18,7 @@ import { useTheme } from '../../theme/ThemeProvider'
 import { useCategoryMetaStore } from '../../store/categoryMetaStore'
 import { useKanbanListsStore } from '../../store/kanbanListsStore'
 import { useDataStore } from '../../store/dataStore'
+import { useFinanceExtrasStore } from '../../store/financeExtrasStore'
 import { LinhaHorasExtras } from '../finance/FinanceSalaryPane'
 import { FinanceIcon, FINANCE_ICON_NAMES } from '../../lib/financeIcons'
 
@@ -29,6 +34,9 @@ export type GastoRascunho = {
   parcelas: number
   fixa: boolean
   nota: string
+  accountId: string | null
+  dividirPessoa: string
+  dividirValorCents: number | null
 }
 
 export function gastoVazio(hoje: string): GastoRascunho
@@ -45,6 +53,9 @@ export function gastoVazio(hoje: string): GastoRascunho
     parcelas: 1,
     fixa: false,
     nota: '',
+    accountId: null,
+    dividirPessoa: '',
+    dividirValorCents: null,
   }
 }
 
@@ -85,12 +96,15 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
   const addList = useKanbanListsStore((s) => s.addList)
   const cards = useDataStore((s) => s.financeCards)
   const finance = useDataStore((s) => s.finance)
+  const accounts = useFinanceExtrasStore((s) => s.accounts)
+  const hydrateFinanceExtras = useFinanceExtrasStore((s) => s.hydrate)
   const [mais, setMais] = useState(false)
   const [escolhaConta, setEscolhaConta] = useState(false)
   const [novo, setNovo] = useState(false)
   const [nomeNovo, setNomeNovo] = useState('')
   const [iconeNovo, setIconeNovo] = useState('circle')
   const [valorTexto, setValorTexto] = useState(reais(value.cents))
+  const [dividirValorTexto, setDividirValorTexto] = useState(reais(value.dividirValorCents))
   const removerCat = useCategoryMetaStore((s) => s.remove)
   const grade = ['home', 'wifi', 'shopping-cart', 'shopping-bag', 'utensils', 'car', 'heart', 'book-open', 'gift', 'zap', 'star', 'briefcase']
     .filter((nome) => (FINANCE_ICON_NAMES as string[]).includes(nome))
@@ -99,9 +113,46 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
   {
     void hydrateCat()
     hydratePastas()
-  }, [hydrateCat, hydratePastas])
+    void hydrateFinanceExtras()
+  }, [hydrateCat, hydratePastas, hydrateFinanceExtras])
+
+  useEffect(() =>
+  {
+    if (value.cents != null && centavosDe(valorTexto) !== value.cents)
+    {
+      setValorTexto(reais(value.cents))
+    }
+    else if (value.cents == null && value.titulo === '' && value.nota === '' && valorTexto !== '')
+    {
+      setValorTexto('')
+    }
+  }, [value.cents, value.titulo, value.nota])
+
+  useEffect(() =>
+  {
+    if (value.dividirValorCents == null && value.dividirPessoa === '' && dividirValorTexto !== '')
+    {
+      setDividirValorTexto('')
+    }
+    else if (value.dividirValorCents != null && centavosDe(dividirValorTexto) !== value.dividirValorCents)
+    {
+      setDividirValorTexto(reais(value.dividirValorCents))
+    }
+  }, [value.dividirValorCents, value.dividirPessoa])
 
   const patch = (parcial: Partial<GastoRascunho>) => onChange({ ...value, ...parcial })
+
+  const catIds = ids()
+  const knownCats = useMemo(
+    () => catIds.map((id) => ({ id, label: resolve(id).label })),
+    [catIds, resolve],
+  )
+  const merchantMem = useMemo(() => learnMerchantCategories(finance), [finance])
+  const pixPreview = useMemo(() =>
+  {
+    const cand = value.titulo.length >= 12 ? value.titulo : value.nota.length >= 12 ? value.nota : ''
+    return cand ? parseBankTextSnippet(cand) : null
+  }, [value.titulo, value.nota])
 
   const estimativa = (() =>
   {
@@ -174,13 +225,19 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
         onChangeText={(next) =>
         {
           const lido = parseEntrada(next)
+          const titleClean = lido.amountCents != null ? lido.titulo : next
+          const isPixLike = next.length >= 12 && parseBankTextSnippet(next) != null
+          const catPred = !isPixLike && value.categoria === 'outros' && titleClean.trim().length >= 3
+            ? predictCategoryForTitle(titleClean, merchantMem, knownCats)
+            : null
           patch({
-            titulo: lido.amountCents != null ? lido.titulo : next,
+            titulo: titleClean,
             ...(lido.amountCents != null ? { cents: lido.amountCents } : {}),
+            ...(catPred && catIds.includes(catPred) ? { categoria: catPred as FinanceCategory } : {}),
           })
           if (lido.amountCents != null) setValorTexto(reais(lido.amountCents))
         }}
-        placeholder="Ex.: Mercado, Internet"
+        placeholder="Ex.: Mercado, Internet ou cole um Pix"
         placeholderTextColor={colors.inkFaint}
         style={{
           minHeight: 48,
@@ -190,6 +247,43 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
           borderBottomColor: colors.hairline,
         }}
       />
+
+      {pixPreview ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Preencher do comprovante ${pixPreview.descricao}`}
+          onPress={() =>
+          {
+            const nextCents = Math.round(pixPreview.valor * 100)
+            const catPred = predictCategoryForTitle(pixPreview.descricao, merchantMem, knownCats)
+            setValorTexto(reais(nextCents))
+            patch({
+              titulo: pixPreview.descricao,
+              cents: nextCents,
+              data: pixPreview.data,
+              receita: pixPreview.tipo === 'receita',
+              ...(catPred && catIds.includes(catPred) ? { categoria: catPred as FinanceCategory } : {}),
+            })
+          }}
+          style={{
+            minHeight: 44,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            borderTopWidth: 1,
+            borderTopColor: colors.hairline,
+            paddingVertical: 6,
+          }}
+        >
+          <Text variant="caption" color={colors.inkMuted} numberOfLines={1} style={{ flex: 1 }}>
+            {pixPreview.descricao}
+          </Text>
+          <Text variant="caption" color={colors.brandInk} style={{ fontVariant: ['tabular-nums'] }}>
+            Preencher do comprovante ({reais(Math.round(pixPreview.valor * 100))})
+          </Text>
+        </Pressable>
+      ) : null}
 
       {estimativa != null ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -419,11 +513,112 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
       ) : null}
 
       {mais ? (
-        <View style={{ gap: 8 }}>
+        <View style={{ gap: 10 }}>
+          {!value.cartao && accounts.length > 0 ? (
+            <View style={{ gap: 6 }}>
+              <Text variant="caption" color={colors.inkMuted}>Conta de origem</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: !value.accountId }}
+                  onPress={() => patch({ accountId: null })}
+                  style={{
+                    minHeight: 44,
+                    justifyContent: 'center',
+                    paddingHorizontal: 6,
+                    borderBottomWidth: !value.accountId ? 2 : 0,
+                    borderBottomColor: colors.brandInk,
+                  }}
+                >
+                  <Text variant="caption" color={!value.accountId ? colors.ink : colors.inkMuted}>Principal</Text>
+                </Pressable>
+                {accounts.map((acc) =>
+                {
+                  const active = value.accountId === acc.id
+                  return (
+                    <Pressable
+                      key={acc.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      onPress={() => patch({ accountId: acc.id })}
+                      style={{
+                        minHeight: 44,
+                        justifyContent: 'center',
+                        paddingHorizontal: 6,
+                        borderBottomWidth: active ? 2 : 0,
+                        borderBottomColor: colors.brandInk,
+                      }}
+                    >
+                      <Text variant="caption" color={active ? colors.ink : colors.inkMuted}>
+                        {acc.nome} ({BANK_ACCOUNT_TYPE_LABELS[acc.tipo]})
+                      </Text>
+                    </Pressable>
+                  )
+                })}
+              </ScrollView>
+            </View>
+          ) : null}
           {value.receita ? null : (
             <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: value.fixa }} onPress={() => patch({ fixa: !value.fixa })} style={{ minHeight: 44, justifyContent: 'center' }}>
               <Text variant="body">{value.fixa ? 'Entra nas contas fixas' : 'Conta fixa mensal'}</Text>
             </Pressable>
+          )}
+          {value.receita ? null : (
+            <View style={{ gap: 6, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: 8 }}>
+              <Text variant="caption" color={colors.inkMuted}>Dividir gasto (opcional)</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <TextInput
+                  value={value.dividirPessoa}
+                  onChangeText={(dividirPessoa) => patch({ dividirPessoa })}
+                  placeholder="Dividir com (ex.: Ana)"
+                  placeholderTextColor={colors.inkFaint}
+                  style={{
+                    flex: 1,
+                    minHeight: 44,
+                    color: colors.ink,
+                    borderBottomWidth: 1,
+                    borderBottomColor: colors.hairline,
+                  }}
+                />
+                <TextInput
+                  value={dividirValorTexto}
+                  onChangeText={(next) =>
+                  {
+                    setDividirValorTexto(next)
+                    patch({ dividirValorCents: centavosDe(next) })
+                  }}
+                  placeholder="Parte dela (R$)"
+                  placeholderTextColor={colors.inkFaint}
+                  keyboardType="decimal-pad"
+                  inputMode="decimal"
+                  style={{
+                    width: 112,
+                    minHeight: 44,
+                    color: colors.ink,
+                    fontVariant: ['tabular-nums'],
+                    borderBottomWidth: 1,
+                    borderBottomColor: colors.hairline,
+                  }}
+                />
+                {value.cents != null && value.cents > 0 ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Dividir 50 por cento"
+                    onPress={() =>
+                    {
+                      const half = Math.round(value.cents! / 2)
+                      setDividirValorTexto(reais(half))
+                      patch({ dividirValorCents: half })
+                    }}
+                    style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
+                  >
+                    <Text variant="caption" color={colors.brandInk} style={{ fontVariant: ['tabular-nums'] }}>
+                      50/50
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
           )}
           <TextInput
             value={value.nota}

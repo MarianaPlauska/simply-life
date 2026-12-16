@@ -141,6 +141,7 @@ export function CaptureSheet()
   const studio = useCaptureStore((s) => s.studio)
   const seedPrioridade = useCaptureStore((s) => s.seedPrioridade)
   const seedLancamento = useCaptureStore((s) => s.seedLancamento)
+  const seedExpense = useCaptureStore((s) => s.seedExpense)
   const setKind = useCaptureStore((s) => s.setKind)
   const closeCapture = useCaptureStore((s) => s.closeCapture)
   const isGuest = useAuthStore((s) => s.isGuest)
@@ -228,8 +229,16 @@ export function CaptureSheet()
       setExpenseDate(todayIso())
       setLancamento(seedLancamento === 'receita' ? 'receita' : 'despesa')
       setFolderId(kind === 'expense' && listId ? listId : null)
+      if (kind === 'expense' && seedExpense)
+      {
+        const valorFmt = seedExpense.cents && seedExpense.cents > 0
+          ? `${Math.floor(seedExpense.cents / 100)},${String(seedExpense.cents % 100).padStart(2, '0')}`
+          : ''
+        setText([seedExpense.titulo ?? '', valorFmt].filter(Boolean).join(' '))
+        if (seedExpense.categoria) setCategoria(seedExpense.categoria)
+      }
     }
-  }, [open, listId, seedPrioridade, seedLancamento, kind])
+  }, [open, listId, seedPrioridade, seedLancamento, seedExpense, kind])
 
   /** Parcelas que o gasto vai criar (à vista = uma). Mesma conta para a dica, o aviso e o salvamento. */
   const expensePlan = (valor: number, data: string) =>

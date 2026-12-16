@@ -1,14 +1,21 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import {
+  BANK_ACCOUNT_TYPE_LABELS,
+  computeMultiAccountBalances,
   computeSaldoDisponivel,
   formatBRL,
+  parseBrlNumber,
+  summarizePendingSplits,
   todayIso,
   formatSaldo,
+  type BankAccountType,
 } from '@simply-life/shared'
-import { Text, SectionHeader, EmptyState, SubNavTabs, PrimaryButton, Icon } from '../../ui'
+import { Text, SectionHeader, EmptyState, SubNavTabs, PrimaryButton, Icon, Field } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
+import { useAuthStore } from '../../store/authStore'
 import { useDataStore } from '../../store/dataStore'
+import { applyFinanceExtras, useFinanceExtrasStore } from '../../store/financeExtrasStore'
 import { useFixaMetaStore } from '../../store/fixaMetaStore'
 import { FIXA_URGENCIA_LABELS } from '../../lib/fixaMeta'
 import { FinanceIcon } from '../../lib/financeIcons'
@@ -27,6 +34,282 @@ import { useFinanceDeskGrid } from './desk/deskLayout'
 import { DeskPanelHeader } from './desk/DeskPanelHeader'
 import { useCategoryMetaStore } from '../../store/categoryMetaStore'
 import { resolveCategoryMeta, visibleCategoryIds } from '../../lib/categoryMeta'
+
+const ACCOUNT_TYPES: BankAccountType[] = ['corrente', 'beneficio_vr_va', 'reserva', 'dinheiro']
+
+function MultiAccountsAndSplits()
+{
+  const { colors, space } = useTheme()
+  const txs = useDataStore((s) => s.finance)
+  const cash = useDataStore((s) => s.cashAccount)
+  const addExpenseFromText = useDataStore((s) => s.addExpenseFromText)
+  const isGuest = useAuthStore((s) => s.isGuest)
+  const finExtras = useFinanceExtrasStore()
+  const [newOpen, setNewOpen] = useState(false)
+  const [nome, setNome] = useState('')
+  const [tipo, setTipo] = useState<BankAccountType>('beneficio_vr_va')
+  const [saldoStr, setSaldoStr] = useState('')
+  const [trOpen, setTrOpen] = useState(false)
+  const [origId, setOrigId] = useState<string>('')
+  const [destId, setDestId] = useState<string>('')
+  const [trVal, setTrVal] = useState('')
+  const [trBusy, setTrBusy] = useState(false)
+
+  useEffect(() =>
+  {
+    void finExtras.hydrate()
+  }, [finExtras])
+
+  const enrichedTxs = applyFinanceExtras(txs, finExtras)
+  const balances = computeMultiAccountBalances(finExtras.accounts, cash, enrichedTxs, finExtras.txAccountMap)
+  const pendingSplits = summarizePendingSplits(enrichedTxs)
+
+  const handleTransfer = async () =>
+  {
+    const val = parseBrlNumber(trVal)
+    const orig = finExtras.accounts.find((a) => a.id === origId) ?? finExtras.accounts[0]
+    const dest = finExtras.accounts.find((a) => a.id === destId) ?? finExtras.accounts[1]
+    if (!orig || !dest || orig.id === dest.id || val == null || val <= 0 || trBusy) return
+    setTrBusy(true)
+    const pairId = `tr-${Date.now().toString(36)}`
+    const valTxt = val.toFixed(2).replace('.', ',')
+    await addExpenseFromText(`Transferência ${orig.nome} -> ${dest.nome} ${valTxt}`, isGuest, {
+      lido: { titulo: `Transferência para ${dest.nome}`, valor: val },
+      data: todayIso(),
+      tipo: 'despesa',
+      accountId: orig.id,
+      transferPairId: pairId,
+    })
+    await addExpenseFromText(`Transferência ${orig.nome} -> ${dest.nome} ${valTxt}`, isGuest, {
+      lido: { titulo: `Transferência de ${orig.nome}`, valor: val },
+      data: todayIso(),
+      tipo: 'receita',
+      accountId: dest.id,
+      transferPairId: pairId,
+    })
+    setTrBusy(false)
+    setTrVal('')
+    setTrOpen(false)
+  }
+
+  return (
+    <View style={{ gap: space.md }}>
+      <View style={{ gap: space.sm, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.md }}>
+        <SectionHeader title="Contas e benefícios (VR/VA)" />
+        {finExtras.accounts.length > 0 ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+            <View style={{ gap: 2 }}>
+              <Text variant="caption" muted>Livre no caixa</Text>
+              <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>{formatSaldo(balances.saldoLivreCaixa)}</Text>
+            </View>
+            <View style={{ gap: 2 }}>
+              <Text variant="caption" muted>Reserva</Text>
+              <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>{formatSaldo(balances.saldoReserva)}</Text>
+            </View>
+            <View style={{ gap: 2 }}>
+              <Text variant="caption" muted>Benefícios (VR/VA)</Text>
+              <Text variant="bodyStrong" color={colors.health} style={{ fontVariant: ['tabular-nums'] }}>{formatSaldo(balances.saldoBeneficios)}</Text>
+            </View>
+          </View>
+        ) : (
+          <Text variant="caption" muted>
+            Separe VR/VA, reserva ou carteira para o vale-alimentação não se misturar com o saldo livre de boletos.
+          </Text>
+        )}
+        {balances.porConta.map(({ account, saldo }, idx) => (
+          <View
+            key={account.id}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              minHeight: 44,
+              paddingVertical: 6,
+              borderTopWidth: idx > 0 ? 1 : 0,
+              borderTopColor: colors.hairline,
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text variant="body">{account.nome}</Text>
+              <Text variant="caption" muted>{BANK_ACCOUNT_TYPE_LABELS[account.tipo]}</Text>
+            </View>
+            <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
+              {formatSaldo(saldo)}
+            </Text>
+            {finExtras.accounts.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Remover ${account.nome}`}
+                onPress={() => finExtras.removeAccount(account.id)}
+                style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 }}
+              >
+                <Text variant="caption" color={colors.inkMuted}>Remover</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ))}
+
+        <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setNewOpen((v) => !v)}
+            style={{ minHeight: 44, justifyContent: 'center' }}
+          >
+            <Text variant="caption" color={colors.brandInk}>
+              {newOpen ? 'Fechar' : '+ Nova conta ou VR/VA'}
+            </Text>
+          </Pressable>
+          {finExtras.accounts.length >= 2 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+              {
+                if (!origId && finExtras.accounts[0]) setOrigId(finExtras.accounts[0].id)
+                if (!destId && finExtras.accounts[1]) setDestId(finExtras.accounts[1].id)
+                setTrOpen((v) => !v)
+              }}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <Text variant="caption" color={colors.brandInk}>
+                {trOpen ? 'Cancelar transferência' : 'Transferir entre contas'}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+
+        {newOpen ? (
+          <View style={{ gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.hairline }}>
+            <Field label="Nome da conta" placeholder="Ex.: Alelo VR, Reserva" value={nome} onChangeText={setNome} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {ACCOUNT_TYPES.map((t) => (
+                <Pressable
+                  key={t}
+                  accessibilityRole="button"
+                  onPress={() => setTipo(t)}
+                  style={{
+                    minHeight: 40,
+                    justifyContent: 'center',
+                    paddingHorizontal: 8,
+                    borderBottomWidth: tipo === t ? 2 : 0,
+                    borderBottomColor: colors.brandInk,
+                  }}
+                >
+                  <Text variant="caption" color={tipo === t ? colors.ink : colors.inkMuted}>
+                    {BANK_ACCOUNT_TYPE_LABELS[t]}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-end' }}>
+              <View style={{ flex: 1 }}>
+                <Field label="Saldo inicial (R$)" placeholder="0,00" keyboardType="decimal-pad" value={saldoStr} onChangeText={setSaldoStr} />
+              </View>
+              <PrimaryButton
+                label="Criar"
+                size="sm"
+                onPress={() =>
+                {
+                  if (!nome.trim()) return
+                  const saldoInicial = parseBrlNumber(saldoStr) ?? 0
+                  finExtras.addAccount({ nome: nome.trim(), tipo, saldoInicial })
+                  setNome('')
+                  setSaldoStr('')
+                  setNewOpen(false)
+                }}
+              />
+            </View>
+          </View>
+        ) : null}
+
+        {trOpen && finExtras.accounts.length >= 2 ? (
+          <View style={{ gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.hairline }}>
+            <Text variant="caption" muted>Origem</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {finExtras.accounts.map((a) => (
+                <Pressable
+                  key={`o-${a.id}`}
+                  accessibilityRole="button"
+                  onPress={() => setOrigId(a.id)}
+                  style={{
+                    minHeight: 40,
+                    justifyContent: 'center',
+                    paddingHorizontal: 8,
+                    borderBottomWidth: (origId || finExtras.accounts[0]?.id) === a.id ? 2 : 0,
+                    borderBottomColor: colors.brandInk,
+                  }}
+                >
+                  <Text variant="caption" color={(origId || finExtras.accounts[0]?.id) === a.id ? colors.ink : colors.inkMuted}>{a.nome}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Text variant="caption" muted>Destino</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {finExtras.accounts.map((a) => (
+                <Pressable
+                  key={`d-${a.id}`}
+                  accessibilityRole="button"
+                  onPress={() => setDestId(a.id)}
+                  style={{
+                    minHeight: 40,
+                    justifyContent: 'center',
+                    paddingHorizontal: 8,
+                    borderBottomWidth: (destId || finExtras.accounts[1]?.id) === a.id ? 2 : 0,
+                    borderBottomColor: colors.brandInk,
+                  }}
+                >
+                  <Text variant="caption" color={(destId || finExtras.accounts[1]?.id) === a.id ? colors.ink : colors.inkMuted}>{a.nome}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-end' }}>
+              <View style={{ flex: 1 }}>
+                <Field label="Valor (R$)" placeholder="100,00" keyboardType="decimal-pad" value={trVal} onChangeText={setTrVal} />
+              </View>
+              <PrimaryButton label="Transferir" size="sm" loading={trBusy} onPress={() => void handleTransfer()} />
+            </View>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={{ gap: space.sm, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.md }}>
+        <SectionHeader title="A receber (divisões)" />
+        {pendingSplits.length === 0 ? (
+          <Text variant="caption" muted>Nenhum gasto dividido pendente de acerto.</Text>
+        ) : pendingSplits.map((row, i) => (
+          <View
+            key={row.pessoa}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              minHeight: 48,
+              paddingVertical: 6,
+              borderTopWidth: i > 0 ? 1 : 0,
+              borderTopColor: colors.hairline,
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text variant="bodyStrong">{row.pessoa}</Text>
+              <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+                {row.count} {row.count === 1 ? 'lançamento' : 'lançamentos'} · {formatBRL(row.total)}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Marcar recebido de ${row.pessoa}`}
+              onPress={() => finExtras.markSplitsSettled(row.txIds)}
+              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
+            >
+              <Text variant="caption" color={colors.brandInk}>Marcar recebido</Text>
+            </Pressable>
+          </View>
+        ))}
+      </View>
+    </View>
+  )
+}
 
 type Props = {
   subTab: ContasSubTab
@@ -186,6 +469,7 @@ export function FinanceContasTab({ subTab, onSubTabChange, onGoMovimentos, hideT
                 </Text>
               </View>
             </View>
+            <MultiAccountsAndSplits />
           </View>
           <View style={{ gap: 16 }}>
             <View style={{ gap: 8 }}>
@@ -251,6 +535,7 @@ export function FinanceContasTab({ subTab, onSubTabChange, onGoMovimentos, hideT
               </View>
             </View>
           </View>
+          <MultiAccountsAndSplits />
           <InvitePartnerCard />
           <Pressable
             accessibilityRole="button"

@@ -10,6 +10,7 @@ import { NutritionPanel } from './panels/NutritionPanel'
 import { SleepPanel } from './panels/SleepPanel'
 import { AcademyPanel } from './panels/AcademyPanel'
 import { MedicamentosPanel } from './panels/MedicamentosPanel'
+import { CyclePanel } from './panels/CyclePanel'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useWorkspace } from '../../layout/useWorkspace'
 import { useWebDesk } from '../dashboard/web/webBox'
@@ -39,6 +40,7 @@ export function HealthCuidadosTab({ tab, onChange, tabs = CUIDADOS_SUB_TABS }: P
       {tab === 'sono' && <SleepPanel />}
       {tab === 'academia' && <AcademyPanel />}
       {tab === 'medicamentos' && <MedicamentosPanel />}
+      {tab === 'ciclo' && <CyclePanel />}
     </>
   )
 

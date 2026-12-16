@@ -9,6 +9,7 @@ import { NutritionPanel } from '../../src/components/health/panels/NutritionPane
 import { SleepPanel } from '../../src/components/health/panels/SleepPanel'
 import { AcademyPanel } from '../../src/components/health/panels/AcademyPanel'
 import { MedicamentosPanel } from '../../src/components/health/panels/MedicamentosPanel'
+import { CyclePanel } from '../../src/components/health/panels/CyclePanel'
 
 /** Um cuidado aberto em tela própria (o celular não tem abas dentro de Cuidados). */
 export default function CuidadoScreen()
@@ -27,7 +28,9 @@ export default function CuidadoScreen()
         {tab === 'sono' && <SleepPanel />}
         {tab === 'academia' && <AcademyPanel />}
         {tab === 'medicamentos' && <MedicamentosPanel />}
+        {tab === 'ciclo' && <CyclePanel />}
       </View>
     </Screen>
   )
 }
+

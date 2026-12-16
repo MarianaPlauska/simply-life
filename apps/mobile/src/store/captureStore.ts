@@ -1,11 +1,19 @@
 import { create } from 'zustand'
+import type { FinanceCategory } from '@simply-life/shared'
 
 export type CaptureKind = 'dump' | 'task' | 'expense' | 'note'
+
+export type CaptureExpenseSeed = {
+  titulo?: string
+  categoria?: FinanceCategory
+  cents?: number | null
+}
 
 export type CaptureOpenOpts = {
   studio?: boolean
   prioridade?: 1 | 2 | 3
   lancamento?: 'despesa' | 'receita'
+  expenseSeed?: CaptureExpenseSeed | null
 }
 
 type CaptureState = {
@@ -15,6 +23,7 @@ type CaptureState = {
   studio: boolean
   seedPrioridade: 1 | 2 | 3 | null
   seedLancamento: 'despesa' | 'receita' | null
+  seedExpense: CaptureExpenseSeed | null
   openCapture: (kind?: CaptureKind, listId?: string | null, opts?: CaptureOpenOpts) => void
   closeCapture: () => void
   setKind: (kind: CaptureKind) => void
@@ -44,6 +53,7 @@ export const useCaptureStore = create<CaptureState>((set) => ({
   studio: false,
   seedPrioridade: null,
   seedLancamento: null,
+  seedExpense: null,
   openCapture: (kind = 'dump', listId = null, opts) =>
     set({
       open: true,
@@ -52,6 +62,7 @@ export const useCaptureStore = create<CaptureState>((set) => ({
       studio: opts?.studio ?? kind !== 'dump',
       seedPrioridade: opts?.prioridade ?? null,
       seedLancamento: opts?.lancamento ?? null,
+      seedExpense: opts?.expenseSeed ?? null,
     }),
   closeCapture: () =>
     set({
@@ -60,6 +71,8 @@ export const useCaptureStore = create<CaptureState>((set) => ({
       studio: false,
       seedPrioridade: null,
       seedLancamento: null,
+      seedExpense: null,
     }),
   setKind: (kind) => set({ kind }),
 }))
+

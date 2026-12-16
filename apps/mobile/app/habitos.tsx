@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
+import { useRouter } from 'expo-router'
 import { habitWeek, localTodayIso } from '@simply-life/shared'
 import { Field, PrimaryButton, Screen, Text } from '../src/ui'
 import { StackHeader } from '../src/components/layout/StackHeader'
@@ -11,6 +12,7 @@ const IDEAS = ['Caminhar', 'Ler um pouco', 'Um dia sem bebida']
 export default function HabitosScreen()
 {
   const { colors, space } = useTheme()
+  const router = useRouter()
   const habits = useHabitTrackStore((s) => s.habits)
   const add = useHabitTrackStore((s) => s.add)
   const toggleToday = useHabitTrackStore((s) => s.toggleToday)
@@ -24,6 +26,25 @@ export default function HabitosScreen()
       <Text variant="body" muted>
         Marque o dia em que você fez. A fileira mostra a semana. Um dia sem marca continua na história. Nada é apagado por isso.
       </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/rotina-play' as never)}
+        style={({ pressed }) => ({
+          marginTop: space.sm,
+          minHeight: 44,
+          borderTopWidth: 1,
+          borderBottomWidth: 1,
+          borderColor: colors.hairline,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingVertical: 8,
+          opacity: pressed ? 0.65 : 1,
+        })}
+      >
+        <Text variant="bodyStrong" color={colors.brandInk}>Iniciar rotina passo a passo</Text>
+        <Text variant="caption" color={colors.inkMuted}>›</Text>
+      </Pressable>
       <View style={{ gap: space.sm, marginTop: space.md }}>
         <Field label="O hábito" value={title} onChangeText={setTitle} placeholder="Caminhar" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

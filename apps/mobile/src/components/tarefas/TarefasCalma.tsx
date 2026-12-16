@@ -1,21 +1,24 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import
 {
   billsOnIso,
+  detectPurchaseTask,
   formatBRL,
   localTodayIso,
   metaDaTarefa,
   sortByDayTime,
   tarefaNoDia,
   type DayDueBill,
+  type FinanceCategory,
   type MobileTask,
 } from '@simply-life/shared'
 import { Text } from '../../ui'
 import { Icon } from '../../ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAuthStore } from '../../store/authStore'
+import { useCaptureStore } from '../../store/captureStore'
 import { useDataStore } from '../../store/dataStore'
 import { useDuePaidStore } from '../../store/duePaidStore'
 import { KanbanDateStrip, buildDayRange } from '../kanban/KanbanDateStrip'
@@ -66,6 +69,8 @@ export function TarefasCalma({
   const toggleTaskDone = useDataStore((s) => s.toggleTaskDone)
   const [passosDe, setPassosDe] = useState<string | null>(null)
   const [busyBill, setBusyBill] = useState<string | null>(null)
+  const [compraConcluida, setCompraConcluida] = useState<{ titulo: string; categoria: FinanceCategory } | null>(null)
+  const compraTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const fixas = useDataStore((s) => s.contasFixas)
   const bills = useDataStore((s) => s.contasAPagar)
   const cards = useDataStore((s) => s.financeCards)
@@ -84,6 +89,30 @@ export function TarefasCalma({
   {
     hydratePaid()
   }, [hydratePaid])
+
+  useEffect(() =>
+  {
+    return () =>
+    {
+      if (compraTimer.current) clearTimeout(compraTimer.current)
+    }
+  }, [])
+
+  const concluirTarefa = (task: MobileTask) =>
+  {
+    const estavaFeita = task.status === 'done'
+    void toggleTaskDone(task.id, isGuest)
+    if (!estavaFeita)
+    {
+      const info = detectPurchaseTask(task)
+      if (info.isPurchase)
+      {
+        if (compraTimer.current) clearTimeout(compraTimer.current)
+        setCompraConcluida({ titulo: info.sugestaoTitulo, categoria: info.categoria })
+        compraTimer.current = setTimeout(() => setCompraConcluida(null), 9000)
+      }
+    }
+  }
 
   const doDia = useMemo(
     () => tasks.filter((t) => tarefaNoDia(t, dayIso, today)).sort(sortByDayTime),
@@ -261,6 +290,7 @@ export function TarefasCalma({
             const passos = task.checklist.length
             const passosOk = task.checklist.filter((c) => c.feito).length
             const abertos = passosDe === task.id && !lado
+            const tempoOuIntervalo = hora ?? (meta.intervalDays ? `a cada ${meta.intervalDays}d` : null)
             return (
               <View key={task.id}>
               <View
@@ -278,7 +308,7 @@ export function TarefasCalma({
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: feita }}
                   accessibilityLabel={feita ? 'Reabrir tarefa' : 'Concluir tarefa'}
-                  onPress={() => void toggleTaskDone(task.id, isGuest)}
+                  onPress={() => concluirTarefa(task)}
                   style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
                 >
                   <View
@@ -309,6 +339,11 @@ export function TarefasCalma({
                   {meta.link ? (
                     <Text variant="caption" color={colors.inkMuted} numberOfLines={1}>
                       {meta.image ? 'Imagem' : hostCurto(meta.link)}
+                    </Text>
+                  ) : null}
+                  {hora && meta.intervalDays ? (
+                    <Text variant="caption" color={colors.inkMuted} numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>
+                      a cada {meta.intervalDays}d
                     </Text>
                   ) : null}
                 </Pressable>
@@ -342,9 +377,9 @@ export function TarefasCalma({
                     </Text>
                   </Pressable>
                 ) : null}
-                {hora ? (
+                {tempoOuIntervalo ? (
                   <Text variant="caption" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
-                    {hora}
+                    {tempoOuIntervalo}
                   </Text>
                 ) : null}
               </View>
@@ -353,6 +388,42 @@ export function TarefasCalma({
             )
           })
         )}
+        {compraConcluida ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              paddingTop: 6,
+              borderTopWidth: 1,
+              borderTopColor: colors.hairline,
+            }}
+          >
+            <Text variant="caption" color={colors.inkMuted} numberOfLines={1} style={{ flex: 1 }}>
+              Compra concluída: {compraConcluida.titulo}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Registrar valor da compra"
+              onPress={() =>
+              {
+                const seed = compraConcluida
+                setCompraConcluida(null)
+                useCaptureStore.getState().openCapture('expense', null, {
+                  studio: true,
+                  expenseSeed: { titulo: seed.titulo, categoria: seed.categoria },
+                })
+              }}
+              hitSlop={8}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <Text variant="caption" color={colors.brandInk}>
+                Registrar valor
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
 
       <NotaDoDia dayIso={dayIso} />

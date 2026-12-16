@@ -194,6 +194,32 @@ Toda conta de tempo usa `minutosDaTarefa` (`shared/tasks.ts`): a estimativa da t
 
 O `ingest` e tudo o que ele importa não chama modelo. `npm run lint:design` segue os imports do `ingest` e falha se algum arquivo do caminho citar Groq, Gemini, OpenAI ou Anthropic.
 
+## Orquestrador entre áreas (Ondas 1 a 4)
+
+Tudo abaixo é determinístico (sem IA) e fica no aparelho. Regras em `packages/shared/src`.
+
+| Recurso | Onde | Observação |
+| --- | --- | --- |
+| Capacidade do dia + "Deixar só o essencial / Adiar N" | `evaluateDayCapacity` (`dayCapacity.ts`), Início | Cruza sono, humor, dose pendente e fase do ciclo (se ligada). Adia para amanhã o que não é essencial. |
+| Fala do AXEL com dose pendente e capacidade | `axelFala.ts` | Uma frase curta, sem tom de cobrança. |
+| Compra concluída → "Registrar valor" | Início e Tarefas (`detectPurchaseTask`) | Abre o Gasto com o texto da tarefa já preenchido. |
+| Remédios: SOS, estoque, custo e alerta de reposição | `medicamentos.ts`, `medicamentosSchedule.ts`, `MedicamentosPanel` | Estoque e custo ficam em `healthExtrasStore`. |
+| Sinais físicos (dor, energia, sintomas) | `healthSignals.ts`, Saúde > Diário | Cruzam com o sono e o humor em `lifePatterns.ts`. |
+| Ciclo (opt-in) | `cycleTracker.ts`, `CyclePanel` | Desligado por padrão. |
+| Relatório para consulta | `healthDoctorReport.ts` | Resumo de remédios, sinais e sono para levar ao médico. |
+| Recorrência elástica "a cada N dias" | `taskOccurrence.ts`, marca `INTERVALO_DIAS:` | Próxima ocorrência conta a partir da conclusão. Chip "A cada Nd" na captura. |
+| Janela única de agenda | `meuMundo.ts` (`MUNDO_JANELA_PADRAO`) | Usada em Ajeitar agenda e em Sua semana. |
+| Contas, VR/VA e transferências | `financeAccounts.ts`, Carteira > Conta | Transferência liga as duas pontas por `transferPairId`. |
+| Divisão de gastos ("A receber") | `finance.ts`, `financeExtrasStore` | Campo "Dividir com" no Gasto, 50/50 em um toque, "Marcar recebido". |
+| Importar extrato (.OFX, .CSV, Pix) | `ofxParse.ts`, `pixReceiptParse.ts`, `FinanceCsvPanel` | Pix lido de 1 toque no Gasto ("Preencher do comprovante"). |
+| Memória de categoria por estabelecimento | `merchantMemory.ts` | Sugere a categoria no Gasto e na importação. |
+| Tetos por categoria e despesas anuais | `categoryEnvelopes.ts`, `FinancePlanningPanel` | Provisão mensal das despesas anuais entra na projeção. |
+| Projeção do mês e SpendGuard contextual | `financeProjection.ts`, `purchaseCheck.ts`, `SpendGuardHost` | Em dia de pouca reserva sugere guardar por 24h. |
+| Busca global | `globalSearch.ts`, `GlobalSearchModal`, Cmd/Ctrl+K e botão na barra web | Tarefas, Carteira, notas e humor. Também no menu Conta do Início. |
+| Rotina passo a passo | `/rotina-play`, `playableRoutine.ts`, `/habitos` | Cronômetro por passo, "Termina por volta de HH:MM", pausar, pular, +2 min. |
+| Sua semana com Carteira e Saúde | `/semana` | Valor seguro por dia, média de sono, doses de hoje e um padrão detectado. |
+| Widget Android | `widget/SunFyWidget.tsx`, `widgetTaskHandler.tsx` | Mostra valor seguro por dia e remédios pendentes. Humor com números, sem emoji. |
+
 ---
 
 ## Conta e sistema

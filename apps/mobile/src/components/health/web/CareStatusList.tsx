@@ -1,9 +1,19 @@
+import { useEffect } from 'react'
 import { View } from 'react-native'
-import { findHabit, formatSleepHours, medsTakenCount } from '@simply-life/shared'
+import {
+  CYCLE_PHASE_LABELS,
+  computeCycleStats,
+  findHabit,
+  fixedMeds,
+  formatSleepHours,
+  localTodayIso,
+  medsTakenCount,
+} from '@simply-life/shared'
 import { Text } from '../../../ui'
 import { Icon } from '../../../ui/Icon'
 import { useTheme } from '../../../theme/ThemeProvider'
 import { useDataStore } from '../../../store/dataStore'
+import { mergeMedicamentosExtras, useHealthExtrasStore } from '../../../store/healthExtrasStore'
 import { useModules } from '../../../hooks/useModules'
 import { WebHoverable } from '../../dashboard/web/WebHoverable'
 import { webStyle } from '../../dashboard/web/webStyle'
@@ -22,12 +32,25 @@ export function useCareStatus(): CareItem[]
 {
   const modules = useModules()
   const habits = useDataStore((s) => s.habits)
-  const medicamentos = useDataStore((s) => s.medicamentos)
+  const rawMeds = useDataStore((s) => s.medicamentos)
+  const medMeta = useHealthExtrasStore((s) => s.medMeta)
+  const cycleEnabled = useHealthExtrasStore((s) => s.cycleEnabled)
+  const cycleEntries = useHealthExtrasStore((s) => s.cycleEntries)
+  const hydrateHealth = useHealthExtrasStore((s) => s.hydrate)
+
+  useEffect(() =>
+  {
+    void hydrateHealth()
+  }, [hydrateHealth])
+
+  const medicamentos = mergeMedicamentosExtras(rawMeds, medMeta)
+  const fixed = fixedMeds(medicamentos)
   const agua = findHabit(habits, 'agua')
   const proteina = findHabit(habits, 'proteina')
   const sono = findHabit(habits, 'sono')
   const treino = findHabit(habits, 'treino')
   const medsDone = medsTakenCount(medicamentos)
+  const cycleStats = cycleEnabled ? computeCycleStats(cycleEntries, localTodayIso()) : null
 
   const all: CareItem[] = [
     {
@@ -62,11 +85,21 @@ export function useCareStatus(): CareItem[]
       id: 'medicamentos',
       label: 'Medicamentos',
       icon: 'medical-outline',
-      value: medicamentos.length ? `${medsDone}/${medicamentos.length} doses` : 'Nada cadastrado',
-      done: medicamentos.length > 0 && medsDone >= medicamentos.length,
+      value: fixed.length ? `${medsDone}/${fixed.length} doses` : medicamentos.length ? 'Só SOS' : 'Nada cadastrado',
+      done: fixed.length > 0 && medsDone >= fixed.length,
     },
   ]
-  return all.filter((c) => modules.on(CARE_MODULE[c.id]))
+  if (cycleEnabled)
+  {
+    all.push({
+      id: 'ciclo',
+      label: 'Ciclo',
+      icon: 'calendar-outline',
+      value: cycleStats?.diaDoCiclo ? `Dia ${cycleStats.diaDoCiclo}${cycleStats.fase ? ` · ${CYCLE_PHASE_LABELS[cycleStats.fase]}` : ''}` : 'Sem registro',
+      done: Boolean(cycleStats?.diaDoCiclo),
+    })
+  }
+  return all.filter((c) => c.id === 'ciclo' ? cycleEnabled : modules.on(CARE_MODULE[c.id]))
 }
 
 type Props = {

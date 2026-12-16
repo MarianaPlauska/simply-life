@@ -1,7 +1,11 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { View, Pressable, StyleSheet } from 'react-native'
 import { useRouter } from 'expo-router'
 import {
+  buildHealthConsultationHtml,
+  HEALTH_SIGNALS,
+  isoDaysAgo,
+  localTodayIso,
   moodLabel,
   moodColor,
   formatDayPt,
@@ -13,6 +17,12 @@ import { Text, PrimaryButton, Field, Icon, GroupedList, GroupedRow, RowGlyph, Sw
 import { MoodFaceRow } from '../../MoodFace'
 import { useTheme } from '../../../theme/ThemeProvider'
 import { useWorkspace } from '../../../layout/useWorkspace'
+import { useDataStore } from '../../../store/dataStore'
+import { useBodyWeekStore } from '../../../store/bodyWeekStore'
+import { usePrefsStore } from '../../../store/prefsStore'
+import { mergeMedicamentosExtras, useHealthExtrasStore } from '../../../store/healthExtrasStore'
+import { useLifePatterns } from '../../../hooks/useLifePatterns'
+import { shareReportPdf } from '../../../lib/shareReport'
 import { DiarySection } from './DiarySection'
 import { MoodTrendChart, MoodYearGrid } from './MoodCharts'
 import { HomeCollapsible } from '../../dashboard/HomeCollapsible'
@@ -153,6 +163,99 @@ export function HealthDiaryStudio(props: Props)
   const router = useRouter()
   const [page, setPage] = useState(0)
   const [openSection, setOpenSection] = useState<DiarySectionId | null>(null)
+  const [pdfMsg, setPdfMsg] = useState('')
+  const hydrateExtras = useHealthExtrasStore((s) => s.hydrate)
+  const signalsByDay = useHealthExtrasStore((s) => s.signalsByDay)
+  const toggleSignal = useHealthExtrasStore((s) => s.toggleSignal)
+  const cycleEnabled = useHealthExtrasStore((s) => s.cycleEnabled)
+  const setCycleEnabled = useHealthExtrasStore((s) => s.setCycleEnabled)
+  const cycleEntries = useHealthExtrasStore((s) => s.cycleEntries)
+  const medMeta = useHealthExtrasStore((s) => s.medMeta)
+  const medLogsByDay = useHealthExtrasStore((s) => s.medLogsByDay)
+  const rawMeds = useDataStore((s) => s.medicamentos)
+  const allHumor = useDataStore((s) => s.humor)
+  const sleepHours = useBodyWeekStore((s) => s.sleepHours)
+  const displayName = usePrefsStore((s) => s.prefs.display_name)
+  const { patterns } = useLifePatterns()
+
+  useEffect(() =>
+  {
+    void hydrateExtras()
+  }, [hydrateExtras])
+
+  const todayIso = localTodayIso()
+  const todaySignals = signalsByDay[todayIso] ?? {}
+
+  const exportConsultationPdf = async () =>
+  {
+    const html = buildHealthConsultationHtml({
+      fromIso: isoDaysAgo(29),
+      toIso: todayIso,
+      nome: displayName,
+      medicamentos: mergeMedicamentosExtras(rawMeds, medMeta),
+      medLogsByDay,
+      sleepHours,
+      humor: allHumor,
+      signalsByDay,
+      cycleEnabled,
+      cycleEntries,
+      patterns,
+    })
+    const status = await shareReportPdf(html)
+    setPdfMsg(status)
+  }
+
+  const signalsBlock = (
+    <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text variant="caption" muted>Sinais físicos de hoje</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() =>
+          {
+            if (cycleEnabled) router.push('/cuidado/ciclo' as never)
+            else setCycleEnabled(true)
+          }}
+          style={{ minHeight: 32, justifyContent: 'center' }}
+        >
+          <Text variant="caption" style={{ color: colors.brandInk }}>
+            {cycleEnabled ? 'Ciclo · Abrir' : 'Acompanhar ciclo'}
+          </Text>
+        </Pressable>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {HEALTH_SIGNALS.map((sig) =>
+        {
+          const lvl = todaySignals[sig.id]
+          const active = lvl != null
+          const label = lvl === 2 ? `${sig.label} · forte` : lvl === 1 ? `${sig.label} · leve` : sig.label
+          return (
+            <Pressable
+              key={sig.id}
+              accessibilityRole="button"
+              onPress={() => toggleSignal(sig.id, todayIso)}
+              style={{
+                minHeight: 36,
+                paddingHorizontal: 10,
+                justifyContent: 'center',
+                borderWidth: 1,
+                borderRadius: 8,
+                borderColor: lvl === 2 ? colors.axel : active ? colors.brandInk : colors.hairline,
+              }}
+            >
+              <Text
+                variant="caption"
+                color={lvl === 2 ? colors.axel : active ? colors.ink : colors.inkMuted}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          )
+        })}
+      </View>
+    </View>
+  )
+
   const canSave = Boolean(last && nota.trim())
   const dateLine = new Date().toLocaleDateString('pt-BR', {
     weekday: 'long',
@@ -169,6 +272,7 @@ export function HealthDiaryStudio(props: Props)
   const registerBlock = (
     <>
       <MoodFaceRow value={last?.humor} onChange={onMood} onWidget />
+      {signalsBlock}
       <Field
         label={prompt}
         value={nota}
@@ -185,15 +289,27 @@ export function HealthDiaryStudio(props: Props)
           onPress={onSaveNote}
         />
       ) : null}
-      <Pressable
-        onPress={onOpenNotes}
-        accessibilityRole="button"
-        style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <Text variant="caption" style={{ color: colors.axel, fontWeight: '600' }}>
-          Abrir anotações
-        </Text>
-      </Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <Pressable
+          onPress={onOpenNotes}
+          accessibilityRole="button"
+          style={{ minHeight: 44, justifyContent: 'center' }}
+        >
+          <Text variant="caption" style={{ color: colors.axel, fontWeight: '600' }}>
+            Abrir anotações
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => void exportConsultationPdf()}
+          accessibilityRole="button"
+          style={{ minHeight: 44, justifyContent: 'center' }}
+        >
+          <Text variant="caption" style={{ color: colors.brandInk, fontWeight: '600' }}>
+            Resumo para consulta (PDF)
+          </Text>
+        </Pressable>
+      </View>
+      {pdfMsg ? <Text variant="caption" muted>{pdfMsg}</Text> : null}
     </>
   )
 
@@ -326,6 +442,7 @@ export function HealthDiaryStudio(props: Props)
           <Text variant="caption" muted>{dateLine}</Text>
           <Text variant="section" style={{ fontSize: 19, lineHeight: 26 }}>{moodHeadline}</Text>
           <MoodFaceRow value={last?.humor} onChange={onMood} onWidget />
+          {signalsBlock}
           <Field
             label={prompt}
             value={nota}
@@ -341,6 +458,7 @@ export function HealthDiaryStudio(props: Props)
               onPress={onSaveNote}
             />
           ) : null}
+          {pdfMsg ? <Text variant="caption" muted>{pdfMsg}</Text> : null}
         </View>
 
         {comNota.length > 0 ? (
@@ -418,6 +536,11 @@ export function HealthDiaryStudio(props: Props)
                 onPress={onOpenNotes}
               />
             ) : null}
+            <GroupedRow
+              leading={<RowGlyph plain name="medkit" color={colors.inkMuted} />}
+              title="Resumo para consulta (PDF)"
+              onPress={() => void exportConsultationPdf()}
+            />
             <GroupedRow
               leading={<RowGlyph plain name="download" color={colors.inkMuted} />}
               title="Relatório por período"

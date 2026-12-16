@@ -3,13 +3,22 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import
 {
+  addDaysIso,
+  detectPurchaseTask,
   estadoDoDia,
+  evaluateDayCapacity,
   falaDoAxel,
+  fixedMeds,
   humorDoDia,
+  isCycleSensitiveOn,
   isoDaysAgo,
   localTodayIso,
+  medDayState,
   metaDaTarefa,
+  pickTasksToDeferOnLowCapacity,
+  strongSignalsCount,
   tarefaNoDia,
+  type FinanceCategory,
   type MobileTask,
 } from '@simply-life/shared'
 import { Card, ListRow, Screen, Text } from '../../ui'
@@ -26,7 +35,12 @@ import { AguaRapida, AxelLinha, EloResumo, PlanoDaNoite } from './InicioExtras'
 import { useWorkspace } from '../../layout/useWorkspace'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAuthStore } from '../../store/authStore'
+import { useBodyWeekStore } from '../../store/bodyWeekStore'
+import { useCaptureStore } from '../../store/captureStore'
 import { useDataStore } from '../../store/dataStore'
+import { useGlobalSearchStore } from '../../store/globalSearchStore'
+import { mergeMedicamentosExtras, useHealthExtrasStore } from '../../store/healthExtrasStore'
+import { useMeuMundoStore } from '../../store/meuMundoStore'
 import { usePlanLogStore } from '../../store/planLogStore'
 import { usePrefsStore } from '../../store/prefsStore'
 import { resolveAxelName } from '../../lib/axelName'
@@ -35,6 +49,8 @@ import { syncMorningCheckInReminder } from '../../lib/pushNotifications'
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
 const MENU: { label: string; subtitle: string; href: string }[] = [
+  { label: 'Buscar em tudo', subtitle: 'Tarefas, gastos, notas e humor', href: '__search__' },
+  { label: 'Rotina passo a passo', subtitle: 'Fazer um passo de cada vez com timer', href: '/rotina-play' },
   { label: 'Apoio do dia', subtitle: 'Energia, lugares e espera de gasto', href: '/apoio' },
   { label: 'Juntos', subtitle: 'Amigos, metas e esperas', href: '/juntos' },
   { label: 'Perfil', subtitle: 'Conta e foto', href: '/perfil' },
@@ -56,6 +72,16 @@ const MENU: { label: string; subtitle: string; href: string }[] = [
   { label: 'Saúde', subtitle: 'Humor, água, remédios e acalmar', href: '/(tabs)/saude' },
   { label: 'Carteira', subtitle: 'Gastos, contas e cartões', href: '/(tabs)/financeiro' },
 ]
+
+function parseMedMin(horario: string): number | null
+{
+  const m = horario.trim().match(/^(\d{1,2}):(\d{2})$/)
+  if (!m) return null
+  const h = Number(m[1])
+  const min = Number(m[2])
+  if (h < 0 || h > 23 || min < 0 || min > 59) return null
+  return h * 60 + min
+}
 
 function saudacao(hora: number): string
 {
@@ -119,12 +145,23 @@ export function InicioScreen()
   const signOut = useAuthStore((s) => s.signOut)
   const tasks = useDataStore((s) => s.tasks) ?? []
   const humor = useDataStore((s) => s.humor) ?? []
+  const medicamentos = useDataStore((s) => s.medicamentos) ?? []
   const loading = useDataStore((s) => s.loading)
   const refreshAll = useDataStore((s) => s.refreshAll)
   const toggleTaskDone = useDataStore((s) => s.toggleTaskDone)
+  const patchTask = useDataStore((s) => s.patchTask)
   const removeTask = useDataStore((s) => s.removeTask)
   const addTask = useDataStore((s) => s.addTask)
   const addHumor = useDataStore((s) => s.addHumor)
+  const sleepHours = useBodyWeekStore((s) => s.sleepHours)
+  const hydrateBodyWeek = useBodyWeekStore((s) => s.hydrate)
+  const medMeta = useHealthExtrasStore((s) => s.medMeta)
+  const medLogsByDay = useHealthExtrasStore((s) => s.medLogsByDay)
+  const signalsByDay = useHealthExtrasStore((s) => s.signalsByDay)
+  const cycleEnabled = useHealthExtrasStore((s) => s.cycleEnabled)
+  const cycleEntries = useHealthExtrasStore((s) => s.cycleEntries)
+  const hydrateHealthExtras = useHealthExtrasStore((s) => s.hydrate)
+  const phoneEvents = useMeuMundoStore((s) => s.phoneEvents) ?? []
   const prefs = usePrefsStore((s) => s.prefs)
   const hydratePrefs = usePrefsStore((s) => s.hydrate)
   const { layout } = useWorkspace()
@@ -138,7 +175,9 @@ export function InicioScreen()
   const [salvandoHumor, setSalvandoHumor] = useState(false)
   const [notaHumor, setNotaHumor] = useState('')
   const [excluida, setExcluida] = useState<MobileTask | null>(null)
+  const [compraConcluida, setCompraConcluida] = useState<{ titulo: string; categoria: FinanceCategory } | null>(null)
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const compraTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const humorDispensado = usePlanLogStore((s) => s.humorInicioDismissed)
   const dispensarHumor = usePlanLogStore((s) => s.dismissHumorInicio)
   const hidratarPlano = usePlanLogStore((s) => s.hydrate)
@@ -146,13 +185,16 @@ export function InicioScreen()
   useEffect(() =>
   {
     void hydratePrefs()
-  }, [hydratePrefs])
+    void hydrateBodyWeek()
+    void hydrateHealthExtras()
+  }, [hydratePrefs, hydrateBodyWeek, hydrateHealthExtras])
 
   useEffect(() =>
   {
     return () =>
     {
       if (undoTimer.current) clearTimeout(undoTimer.current)
+      if (compraTimer.current) clearTimeout(compraTimer.current)
     }
   }, [])
 
@@ -176,6 +218,22 @@ export function InicioScreen()
       estimativaMinutos: t.estimativaMinutos,
       prioridade: t.prioridade,
     })
+  }
+
+  const concluirTarefa = (task: MobileTask) =>
+  {
+    const estavaFeita = task.status === 'done'
+    void toggleTaskDone(task.id, isGuest)
+    if (!estavaFeita)
+    {
+      const info = detectPurchaseTask(task)
+      if (info.isPurchase)
+      {
+        if (compraTimer.current) clearTimeout(compraTimer.current)
+        setCompraConcluida({ titulo: info.sugestaoTitulo, categoria: info.categoria })
+        compraTimer.current = setTimeout(() => setCompraConcluida(null), 9000)
+      }
+    }
   }
 
   const hoje = localTodayIso()
@@ -217,12 +275,58 @@ export function InicioScreen()
   const proximaHora = noHoje
     .filter((t) => t.status !== 'done' && t.horaMinutos != null && t.horaMinutos >= agoraMin)
     .sort((a, b) => (a.horaMinutos ?? 0) - (b.horaMinutos ?? 0))[0]
+
+  const cap = useMemo(() =>
+  {
+    const minutosAgendaExterna = phoneEvents
+      .filter((e) => e.date === hoje && e.busy && !e.allDay && e.inicio != null && e.fim != null)
+      .reduce((acc, e) => acc + Math.max(0, (e.fim ?? 0) - (e.inicio ?? 0)), 0)
+    return evaluateDayCapacity({
+      sonoHoras: sleepHours[hoje] ?? null,
+      humor: humorHoje ?? null,
+      sinaisFortes: strongSignalsCount(signalsByDay[hoje]),
+      janelaSensivelCiclo: cycleEnabled && isCycleSensitiveOn(cycleEntries, hoje),
+      minutosAgendaExterna,
+    })
+  }, [phoneEvents, hoje, sleepHours, humorHoje, signalsByDay, cycleEnabled, cycleEntries])
+
+  const deferPlan = useMemo(
+    () => (cap.nivel === 'reduzida' ? pickTasksToDeferOnLowCapacity(noHoje, cap.limiteEssenciais) : { keep: noHoje, defer: [] }),
+    [cap.nivel, cap.limiteEssenciais, noHoje],
+  )
+
+  const deixarSoEssencial = () =>
+  {
+    const amanha = addDaysIso(hoje, 1)
+    for (const t of deferPlan.defer)
+    {
+      void patchTask(t.id, { dataVencimento: amanha }, isGuest)
+    }
+  }
+
+  const remedioPendente = useMemo(() =>
+  {
+    const merged = mergeMedicamentosExtras(medicamentos, medMeta)
+    const logs = medLogsByDay[hoje] ?? []
+    const pendente = fixedMeds(merged).find((m) =>
+    {
+      const st = medDayState(m, logs, hoje).status
+      if (st !== 'pendente') return false
+      const min = parseMedMin(m.horario)
+      return min == null || min <= agoraMin + 30
+    })
+    return pendente ? `${pendente.nome} (${pendente.horario})` : null
+  }, [medicamentos, medMeta, medLogsByDay, hoje, agoraMin])
+
   const fala = falaDoAxel({
     atrasadas: atrasadas.length,
     feitas,
     total,
     humor: humorHoje ?? null,
     proxima: proximaHora ? { titulo: proximaHora.titulo, horaMinutos: proximaHora.horaMinutos } : null,
+    capacidade: cap.nivel,
+    resumoCapacidade: cap.resumoCurto,
+    remedioPendente,
   })
 
   useEffect(() =>
@@ -294,7 +398,7 @@ export function InicioScreen()
                   <View key={task.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <Caixa
                       label={`Concluir ${task.titulo}`}
-                      onPress={() => void toggleTaskDone(task.id, isGuest)}
+                      onPress={() => concluirTarefa(task)}
                     />
                     <Pressable
                       onPress={() => abrir(task)}
@@ -354,6 +458,30 @@ export function InicioScreen()
                 }}
               />
             </View>
+            {cap.nivel === 'reduzida' && deferPlan.defer.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Deixar só o essencial: adiar ${deferPlan.defer.length} tarefa(s) para amanhã`}
+                onPress={deixarSoEssencial}
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  minHeight: 44,
+                  paddingVertical: 6,
+                  borderTopWidth: 1,
+                  borderTopColor: colors.hairline,
+                  opacity: pressed ? 0.65 : 1,
+                })}
+              >
+                <Text variant="caption" color={colors.inkMuted} style={{ flex: 1 }}>
+                  Deixar só o essencial
+                </Text>
+                <Text variant="caption" color={colors.brandInk} style={{ fontVariant: ['tabular-nums'] }}>
+                  Adiar {deferPlan.defer.length}
+                </Text>
+              </Pressable>
+            ) : null}
             {proximas.length === 0 ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 36 }}>
                 <Text variant="body" color={colors.inkMuted} style={{ opacity: opacidadeHoje }}>
@@ -374,8 +502,9 @@ export function InicioScreen()
             ) : (
               proximas.map((task) =>
               {
-                const minutos = metaDaTarefa(task.anotacao).durationMin
-                const quando = hora(task.horaMinutos) ?? (minutos ? `${minutos} min` : null)
+                const meta = metaDaTarefa(task.anotacao)
+                const quando = hora(task.horaMinutos)
+                  ?? (meta.durationMin ? `${meta.durationMin} min` : meta.intervalDays ? `a cada ${meta.intervalDays}d` : null)
                 const passos = task.checklist.length
                 const passosOk = task.checklist.filter((c) => c.feito).length
                 const abertos = passosDe === task.id
@@ -384,7 +513,7 @@ export function InicioScreen()
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   <Caixa
                     label={`Concluir ${task.titulo}`}
-                    onPress={() => void toggleTaskDone(task.id, isGuest)}
+                    onPress={() => concluirTarefa(task)}
                   />
                   <Pressable
                     onPress={() => abrir(task)}
@@ -437,6 +566,42 @@ export function InicioScreen()
                 )
               })
             )}
+            {compraConcluida ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  paddingTop: 6,
+                  borderTopWidth: 1,
+                  borderTopColor: colors.hairline,
+                }}
+              >
+                <Text variant="caption" color={colors.inkMuted} numberOfLines={1} style={{ flex: 1 }}>
+                  Compra concluída: {compraConcluida.titulo}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Registrar valor da compra"
+                  onPress={() =>
+                  {
+                    const seed = compraConcluida
+                    setCompraConcluida(null)
+                    useCaptureStore.getState().openCapture('expense', null, {
+                      studio: true,
+                      expenseSeed: { titulo: seed.titulo, categoria: seed.categoria },
+                    })
+                  }}
+                  hitSlop={8}
+                  style={{ minHeight: 44, justifyContent: 'center' }}
+                >
+                  <Text variant="caption" color={colors.brandInk}>
+                    Registrar valor
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
             {excluida ? (
               <View
                 style={{
@@ -609,6 +774,11 @@ export function InicioScreen()
                   onPress={() =>
                   {
                     setMenuOpen(false)
+                    if (item.href === '__search__')
+                    {
+                      useGlobalSearchStore.getState().openSearch()
+                      return
+                    }
                     router.push(item.href as never)
                   }}
                 />

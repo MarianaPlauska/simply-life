@@ -1,8 +1,11 @@
 import {
   cardFaturaAbertaDisplay,
+  computeMultiAccountBalances,
   computeSaldoDisponivel,
   localTodayIso,
+  medsCommittedMonthCost,
   monthEndProjection,
+  monthlyProvisionTotal,
   nextMonthYm,
   projectNextMonthPay,
   type MonthProjection,
@@ -11,6 +14,8 @@ import { useDataStore } from '../store/dataStore'
 import { useDuePaidStore } from '../store/duePaidStore'
 import { useSalaryStore } from '../store/salaryStore'
 import { useBillAnswersStore } from '../store/billAnswersStore'
+import { applyFinanceExtras, useFinanceExtrasStore } from '../store/financeExtrasStore'
+import { mergeMedicamentosExtras, useHealthExtrasStore } from '../store/healthExtrasStore'
 
 /** Competência anterior à de hoje: é ela que paga o salário deste mês. */
 function prevCompetencia(ref = new Date()): string
@@ -20,15 +25,36 @@ function prevCompetencia(ref = new Date()): string
   return `${y}-${String(m).padStart(2, '0')}`
 }
 
+/** Soma mensal de provisões anuais e reposição de medicamentos contínuos prevista para o resto do mês. */
+export function committedExtrasMonthlyCost(ref = new Date()): number
+{
+  const finExtras = useFinanceExtrasStore.getState()
+  const healthExtras = useHealthExtrasStore.getState()
+  const meds = mergeMedicamentosExtras(useDataStore.getState().medicamentos, healthExtras.medMeta)
+  const lastDay = new Date(ref.getFullYear(), ref.getMonth() + 1, 0).getDate()
+  const daysLeft = Math.max(1, lastDay - ref.getDate() + 1)
+  const provisions = monthlyProvisionTotal(finExtras.annualProvisions)
+  const medsCost = medsCommittedMonthCost(meds, daysLeft)
+  return Math.round((provisions + medsCost) * 100) / 100
+}
+
 /** Projeção do fim do mês com o que está nos stores agora (Carteira, Coach e checagem de compra). */
 export function currentMonthProjection(): MonthProjection
 {
-  const { finance: txs, contasFixas: fixas, financeCards: cards, cashAccount: cash } = useDataStore.getState()
+  const { finance: rawTxs, contasFixas: fixas, financeCards: cards, cashAccount: cash } = useDataStore.getState()
+  const finExtras = useFinanceExtrasStore.getState()
+  const txsAll = applyFinanceExtras(rawTxs, finExtras)
+  const benefitIds = new Set(finExtras.accounts.filter((a) => a.tipo === 'beneficio_vr_va').map((a) => a.id))
+  const txs = txsAll.filter((t) => !t.transferPairId && (!t.accountId || !benefitIds.has(t.accountId)))
+
   const paidKeys = useDuePaidStore.getState().keys
   const { salary, confirmations, forecast } = useSalaryStore.getState()
   const emAberto = useBillAnswersStore.getState().emAberto
 
-  const saldo = computeSaldoDisponivel(cash, txs, fixas).disponivel
+  const saldo = finExtras.accounts.length > 0
+    ? computeMultiAccountBalances(finExtras.accounts, cash, txsAll, finExtras.txAccountMap).saldoLivreCaixa
+    : computeSaldoDisponivel(cash, txs, fixas).disponivel
+
   const faturas = cards.map((c) => ({
     cardId: c.id,
     nome: c.nome,
@@ -76,9 +102,10 @@ export function expectedMonthlyIncome(): number | null
   }
   const thisYm = localTodayIso().slice(0, 7)
   const byYm = new Map<string, number>()
-  for (const t of useDataStore.getState().finance)
+  const txs = applyFinanceExtras(useDataStore.getState().finance, useFinanceExtrasStore.getState())
+  for (const t of txs)
   {
-    if (t.tipo !== 'receita') continue
+    if (t.tipo !== 'receita' || t.transferPairId) continue
     const ym = String(t.data).slice(0, 7)
     if (ym >= thisYm) continue
     byYm.set(ym, (byYm.get(ym) ?? 0) + t.valor)
@@ -88,9 +115,15 @@ export function expectedMonthlyIncome(): number | null
   return Math.round((last.reduce((a, [, v]) => a + v, 0) / last.length) * 100) / 100
 }
 
-/** Lê do aparelho o que a projeção usa (salário, contas pagas, respostas "ainda não"). */
+/** Lê do aparelho o que a projeção usa (salário, contas pagas, respostas "ainda não", extras). */
 export async function hydrateProjectionStores(): Promise<void>
 {
   useDuePaidStore.getState().hydrate()
-  await Promise.all([useSalaryStore.getState().hydrate(), useBillAnswersStore.getState().hydrate()])
+  await Promise.all([
+    useSalaryStore.getState().hydrate(),
+    useBillAnswersStore.getState().hydrate(),
+    useFinanceExtrasStore.getState().hydrate(),
+    useHealthExtrasStore.getState().hydrate(),
+  ])
 }
+

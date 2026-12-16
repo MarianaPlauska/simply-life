@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { agendaDoPeriodo, fitFlexiveis, tarefaIdDe, todayIso } from '@simply-life/shared'
+import { MUNDO_JANELA_PADRAO, agendaDoPeriodo, fitFlexiveis, tarefaIdDe, todayIso } from '@simply-life/shared'
 import { useMeuMundoStore } from '../store/meuMundoStore'
 import { useDataStore } from '../store/dataStore'
 import { useAuthStore } from '../store/authStore'
@@ -29,7 +29,10 @@ export function useAjeitarAgenda()
       const mundo = useMeuMundoStore.getState()
       const data = useDataStore.getState()
       const occ = agendaDoPeriodo(mundo.blocos, mundo.marcas, data.tasks ?? [], dia, dia)
-      const moves = fitFlexiveis(dia, occ, events, { from: dia === hoje ? desdeAgora : undefined })
+      const moves = fitFlexiveis(dia, occ, events, {
+        ...MUNDO_JANELA_PADRAO,
+        from: dia === hoje ? desdeAgora : undefined,
+      })
       for (const m of moves)
       {
         const o = occ.find((x) => x.bloco.id === m.blocoId)

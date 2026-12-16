@@ -25,6 +25,12 @@ export const FINANCE_CATEGORY_LABELS: Record<FinanceCategory, string> = {
 
 export type FinanceEscopo = 'pessoal' | 'casal'
 
+export type FinanceTxSplit = {
+  pessoa: string
+  valorOutro: number
+  quitado?: boolean
+}
+
 export interface FinanceTx
 {
   id: string
@@ -47,6 +53,12 @@ export interface FinanceTx
   fixaId?: string
   /** parcelas da mesma compra compartilham este id (migração 061) */
   grupoParcela?: string
+  /** conta ou benefício (ex.: VR/VA) vinculada ao lançamento */
+  accountId?: string
+  /** par de transferência entre contas próprias (não conta como gasto/receita) */
+  transferPairId?: string
+  /** divisão do gasto com outra pessoa */
+  divisao?: FinanceTxSplit
 }
 
 export interface CategorySpend
@@ -156,6 +168,42 @@ export function financeCategoryColor(
   return chartColor(palette, financeSeriesFromStored(stored, categoria, fallbackIndex))
 }
 
+/** Valor que efetivamente pesa no orçamento próprio (desconta a parte dividida com outra pessoa). */
+export function effectiveOwnExpense(tx: FinanceTx): number
+{
+  if (tx.tipo !== 'despesa' || tx.transferPairId) return 0
+  const val = Math.max(0, Number(tx.valor) || 0)
+  const outro = Math.min(val, Math.max(0, Number(tx.divisao?.valorOutro) || 0))
+  return Math.round((val - outro) * 100) / 100
+}
+
+export type PendingSplitSummary = {
+  pessoa: string
+  total: number
+  count: number
+  txIds: string[]
+}
+
+export function summarizePendingSplits(txs: FinanceTx[] | null | undefined): PendingSplitSummary[]
+{
+  const byPerson = new Map<string, { label: string; total: number; txIds: string[] }>()
+  for (const tx of txs ?? [])
+  {
+    if (tx.tipo !== 'despesa' || !tx.divisao || tx.divisao.quitado) continue
+    const outro = Math.max(0, Number(tx.divisao.valorOutro) || 0)
+    if (outro <= 0) continue
+    const nome = tx.divisao.pessoa.trim() || 'Outra pessoa'
+    const key = nome.toLowerCase()
+    const cur = byPerson.get(key) ?? { label: nome, total: 0, txIds: [] }
+    cur.total = Math.round((cur.total + outro) * 100) / 100
+    cur.txIds.push(tx.id)
+    byPerson.set(key, cur)
+  }
+  return [...byPerson.values()]
+    .map((v) => ({ pessoa: v.label, total: v.total, count: v.txIds.length, txIds: v.txIds }))
+    .sort((a, b) => b.total - a.total)
+}
+
 /**
  * `colors` traz o valor guardado por categoria (chave ou hex antigo);
  * `palette` é `chart` de `useTheme()` (sem ele, usa a paleta clara).
@@ -168,14 +216,16 @@ export function rankCategoriesBySpend(
   labels?: Record<string, string>,
 ): CategorySpend[]
 {
-  const despesas = txs.filter((t) => t.tipo === 'despesa')
+  const despesas = txs.filter((t) => t.tipo === 'despesa' && !t.transferPairId)
   const totals = new Map<FinanceCategory, number>()
   let sum = 0
   for (const t of despesas)
   {
+    const own = effectiveOwnExpense(t)
+    if (own <= 0) continue
     const prev = totals.get(t.categoria) ?? 0
-    totals.set(t.categoria, prev + t.valor)
-    sum += t.valor
+    totals.set(t.categoria, prev + own)
+    sum += own
   }
   return [...totals.entries()]
     .sort((a, b) => b[1] - a[1])
@@ -198,14 +248,14 @@ export function formatBRL(value: number | null | undefined): string
 export function monthExpenseTotal(txs: FinanceTx[] | null | undefined): number
 {
   return (txs ?? [])
-    .filter((t) => t?.tipo === 'despesa')
-    .reduce((a, t) => a + (Number(t?.valor) || 0), 0)
+    .filter((t) => t?.tipo === 'despesa' && !t.transferPairId)
+    .reduce((a, t) => a + effectiveOwnExpense(t), 0)
 }
 
 export function monthIncomeTotal(txs: FinanceTx[] | null | undefined): number
 {
   return (txs ?? [])
-    .filter((t) => t?.tipo === 'receita')
+    .filter((t) => t?.tipo === 'receita' && !t.transferPairId)
     .reduce((a, t) => a + (Number(t?.valor) || 0), 0)
 }
 
@@ -221,13 +271,14 @@ export function monthDailyExpenseSeries(
   const totals = new Array<number>(daysInMonth).fill(0)
   for (const t of txs ?? [])
   {
-    if (t?.tipo !== 'despesa') continue
+    if (t?.tipo !== 'despesa' || t.transferPairId) continue
     const d = String(t.data || '').slice(0, 10)
     if (d.length < 10) continue
     const dt = new Date(`${d}T12:00:00`)
     if (dt.getFullYear() !== y || dt.getMonth() !== m) continue
     const day = dt.getDate()
-    totals[day - 1] += Number(t.valor) || 0
+    totals[day - 1] += effectiveOwnExpense(t)
   }
   return totals.map((total, i) => ({ day: i + 1, total }))
 }
+

@@ -44,10 +44,14 @@ import {
   classifyDump,
   findBillPaymentTxId,
   isQuietNotifyHour,
+  metaDaTarefa,
+  nextElasticDueIso,
   type DayDueBill,
   type DumpItem,
   type DumpKind,
+  type FinanceTxSplit,
 } from '@simply-life/shared'
+import { useFinanceExtrasStore } from './financeExtrasStore'
 import { fetchHumorMes, limparNotaHumor, registrarHumor } from '../lib/sync/humor'
 import { createTarefa, fetchTarefas, insertSubtarefa, deleteSubtarefa, archiveTarefa, patchTarefa, persistTaskStatus, pushTarefaState, toggleSubtarefa, updateTarefaDue } from '../lib/sync/tasks'
 import { dropPending, enqueue, isPending, registerSyncExecutor, renamePending, syncOrQueue } from '../lib/offlineQueue'
@@ -210,8 +214,11 @@ type DataState = {
       grupoParcela?: string
       /** já lido (Dump): usa título e valor prontos, sem reler o texto */
       lido?: { titulo: string; valor: number }
+      accountId?: string
+      transferPairId?: string
+      divisao?: FinanceTxSplit
     },
-  ) => Promise<{ ok: boolean; error?: string }>
+  ) => Promise<{ ok: boolean; error?: string; txId?: string }>
   /** Dump sem revisão: classifica e salva direto (compatibilidade). */
   commitDump: (text: string, isGuest?: boolean) => Promise<{ ok: boolean; error?: string; count?: number; counts?: DumpCounts }>
   /** Dump revisado: salva cada item com a ação do seu tipo. */
@@ -235,7 +242,7 @@ type DataState = {
   setSleepHours: (hours: number, isGuest?: boolean) => Promise<void>
   toggleTreinoDone: (isGuest?: boolean) => Promise<void>
   toggleMedicamento: (id: number, isGuest?: boolean) => Promise<void>
-  addMedicamento: (nome: string, horario: string, isGuest?: boolean) => Promise<{ error?: string }>
+  addMedicamento: (nome: string, horario: string, isGuest?: boolean) => Promise<{ error?: string; id?: number }>
   removeMedicamento: (id: number, isGuest?: boolean) => Promise<void>
   moveTaskBucket: (taskId: string, bucket: DueBucket, isGuest?: boolean) => Promise<void>
   /**
@@ -970,13 +977,24 @@ export const useDataStore = create<DataState>((set, get) => ({
         escopo: opts?.escopo ?? 'pessoal',
         pagoContaCasal: Boolean(opts?.pagoContaCasal && opts?.escopo !== 'casal'),
         grupoParcela: opts?.grupoParcela,
+        accountId: opts?.accountId,
+        transferPairId: opts?.transferPairId,
+        divisao: opts?.divisao,
+      }
+      if (opts?.accountId || opts?.transferPairId || opts?.divisao)
+      {
+        useFinanceExtrasStore.getState().bindTxExtras(tx.id, {
+          accountId: opts?.accountId,
+          transferPairId: opts?.transferPairId,
+          divisao: opts?.divisao,
+        })
       }
       set({ finance: [tx, ...get().finance] })
       void writeOffline(get())
       useGamificationStore.getState().grantXp(8, tipo === 'receita' ? 'Receita lançada' : 'Gasto lançado', parsed.titulo)
       useGamificationStore.getState().unlockIf('finance_log')
       useActivityStore.getState().markAction('finance')
-      return { ok: true }
+      return { ok: true, txId: tx.id }
     }
 
     try
@@ -994,11 +1012,25 @@ export const useDataStore = create<DataState>((set, get) => ({
         partnerWorkspaceId: opts?.partnerWorkspaceId,
         grupoParcela: opts?.grupoParcela,
       })
-      set({ finance: [saved, ...get().finance] })
+      const enriched: FinanceTx = {
+        ...saved,
+        accountId: opts?.accountId ?? saved.accountId,
+        transferPairId: opts?.transferPairId ?? saved.transferPairId,
+        divisao: opts?.divisao ?? saved.divisao,
+      }
+      if (opts?.accountId || opts?.transferPairId || opts?.divisao)
+      {
+        useFinanceExtrasStore.getState().bindTxExtras(saved.id, {
+          accountId: opts?.accountId,
+          transferPairId: opts?.transferPairId,
+          divisao: opts?.divisao,
+        })
+      }
+      set({ finance: [enriched, ...get().finance] })
       useGamificationStore.getState().grantXp(8, tipo === 'receita' ? 'Receita lançada' : 'Gasto lançado', parsed.titulo)
       useGamificationStore.getState().unlockIf('finance_log')
       useActivityStore.getState().markAction('finance')
-      return { ok: true }
+      return { ok: true, txId: saved.id }
     }
     catch (e)
     {
@@ -1188,6 +1220,28 @@ export const useDataStore = create<DataState>((set, get) => ({
       void useTaskHabitsStore.getState().recordCompleted(current)
       void cancelTaskReminder(taskId).catch(() => undefined)
       rewardTaskDone(current.titulo)
+
+      const intervalDays = metaDaTarefa(current.anotacao).intervalDays
+      if (intervalDays && intervalDays > 0)
+      {
+        const nextDue = nextElasticDueIso(localTodayIso(), intervalDays)
+        const titleNorm = current.titulo.trim().toLowerCase()
+        const alreadyOpen = get().tasks.some((t) =>
+          t.id !== current.id
+          && t.status !== 'done'
+          && t.titulo.trim().toLowerCase() === titleNorm
+          && metaDaTarefa(t.anotacao).intervalDays === intervalDays)
+        if (!alreadyOpen)
+        {
+          void get().addTask(current.titulo, isGuest, current.anotacao || undefined, {
+            dataVencimento: nextDue,
+            horaMinutos: current.horaMinutos,
+            estimativaMinutos: current.estimativaMinutos,
+            prioridade: current.prioridade,
+            checklist: current.checklist.map((c) => c.texto),
+          })
+        }
+      }
     }
 
     if (useLocal(isGuest) || taskId.startsWith('local-')) return
@@ -2186,19 +2240,20 @@ export const useDataStore = create<DataState>((set, get) => ({
   {
     if (useLocal(isGuest))
     {
+      const id = Date.now()
       set({
         medicamentos: [
           ...get().medicamentos,
-          { id: Date.now(), nome, horario, tomado: false },
+          { id, nome, horario, tomado: false },
         ],
       })
-      return {}
+      return { id }
     }
     try
     {
       const saved = await insertMedicamento(nome, horario)
       set({ medicamentos: [...get().medicamentos, saved] })
-      return {}
+      return { id: saved.id }
     }
     catch (e)
     {

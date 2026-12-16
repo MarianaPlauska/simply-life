@@ -20,6 +20,7 @@ import { useModules } from '../../src/hooks/useModules'
 import { visibleHealthTabs, visibleCuidadosTabs } from '../../src/components/health/healthNav'
 import { useSectionState, usePublishSectionTabs } from '../../src/store/sectionNavStore'
 import { useWebDesk } from '../../src/components/dashboard/web/webBox'
+import { useHealthExtrasStore } from '../../src/store/healthExtrasStore'
 
 export default function SaudeScreen()
 {
@@ -29,10 +30,11 @@ export default function SaudeScreen()
   const loading = useDataStore((s) => s.loading)
   const refreshAll = useDataStore((s) => s.refreshAll)
   const isGuest = useAuthStore((s) => s.isGuest)
+  const cycleEnabled = useHealthExtrasStore((s) => s.cycleEnabled)
   const { space } = useTheme()
   const modules = useModules()
   const mainTabs = visibleHealthTabs(modules.on)
-  const careTabs = visibleCuidadosTabs(modules.on)
+  const careTabs = visibleCuidadosTabs(modules.on, cycleEnabled)
   // computador: as abas principais ficam na barra lateral, como subitens de Saúde
   const desk = useWebDesk()
   const router = useRouter()
@@ -57,7 +59,7 @@ export default function SaudeScreen()
       setSection(params.section)
     }
     const care = params.care as CuidadosTab | undefined
-    if (care === 'hidratacao' || care === 'alimentacao' || care === 'academia' || care === 'medicamentos' || care === 'sono')
+    if (care === 'hidratacao' || care === 'alimentacao' || care === 'academia' || care === 'medicamentos' || care === 'sono' || care === 'ciclo')
     {
       setCuidadosTab(care)
       setSection('cuidados')

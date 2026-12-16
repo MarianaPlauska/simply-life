@@ -1,9 +1,10 @@
-import type { Medicamento } from './medicamentos'
+import { fixedMeds, type Medicamento, type MedRegime } from './medicamentos'
 
 export type MedDraft = {
   nome: string
   horario: string
   dose?: string
+  regime?: MedRegime
 }
 
 /** Só números. Depois de dois dígitos, entra os dois pontos da hora. */
@@ -22,7 +23,7 @@ export function maskMedTime(raw: string): string
 export function validateMedDraft(draft: MedDraft): string | null
 {
   if (!draft.nome.trim()) return 'Informe o nome do remédio'
-  if (!/^\d{1,2}:\d{2}$/.test(draft.horario.trim()))
+  if (draft.regime !== 'sos' && !/^\d{1,2}:\d{2}$/.test(draft.horario.trim()))
   {
     return 'Horário no formato HH:MM'
   }
@@ -36,7 +37,9 @@ export function sortMedsByTime(meds: Medicamento[]): Medicamento[]
 
 export function medsAdherencePct(meds: Medicamento[]): number
 {
-  if (meds.length === 0) return 0
-  const done = meds.filter((m) => m.tomado).length
-  return Math.round((done / meds.length) * 100)
+  const fixed = fixedMeds(meds)
+  if (fixed.length === 0) return 0
+  const done = fixed.filter((m) => m.tomado).length
+  return Math.round((done / fixed.length) * 100)
 }
+

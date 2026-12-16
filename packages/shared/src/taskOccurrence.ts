@@ -1,29 +1,39 @@
+import { addDaysIso } from './dates'
 import type { MobileTask } from './tasks'
 
 const CODIGO = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
 
 export type MetaDaTarefa = {
   weekdays: string[]
+  intervalDays: number | null
   durationMin: number | null
   link: string | null
   image: boolean
 }
 
-/** Lê as marcas gravadas na anotação (recorrência, duração, link). */
+/** Lê as marcas gravadas na anotação (recorrência, intervalo elástico, duração, link). */
 export function metaDaTarefa(notas: string | null | undefined): MetaDaTarefa
 {
   const text = notas ?? ''
   const rrule = /RRULE:FREQ=WEEKLY;BYDAY=([A-Z,]+)/.exec(text)
+  const interval = /(?:^|\n)INTERVALO_DIAS:(\d{1,3})/.exec(text)
   const dur = /(?:^|\n)DUR:(\d{1,3})/.exec(text)
   const img = /(?:^|\n)IMG:(\S+)/.exec(text)
   const link = img ?? /(?:^|\n)LINK:(\S+)/.exec(text)
   const minutes = dur ? Number(dur[1]) : null
+  const intervalDays = interval ? Number(interval[1]) : null
   return {
     weekdays: rrule ? rrule[1].split(',').filter(Boolean) : [],
+    intervalDays: intervalDays != null && intervalDays > 0 ? intervalDays : null,
     durationMin: minutes != null && minutes > 0 ? minutes : null,
     link: link?.[1] ?? null,
     image: Boolean(img),
   }
+}
+
+export function nextElasticDueIso(doneIso: string, intervalDays: number): string
+{
+  return addDaysIso(doneIso.slice(0, 10), Math.max(1, Math.round(intervalDays)))
 }
 
 function codigoDoDia(iso: string): string
@@ -54,7 +64,7 @@ export function tarefaNoDia(
   return dayIso === today && task.status !== 'done'
 }
 
-const MARCA = /^(?:RRULE:|DUR:|LINK:|IMG:)/
+const MARCA = /^(?:RRULE:|DUR:|LINK:|IMG:|INTERVALO_DIAS:)/
 
 /** O que a pessoa escreveu, sem as linhas de máquina (recorrência, duração, link). */
 export function textoSemMarcas(notas: string | null | undefined): string
@@ -72,3 +82,4 @@ export function comMarcas(texto: string, original: string | null | undefined): s
   const marcas = (original ?? '').split(/\r?\n/).map((l) => l.trim()).filter((l) => MARCA.test(l))
   return [texto.trim(), ...marcas].filter(Boolean).join('\n')
 }
+

@@ -2,9 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import {
+  MUNDO_JANELA_PADRAO,
   addDaysIso,
   avisoSemana,
   agendaDoPeriodo,
+  fixedMeds,
+  formatBRL,
+  medDayState,
   mondayOfIso,
   resumoDia,
   todayIso,
@@ -12,10 +16,13 @@ import {
 import { Icon, PrimaryButton, Screen, Text } from '../src/ui'
 import { StackHeader } from '../src/components/layout/StackHeader'
 import { useTheme } from '../src/theme/ThemeProvider'
+import { last7Iso, useBodyWeekStore } from '../src/store/bodyWeekStore'
 import { useDataStore } from '../src/store/dataStore'
+import { mergeMedicamentosExtras, useHealthExtrasStore } from '../src/store/healthExtrasStore'
 import { useMeuMundoStore } from '../src/store/meuMundoStore'
 import { useMundoEvents } from '../src/hooks/useMundoEvents'
 import { useAjeitarAgenda } from '../src/hooks/useAjeitarAgenda'
+import { currentMonthProjection, hydrateProjectionStores } from '../src/lib/monthProjection'
 import { ROUTES } from '../src/lib/routes'
 import { useLifePatterns } from '../src/hooks/useLifePatterns'
 
@@ -27,6 +34,12 @@ export default function SemanaScreen()
   const { colors, space } = useTheme()
   const router = useRouter()
   const tasks = useDataStore((s) => s.tasks)
+  const medicamentos = useDataStore((s) => s.medicamentos) ?? []
+  const sleepHours = useBodyWeekStore((s) => s.sleepHours)
+  const hydrateBody = useBodyWeekStore((s) => s.hydrate)
+  const medMeta = useHealthExtrasStore((s) => s.medMeta)
+  const medLogsByDay = useHealthExtrasStore((s) => s.medLogsByDay)
+  const hydrateHealth = useHealthExtrasStore((s) => s.hydrate)
   const blocos = useMeuMundoStore((s) => s.blocos)
   const marcas = useMeuMundoStore((s) => s.marcas)
   const loaded = useMeuMundoStore((s) => s.loaded)
@@ -40,7 +53,10 @@ export default function SemanaScreen()
   useEffect(() =>
   {
     if (!loaded) void hydrate()
-  }, [loaded, hydrate])
+    hydrateBody()
+    void hydrateHealth()
+    void hydrateProjectionStores()
+  }, [loaded, hydrate, hydrateBody, hydrateHealth])
 
   const hoje = todayIso()
   // domingo olha para a semana que começa amanhã
@@ -56,10 +72,19 @@ export default function SemanaScreen()
   )
   const porDia = useMemo(() => dias.map((dia) =>
   {
-    const r = resumoDia(dia, ocorrencias.filter((o) => o.dia === dia && o.status !== 'feito'), events)
+    const r = resumoDia(dia, ocorrencias.filter((o) => o.dia === dia && o.status !== 'feito'), events, MUNDO_JANELA_PADRAO)
     return { dia, total: r.total, conflitos: r.conflitos }
   }), [dias, ocorrencias, events])
   const temFlex = ocorrencias.some((o) => o.dia >= hoje && o.status == null && o.bloco.tipo === 'flexivel')
+
+  const proj = currentMonthProjection()
+  const sleepValues = last7Iso().map((d) => sleepHours[d]).filter((v): v is number => v != null && v > 0)
+  const sleepAvg = sleepValues.length > 0
+    ? (sleepValues.reduce((a, b) => a + b, 0) / sleepValues.length).toFixed(1).replace('.', ',')
+    : null
+  const medsFixed = fixedMeds(mergeMedicamentosExtras(medicamentos, medMeta))
+  const logsHoje = medLogsByDay[hoje] ?? []
+  const medsTaken = medsFixed.filter((m) => medDayState(m, logsHoje, hoje).status === 'tomado').length
 
   const ajeitar = async () =>
   {
@@ -102,6 +127,35 @@ export default function SemanaScreen()
               ) : null}
             </View>
           ))}
+        </View>
+
+        <View style={{ gap: 8, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.hairline }}>
+          <Text variant="caption" muted>Carteira e Saúde na semana</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <Text variant="body">Ritmo livre na Carteira</Text>
+            <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
+              {formatBRL(Math.max(0, proj.porDia))}/dia
+            </Text>
+          </View>
+          {sleepAvg ? (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <Text variant="body">Média de sono (7 dias)</Text>
+              <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
+                {sleepAvg}h
+              </Text>
+            </View>
+          ) : null}
+          {medsFixed.length > 0 ? (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <Text variant="body">Medicação hoje</Text>
+              <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
+                {medsTaken}/{medsFixed.length}
+              </Text>
+            </View>
+          ) : null}
+          {!loading && patterns[0]?.text ? (
+            <Text variant="caption" muted>{patterns[0].text}</Text>
+          ) : null}
         </View>
 
         {notice ? <Text variant="caption" muted>{notice}</Text> : null}

@@ -8,6 +8,7 @@ import { BrandMark, SunFyWordmark } from '../BrandMark'
 import { useTheme } from '../../theme/ThemeProvider'
 import { webBandColor } from '../../theme/webPalette'
 import { useCaptureStore, captureForTab, captureFabLabel } from '../../store/captureStore'
+import { useGlobalSearchStore } from '../../store/globalSearchStore'
 import { useAuthStore } from '../../store/authStore'
 import { usePrefsStore } from '../../store/prefsStore'
 import { useSectionNavStore, type SectionArea } from '../../store/sectionNavStore'
@@ -118,6 +119,22 @@ export function WebTopNav()
           )
         })}
       </View>
+
+      <WebHoverable
+        onPress={() => useGlobalSearchStore.getState().openSearch()}
+        accessibilityLabel="Buscar em tudo"
+        style={(hovered) => webStyle({
+          width: 40,
+          height: 40,
+          borderRadius: 999,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: hovered ? creamSoft : 'transparent',
+          cursor: 'pointer',
+        })}
+      >
+        <Icon name="search-outline" size={18} color={cream} />
+      </WebHoverable>
 
       <WebHoverable
         onPress={() => openCapture(capture.kind, null, { studio: capture.studio })}

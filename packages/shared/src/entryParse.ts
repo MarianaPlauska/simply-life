@@ -31,6 +31,7 @@ export type EntradaLida = {
   /** RFC 5545, sem o prefixo RRULE: */
   rrule: string | null
   weekdays: string[]
+  intervalDays: number | null
   durationMin: number | null
   /** Endereço tirado do texto. Imagem quando o caminho termina em foto. */
   link: string | null
@@ -241,6 +242,41 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
   const rrule = weekdays.length > 0 ? `FREQ=WEEKLY;BYDAY=${weekdays.join(',')}` : null
   if (!saidDate && weekdays.length > 0) date = nextWeekday(today, ref, weekdays)
 
+  let intervalDays: number | null = null
+  if (weekdays.length === 0)
+  {
+    const cadaDias = take(rest, /(?:^|\s)a cada\s+(\d{1,3})\s*dias?(?=\s|$|[,.])/i)
+    const deEmDias = cadaDias.hit ? null : take(rest, /(?:^|\s)de\s+(\d{1,3})\s+em\s+\1\s*dias?(?=\s|$|[,.])/i)
+    const cadaSemanas = cadaDias.hit || deEmDias?.hit ? null : take(rest, /(?:^|\s)a cada\s+(\d{1,2})\s*semanas?(?=\s|$|[,.])/i)
+    if (cadaDias.hit)
+    {
+      const n = Number(cadaDias.hit[1])
+      if (n >= 1 && n <= 365)
+      {
+        intervalDays = n
+        rest = cadaDias.rest
+      }
+    }
+    else if (deEmDias?.hit)
+    {
+      const n = Number(deEmDias.hit[1])
+      if (n >= 1 && n <= 365)
+      {
+        intervalDays = n
+        rest = deEmDias.rest
+      }
+    }
+    else if (cadaSemanas?.hit)
+    {
+      const w = Number(cadaSemanas.hit[1])
+      if (w >= 1 && w <= 52)
+      {
+        intervalDays = w * 7
+        rest = cadaSemanas.rest
+      }
+    }
+  }
+
   // Intenção de compra/pagamento: aceita valor inteiro sem "reais"/vírgula (depois de tirar hora, data e duração)
   const temIntencaoCompra = INTENCAO_COMPRA.test(rest)
   if (amountCents == null && temIntencaoCompra)
@@ -299,6 +335,10 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
       .filter((label): label is string => typeof label === 'string' && weekdayLabels.includes(label))
     chips.push({ id: 'repeat', label: labels.join(' · ') })
   }
+  else if (intervalDays != null)
+  {
+    chips.push({ id: 'repeat', label: intervalDays === 1 ? 'A cada 1 dia' : `A cada ${intervalDays} dias` })
+  }
   if (durationMin != null) chips.push({ id: 'duration', label: `${durationMin} min` })
   if (amountCents != null) chips.push({ id: 'money', label: brlLabel(amountCents) })
   if (link)
@@ -318,6 +358,7 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
     amountCents,
     rrule,
     weekdays,
+    intervalDays,
     durationMin,
     link,
     linkKind,

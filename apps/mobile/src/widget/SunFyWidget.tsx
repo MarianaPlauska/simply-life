@@ -20,13 +20,15 @@ function solid(color: ColorProp)
   }
 }
 
-const FACES = ['😫', '😕', '😐', '🙂', '😄']
+const FACES = ['1', '2', '3', '4', '5']
 
 export type SunFyWidgetData = {
   waterDone: number
   waterGoal: number
   moodToday: number | null
   task: { id: string; titulo: string } | null
+  safeDailyBrl?: string | null
+  pendingMeds?: number
   signedOut?: boolean
 }
 
@@ -69,8 +71,24 @@ export function SunFyWidget({ data }: { data: SunFyWidgetData })
         </FlexWidget>
       </FlexWidget>
 
+      {data.safeDailyBrl || (data.pendingMeds ?? 0) > 0 ? (
+        <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          {data.safeDailyBrl ? (
+            <TextWidget text={`Por dia: ${data.safeDailyBrl}`} style={{ fontSize: 12, color: MUTED }} />
+          ) : (
+            <TextWidget text=" " style={{ fontSize: 12, color: MUTED }} />
+          )}
+          {(data.pendingMeds ?? 0) > 0 ? (
+            <TextWidget
+              text={data.pendingMeds === 1 ? '1 remédio pendente' : `${data.pendingMeds} remédios pendentes`}
+              style={{ fontSize: 12, color: CORAL, fontWeight: '600' }}
+            />
+          ) : null}
+        </FlexWidget>
+      ) : null}
+
       <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <TextWidget text={data.moodToday ? 'Humor de hoje' : 'Como você está?'} style={{ fontSize: 12, color: MUTED }} />
+        <TextWidget text={data.moodToday ? 'Humor de hoje' : 'Humor (1 a 5)'} style={{ fontSize: 12, color: MUTED }} />
         <FlexWidget style={{ flexDirection: 'row' }}>
           {FACES.map((face, i) => (
             <FlexWidget
@@ -87,7 +105,10 @@ export function SunFyWidget({ data }: { data: SunFyWidgetData })
                 ...solid(data.moodToday === i + 1 ? CORAL : FILL),
               }}
             >
-              <TextWidget text={face} style={{ fontSize: 17 }} />
+              <TextWidget
+                text={face}
+                style={{ fontSize: 14, color: data.moodToday === i + 1 ? ON_CORAL : INK, fontWeight: '700' }}
+              />
             </FlexWidget>
           ))}
         </FlexWidget>

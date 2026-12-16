@@ -8,7 +8,7 @@ import {
 } from '@simply-life/shared'
 import { useDataStore } from '../store/dataStore'
 import { useSpendGuardStore, type SpendGuardHostId } from '../store/spendGuardStore'
-import { currentMonthProjection, expectedMonthlyIncome, hydrateProjectionStores, plannedIncomeExtra } from './monthProjection'
+import { committedExtrasMonthlyCost, currentMonthProjection, expectedMonthlyIncome, hydrateProjectionStores, plannedIncomeExtra } from './monthProjection'
 
 let hydrated: Promise<void> | null = null
 
@@ -43,6 +43,7 @@ export function evaluateSpend(input: Omit<SpendGuardInput, 'host'>): PurchaseChe
     fixas,
     rendaMensal: expectedMonthlyIncome(),
     extraPorMes,
+    compromissosExtrasMensais: committedExtrasMonthlyCost(),
   })
 }
 

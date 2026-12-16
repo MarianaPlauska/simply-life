@@ -16,6 +16,9 @@ export type LifeSeries = {
   mood: DaySeries
   spend: DaySeries
   tasksDone: DaySeries
+  medsAdherence?: DaySeries
+  strongSignals?: DaySeries
+  cycleSensitive?: DaySeries
 }
 
 export type LifePatternOutcome = 'spend' | 'tasksDone' | 'mood'
@@ -46,9 +49,9 @@ const STRONG_DAYS = 8
 const MIN_RELATIVE = 0.2
 const MIN_MOOD_POINTS = 0.5
 
-function has(series: DaySeries, day: string): boolean
+function has(series: DaySeries | undefined, day: string): boolean
 {
-  return Object.prototype.hasOwnProperty.call(series, day)
+  return series != null && Object.prototype.hasOwnProperty.call(series, day)
 }
 
 function quantile(values: number[], q: number): number
@@ -66,7 +69,7 @@ function conditions(s: LifeSeries): Condition[]
 {
   const spendDays = Object.values(s.spend).filter((v) => v > 0)
   const highSpend = spendDays.length >= LIFE_PATTERN_MIN_DAYS * 2 ? quantile(spendDays, 0.75) : Infinity
-  return [
+  const list: Condition[] = [
     {
       id: 'sono-curto',
       label: 'Nos dias depois de dormir menos de 6h',
@@ -93,6 +96,38 @@ function conditions(s: LifeSeries): Condition[]
       outcomes: ['mood'],
     },
   ]
+
+  if (s.medsAdherence && Object.keys(s.medsAdherence).length > 0)
+  {
+    list.push({
+      id: 'remedio-ok',
+      label: 'Nos dias com medicação em dia',
+      test: (x, d) => (has(x.medsAdherence, d) ? (x.medsAdherence![d] ?? 0) >= 1 : null),
+      outcomes: ['mood', 'tasksDone'],
+    })
+  }
+
+  if (s.strongSignals && Object.keys(s.strongSignals).length > 0)
+  {
+    list.push({
+      id: 'sinal-forte',
+      label: 'Nos dias com algum sinal físico forte',
+      test: (x, d) => (has(x.strongSignals, d) ? (x.strongSignals![d] ?? 0) > 0 : null),
+      outcomes: ['mood', 'tasksDone', 'spend'],
+    })
+  }
+
+  if (s.cycleSensitive && Object.keys(s.cycleSensitive).length > 0)
+  {
+    list.push({
+      id: 'ciclo-sensivel',
+      label: 'Na janela sensível do ciclo',
+      test: (x, d) => (has(x.cycleSensitive, d) ? (x.cycleSensitive![d] ?? 0) > 0 : null),
+      outcomes: ['mood', 'tasksDone', 'spend'],
+    })
+  }
+
+  return list
 }
 
 function outcomeValue(s: LifeSeries, outcome: LifePatternOutcome, day: string): number | null
@@ -133,7 +168,11 @@ function phrase(label: string, outcome: LifePatternOutcome, withAvg: number, wit
 export function lifePatternDays(s: LifeSeries): string[]
 {
   const all = new Set<string>()
-  for (const series of Object.values(s)) for (const d of Object.keys(series)) all.add(d)
+  for (const series of Object.values(s))
+  {
+    if (!series) continue
+    for (const d of Object.keys(series)) all.add(d)
+  }
   return [...all].sort()
 }
 

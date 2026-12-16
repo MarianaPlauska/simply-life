@@ -65,14 +65,14 @@ export function txsInCalendarMonth(
 export function cashExpenseTotal(txs: FinanceTx[] | null | undefined): number
 {
   return (txs ?? [])
-    .filter((t) => t.tipo === 'despesa' && hitsCashBalance(t))
+    .filter((t) => t.tipo === 'despesa' && !t.transferPairId && hitsCashBalance(t))
     .reduce((a, t) => a + (Number(t.valor) || 0), 0)
 }
 
 export function creditExpenseTotal(txs: FinanceTx[] | null | undefined): number
 {
   return (txs ?? [])
-    .filter((t) => isCreditExpense(t))
+    .filter((t) => !t.transferPairId && isCreditExpense(t))
     .reduce((a, t) => a + (Number(t.valor) || 0), 0)
 }
 
@@ -87,7 +87,7 @@ export function monthDailyIncomeSeries(
   const totals = new Array<number>(daysInMonth).fill(0)
   for (const t of txs ?? [])
   {
-    if (t?.tipo !== 'receita') continue
+    if (t?.tipo !== 'receita' || t.transferPairId) continue
     const d = String(t.data || '').slice(0, 10)
     if (d.length < 10) continue
     const dt = new Date(`${d}T12:00:00`)

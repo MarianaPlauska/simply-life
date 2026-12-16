@@ -42,6 +42,7 @@ import { GastoForm, gastoVazio, type GastoRascunho } from './GastoForm'
 import { FolhaNativa } from './FolhaNativa'
 import { useMonthProjection } from '../finance/FinanceForecastCards'
 import { useKanbanListsStore } from '../../store/kanbanListsStore'
+import { useFinanceExtrasStore } from '../../store/financeExtrasStore'
 
 type Modo = 'despejar' | EntradaTipo
 type TipoDump = EntradaTipo | 'ambos'
@@ -216,6 +217,7 @@ function aplicar(base: EntradaLida, hide: Set<EntradaChipId>, manual: Manual, ho
   const rrule = weekdays && weekdays.length > 0
     ? `FREQ=WEEKLY;BYDAY=${weekdays.join(',')}`
     : null
+  const intervalDays = (!weekdays || weekdays.length === 0) && !hide.has('repeat') ? (base.intervalDays ?? null) : null
   const time = manual.time !== undefined ? manual.time : (hide.has('time') ? null : base.time)
   let date = manual.date !== undefined
     ? manual.date
@@ -253,6 +255,7 @@ function aplicar(base: EntradaLida, hide: Set<EntradaChipId>, manual: Manual, ho
     duration,
     weekdays: weekdays ?? [],
     rrule,
+    intervalDays,
     cents,
     titulo: base.titulo,
     link,
@@ -289,6 +292,7 @@ export function NovaEntradaSheet()
   const kind = useCaptureStore((s) => s.kind)
   const studio = useCaptureStore((s) => s.studio)
   const seedLancamento = useCaptureStore((s) => s.seedLancamento)
+  const seedExpense = useCaptureStore((s) => s.seedExpense)
   const closeCapture = useCaptureStore((s) => s.closeCapture)
   const isGuest = useAuthStore((s) => s.isGuest)
   const addTask = useDataStore((s) => s.addTask)
@@ -349,12 +353,22 @@ export function NovaEntradaSheet()
     setOrganizando(false)
     setAvisoOrganizar(null)
     setSnap('meio')
-    setGasto(gastoVazio(localTodayIso()))
+    setGasto(
+      seedExpense
+        ? {
+            ...gastoVazio(localTodayIso()),
+            titulo: seedExpense.titulo ?? '',
+            categoria: seedExpense.categoria ?? 'outros',
+            cents: seedExpense.cents ?? null,
+            receita: seedLancamento === 'receita',
+          }
+        : gastoVazio(localTodayIso()),
+    )
     setPastaId(null)
     setPassos([])
     setFocoPasso(null)
     hidratarPastas()
-  }, [open, legadoGasto, seedLancamento, kind, hidratarPastas])
+  }, [open, legadoGasto, seedLancamento, seedExpense, kind, hidratarPastas])
 
   useEffect(() =>
   {
@@ -450,6 +464,10 @@ export function NovaEntradaSheet()
     const label = DIAS.filter((d) => efetivo.weekdays.includes(d.code)).map((d) => d.label).join(' · ')
     chips.push({ id: 'repeat', label })
   }
+  else if (efetivo.intervalDays)
+  {
+    chips.push({ id: 'repeat', label: `A cada ${efetivo.intervalDays}d` })
+  }
   if (efetivo.duration) chips.push({ id: 'duration', label: `${efetivo.duration} min` })
   if (efetivo.cents != null)
   {
@@ -527,6 +545,7 @@ export function NovaEntradaSheet()
     {
       const marcas = [
         item.rrule ? `RRULE:${item.rrule}` : '',
+        !item.rrule && item.intervalDays ? `INTERVALO_DIAS:${item.intervalDays}` : '',
         item.durationMin ? `DUR:${item.durationMin}` : '',
         item.link
           ? `${item.linkKind === 'image' ? 'IMG' : 'LINK'}:${item.link}`
@@ -604,6 +623,13 @@ export function NovaEntradaSheet()
       }
       const tituloGasto = (gasto.titulo || gasto.nota || (gasto.receita ? 'Receita' : 'Gasto')).trim()
       const valor = temValor ? (gasto.cents ?? 0) / 100 : 0
+      const divisao = !gasto.receita && gasto.dividirPessoa.trim() && (gasto.dividirValorCents ?? 0) > 0
+        ? {
+            pessoa: gasto.dividirPessoa.trim(),
+            valorOutro: Math.round(((gasto.dividirValorCents ?? 0) / 100) * 100) / 100,
+            quitado: false,
+          }
+        : undefined
       setSaving(true)
       setError(null)
       try
@@ -628,6 +654,17 @@ export function NovaEntradaSheet()
               setSaving(false)
               return
             }
+            if (divisao)
+            {
+              const parcelaOutro = Math.round((divisao.valorOutro / n) * 100) / 100
+              const topTx = useDataStore.getState().finance[0]
+              if (topTx && parcelaOutro > 0)
+              {
+                useFinanceExtrasStore.getState().bindTxExtras(topTx.id, {
+                  divisao: { ...divisao, valorOutro: parcelaOutro },
+                })
+              }
+            }
           }
         }
         else
@@ -639,6 +676,8 @@ export function NovaEntradaSheet()
             categoria: gasto.categoria,
             folderId: gasto.folderId ?? undefined,
             formaPagamento: 'debito',
+            accountId: gasto.accountId ?? undefined,
+            divisao,
           })
           if (!res.ok)
           {
@@ -692,6 +731,7 @@ export function NovaEntradaSheet()
       {
         const marcas = [
           efetivo.rrule ? `RRULE:${efetivo.rrule}` : '',
+          !efetivo.rrule && efetivo.intervalDays ? `INTERVALO_DIAS:${efetivo.intervalDays}` : '',
           efetivo.duration ? `DUR:${efetivo.duration}` : '',
           efetivo.link
             ? `${efetivo.linkKind === 'image' ? 'IMG' : 'LINK'}:${efetivo.link}`

@@ -177,3 +177,77 @@ export function formatSaldo(value: number): string
 {
   return formatBRL(value)
 }
+
+export type BankAccountType = 'corrente' | 'reserva' | 'beneficio_vr_va' | 'dinheiro'
+
+export const BANK_ACCOUNT_TYPE_LABELS: Record<BankAccountType, string> = {
+  corrente: 'Conta corrente',
+  reserva: 'Reserva',
+  beneficio_vr_va: 'Vale VR/VA',
+  dinheiro: 'Dinheiro',
+}
+
+export interface BankAccount
+{
+  id: string
+  nome: string
+  tipo: BankAccountType
+  saldoInicial: number
+}
+
+export type MultiAccountBalanceResult = {
+  saldoLivreCaixa: number
+  saldoReserva: number
+  saldoBeneficios: number
+  porConta: { account: BankAccount; saldo: number }[]
+}
+
+const roundMoney = (n: number) => Math.round(n * 100) / 100
+
+/**
+ * Calcula saldo separado por conta e isola benefícios (VR/VA) do caixa livre de boletos.
+ * Transferências entre contas próprias atualizam o saldo de cada conta via `accountId`.
+ */
+export function computeMultiAccountBalances(
+  accounts: BankAccount[],
+  fallbackCash: CashAccount,
+  txs: FinanceTx[],
+  txAccountMap?: Record<string, string>,
+  ref = new Date(),
+): MultiAccountBalanceResult
+{
+  const list: BankAccount[] = accounts.length > 0
+    ? accounts
+    : [{ id: 'principal', nome: 'Conta principal', tipo: 'corrente', saldoInicial: fallbackCash.saldoInicial }]
+
+  const primaryId = list.find((a) => a.tipo === 'corrente')?.id ?? list[0]!.id
+  const knownIds = new Set(list.map((a) => a.id))
+  const today = localTodayIso(ref)
+  const deltaByAccount = new Map<string, number>()
+
+  for (const tx of txs)
+  {
+    const txDate = String(tx.data || '').slice(0, 10)
+    if (txDate && txDate > today) continue
+    if (tx.tipo === 'despesa' && creditExpenseTotal([tx]) > 0) continue
+    const rawAcc = tx.accountId ?? txAccountMap?.[tx.id]
+    const accId = rawAcc && knownIds.has(rawAcc) ? rawAcc : primaryId
+    const signed = tx.tipo === 'receita' ? Number(tx.valor) || 0 : -(Number(tx.valor) || 0)
+    deltaByAccount.set(accId, (deltaByAccount.get(accId) ?? 0) + signed)
+  }
+
+  let saldoLivreCaixa = 0
+  let saldoReserva = 0
+  let saldoBeneficios = 0
+  const porConta = list.map((account) =>
+  {
+    const saldo = roundMoney((Number(account.saldoInicial) || 0) + (deltaByAccount.get(account.id) ?? 0))
+    if (account.tipo === 'beneficio_vr_va') saldoBeneficios = roundMoney(saldoBeneficios + saldo)
+    else if (account.tipo === 'reserva') saldoReserva = roundMoney(saldoReserva + saldo)
+    else saldoLivreCaixa = roundMoney(saldoLivreCaixa + saldo)
+    return { account, saldo }
+  })
+
+  return { saldoLivreCaixa, saldoReserva, saldoBeneficios, porConta }
+}
+

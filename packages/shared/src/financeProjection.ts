@@ -91,7 +91,7 @@ export function dailyVariableSpend(txs: FinanceTx[], ref = new Date(), days = 60
   const byDay = new Map<string, number>()
   for (const t of txs)
   {
-    if (t.tipo !== 'despesa' || t.data < from || t.data >= today) continue
+    if (t.tipo !== 'despesa' || t.transferPairId || t.data < from || t.data >= today) continue
     if (!hitsCashBalance(t) || isFaturaSettlement(t) || t.fixaId) continue
     byDay.set(t.data, (byDay.get(t.data) ?? 0) + t.valor)
   }

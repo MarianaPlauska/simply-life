@@ -29,6 +29,8 @@ export type PurchaseCheckInput = {
   rendaMensal: number | null
   /** hora extra prevista e 13º, só no mês em que entram */
   extraPorMes?: Record<string, number>
+  /** reserva mensal diluída de despesas anuais e reposição de medicamentos contínuos */
+  compromissosExtrasMensais?: number
 }
 
 export type PurchaseMonth = {
@@ -99,18 +101,18 @@ export function launchCashYm(l: PurchaseLaunch, thisYm: string, credito?: { diaV
 /** Sobra prevista de um mês futuro, antes da compra nova. */
 export function futureMonthSobra(
   ym: string,
-  input: { txs: FinanceTx[]; fixas: ContaFixa[]; rendaMensal: number; mediaDiaria: number; extra?: number },
+  input: { txs: FinanceTx[]; fixas: ContaFixa[]; rendaMensal: number; mediaDiaria: number; extra?: number; compromissosExtras?: number },
 ): number
 {
   const fixas = input.fixas.filter((f) => f.ativa).reduce((a, f) => a + f.valor, 0)
   // já lançado para aquele mês: parcelas de cartão, boletos, contas agendadas (fixas contam acima)
   const comprometido = input.txs
-    .filter((t) => t.tipo === 'despesa' && !t.fixaId && String(t.data).slice(0, 7) === ym)
+    .filter((t) => t.tipo === 'despesa' && !t.fixaId && !t.transferPairId && String(t.data).slice(0, 7) === ym)
     .reduce((a, t) => a + (Number(t.valor) || 0), 0)
   const extras = input.txs
-    .filter((t) => t.tipo === 'receita' && String(t.data).slice(0, 7) === ym)
+    .filter((t) => t.tipo === 'receita' && !t.transferPairId && String(t.data).slice(0, 7) === ym)
     .reduce((a, t) => a + (Number(t.valor) || 0), 0)
-  return round2(input.rendaMensal + extras + (input.extra ?? 0) - fixas - comprometido - input.mediaDiaria * daysInYm(ym))
+  return round2(input.rendaMensal + extras + (input.extra ?? 0) - fixas - comprometido - (input.compromissosExtras ?? 0) - input.mediaDiaria * daysInYm(ym))
 }
 
 export function checkPurchase(input: PurchaseCheckInput): PurchaseCheck
@@ -133,6 +135,7 @@ export function checkPurchase(input: PurchaseCheckInput): PurchaseCheck
   if (semDados || porMes.size === 0) return { tom: 'sem-dados', meses: [], pior: null, semRenda: [] }
 
   const mediaDiaria = p.mediaDiaria
+  const compromissosExtras = Math.max(0, input.compromissosExtrasMensais ?? 0)
   const meses: PurchaseMonth[] = []
   const semRenda: string[] = []
   for (const ym of [...porMes.keys()].sort())
@@ -142,7 +145,7 @@ export function checkPurchase(input: PurchaseCheckInput): PurchaseCheck
     if (ym === thisYm)
     {
       const colchao = Math.max(100, saldo * 0.1)
-      const sobraAntes = round2(p.sobra + extra)
+      const sobraAntes = round2(p.sobra + extra - compromissosExtras)
       meses.push({ ym, impacto, sobraAntes, sobraDepois: round2(sobraAntes - impacto), colchao })
       continue
     }
@@ -151,7 +154,14 @@ export function checkPurchase(input: PurchaseCheckInput): PurchaseCheck
       semRenda.push(ym)
       continue
     }
-    const sobraAntes = futureMonthSobra(ym, { txs: input.txs, fixas: input.fixas, rendaMensal: input.rendaMensal, mediaDiaria, extra })
+    const sobraAntes = futureMonthSobra(ym, {
+      txs: input.txs,
+      fixas: input.fixas,
+      rendaMensal: input.rendaMensal,
+      mediaDiaria,
+      extra,
+      compromissosExtras,
+    })
     const colchao = Math.max(100, input.rendaMensal * 0.1)
     meses.push({ ym, impacto, sobraAntes, sobraDepois: round2(sobraAntes - impacto), colchao })
   }

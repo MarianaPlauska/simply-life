@@ -184,7 +184,30 @@ export function lerTexto(texto, hoje)
     }
   }
 
-  return { date, time, durationMin, link, linkKind, como };
+  let intervalDays = null;
+  if (!DIAS.some((dia) => dia.re.test(resto)))
+  {
+    const cadaDias = tirar(resto, /(?:^|\s)a cada\s+(\d{1,3})\s*dias?(?=\s|$|[,.])/i);
+    const deEmDias = cadaDias.hit ? null : tirar(resto, /(?:^|\s)de\s+(\d{1,3})\s+em\s+\1\s*dias?(?=\s|$|[,.])/i);
+    const cadaSemanas = cadaDias.hit || deEmDias?.hit ? null : tirar(resto, /(?:^|\s)a cada\s+(\d{1,2})\s*semanas?(?=\s|$|[,.])/i);
+    if (cadaDias.hit)
+    {
+      const n = Number(cadaDias.hit[1]);
+      if (n >= 1 && n <= 365) intervalDays = n;
+    }
+    else if (deEmDias?.hit)
+    {
+      const n = Number(deEmDias.hit[1]);
+      if (n >= 1 && n <= 365) intervalDays = n;
+    }
+    else if (cadaSemanas?.hit)
+    {
+      const w = Number(cadaSemanas.hit[1]);
+      if (w >= 1 && w <= 52) intervalDays = w * 7;
+    }
+  }
+
+  return { date, time, durationMin, link, linkKind, intervalDays, como };
 }
 
 /** due_at explícito: YYYY-MM-DD ou ISO com hora (convertido para o fuso da pessoa). */
@@ -277,6 +300,7 @@ export function normalizarEntradaExterna(item, { hoje, timeZone = 'America/Sao_P
     content,
     duracao ? `DUR:${duracao}` : '',
     url ? `${imagem ? 'IMG' : 'LINK'}:${url}` : '',
+    lido.intervalDays ? `INTERVALO_DIAS:${lido.intervalDays}` : '',
   ].filter(Boolean).join('\n');
 
   return {

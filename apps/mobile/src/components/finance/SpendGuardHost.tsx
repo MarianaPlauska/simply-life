@@ -1,9 +1,21 @@
 import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { Modal } from '../../ui/Modal'
-import { formatBRL, monthNamePt, localTodayIso, SPEND_GUARD_FIRM_SECONDS } from '@simply-life/shared'
+import {
+  evaluateDayCapacity,
+  formatBRL,
+  humorDoDia,
+  isCycleSensitiveOn,
+  localTodayIso,
+  monthNamePt,
+  SPEND_GUARD_FIRM_SECONDS,
+  strongSignalsCount,
+} from '@simply-life/shared'
 import { Icon, PrimaryButton, Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
+import { useBodyWeekStore } from '../../store/bodyWeekStore'
+import { useDataStore } from '../../store/dataStore'
+import { useHealthExtrasStore } from '../../store/healthExtrasStore'
 import { useSpendGuardStore, type SpendGuardHostId } from '../../store/spendGuardStore'
 import { hapticLight } from '../../lib/haptics'
 
@@ -16,6 +28,11 @@ export function SpendGuardHost({ host = 'root' }: { host?: SpendGuardHostId })
   const { colors, space, radius, elevation } = useTheme()
   const request = useSpendGuardStore((s) => s.request)
   const answer = useSpendGuardStore((s) => s.answer)
+  const humor = useDataStore((s) => s.humor) ?? []
+  const sleepHours = useBodyWeekStore((s) => s.sleepHours)
+  const signalsByDay = useHealthExtrasStore((s) => s.signalsByDay)
+  const cycleEnabled = useHealthExtrasStore((s) => s.cycleEnabled)
+  const cycleEntries = useHealthExtrasStore((s) => s.cycleEntries)
   const mine = request?.host === host ? request : null
   const [wait, setWait] = useState(0)
 
@@ -31,8 +48,15 @@ export function SpendGuardHost({ host = 'root' }: { host?: SpendGuardHostId })
 
   if (!mine) return null
   const pior = mine.check.pior
-  const thisYm = localTodayIso().slice(0, 7)
+  const todayIso = localTodayIso()
+  const thisYm = todayIso.slice(0, 7)
   const mes = pior ? (pior.ym === thisYm ? 'Fim deste mês' : `Em ${monthNamePt(pior.ym)}`) : ''
+  const cap = evaluateDayCapacity({
+    sonoHoras: sleepHours[todayIso] ?? null,
+    humor: humorDoDia(humor)?.humor ?? null,
+    sinaisFortes: strongSignalsCount(signalsByDay[todayIso]),
+    janelaSensivelCiclo: cycleEnabled && isCycleSensitiveOn(cycleEntries, todayIso),
+  })
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={() => answer(false)}>
@@ -61,6 +85,11 @@ export function SpendGuardHost({ host = 'root' }: { host?: SpendGuardHostId })
             <Text variant="section" style={{ flex: 1 }}>{mine.titulo}</Text>
           </View>
           <Text variant="body" muted>{mine.mensagem}</Text>
+          {cap.nivel === 'reduzida' && !mine.bloquear ? (
+            <Text variant="caption" color={colors.inkMuted}>
+              Dia de pouca reserva. Se preferir, guarde por 24h antes de decidir.
+            </Text>
+          ) : null}
           {pior ? (
             <View style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.hairline }}>
               <Text variant="caption" muted>{mes}</Text>

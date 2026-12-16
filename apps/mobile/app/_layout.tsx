@@ -26,6 +26,7 @@ import { CelebrationOverlay } from '../src/components/dashboard/CelebrationOverl
 import { TaskRewardToast } from '../src/components/rewards/TaskRewardToast'
 import { TaskEvolveSheet } from '../src/components/kanban/TaskEvolveSheet'
 import { ConfirmDialogHost } from '../src/components/ConfirmDialogHost'
+import { GlobalSearchModal } from '../src/components/GlobalSearchModal'
 import { SpendGuardHost } from '../src/components/finance/SpendGuardHost'
 import { usePushBootstrap } from '../src/hooks/usePushBootstrap'
 import { useOfflineSync } from '../src/hooks/useOfflineSync'
@@ -209,6 +210,7 @@ function RootNavigator()
             <Stack.Screen name="cartas" />
             <Stack.Screen name="metas-vida" />
             <Stack.Screen name="habitos" />
+            <Stack.Screen name="rotina-play" />
             <Stack.Screen name="relatorio" />
             <Stack.Screen name="juntos" />
             <Stack.Screen name="colecao" />
@@ -242,6 +244,7 @@ function RootNavigator()
       <TaskEvolveSheet />
       <ConfirmDialogHost />
       <SpendGuardHost />
+      <GlobalSearchModal />
     </NavThemeProvider>
   )
 }
