@@ -159,7 +159,7 @@ export default function TaskDetailScreen()
     return (
       <Screen>
         <Text variant="section">Tarefa não encontrada</Text>
-        <PrimaryButton label="Voltar" variant="ghost" onPress={() => safeBack(router, '/kanban')} />
+        <PrimaryButton label="Voltar" variant="ghost" onPress={() => safeBack(router, '/')} />
       </Screen>
     )
   }
@@ -208,7 +208,7 @@ export default function TaskDetailScreen()
         confirmDestructive('Excluir tarefa', 'Sai da lista. O histórico de feitas permanece.', () =>
         {
           void removeTask(task.id, isGuest)
-          safeBack(router, '/kanban')
+          safeBack(router, '/')
         })}
     />
   ) : null
@@ -223,7 +223,7 @@ export default function TaskDetailScreen()
       <View style={{ gap: space.md, paddingTop: space.sm }}>
         <Pressable
           accessibilityRole="button"
-          onPress={() => safeBack(router, '/kanban')}
+          onPress={() => safeBack(router, '/')}
           style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}
         >
           <Icon name="chevron-back" size={18} color={colors.inkMuted} />
