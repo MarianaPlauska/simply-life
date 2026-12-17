@@ -88,7 +88,7 @@ export function FinanceMonthReport()
                   minHeight: 44,
                   justifyContent: 'center',
                   borderBottomWidth: 2,
-                  borderBottomColor: active ? colors.finance : 'transparent',
+                  borderBottomColor: active ? colors.axel : 'transparent',
                   marginBottom: -1,
                 }}
               >

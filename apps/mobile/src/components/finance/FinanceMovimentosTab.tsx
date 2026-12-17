@@ -299,7 +299,7 @@ function FinanceMovimentosDesk({
                       minHeight: 40,
                       justifyContent: 'center',
                       borderBottomWidth: 2,
-                      borderBottomColor: on ? colors.finance : 'transparent',
+                      borderBottomColor: on ? colors.axel : 'transparent',
                       opacity: hovered && !on ? 0.75 : 1,
                       cursor: 'pointer',
                     })}

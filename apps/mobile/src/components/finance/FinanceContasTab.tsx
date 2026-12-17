@@ -192,7 +192,7 @@ function MultiAccountsAndSplits()
                     justifyContent: 'center',
                     paddingHorizontal: 8,
                     borderBottomWidth: tipo === t ? 2 : 0,
-                    borderBottomColor: colors.brandInk,
+                    borderBottomColor: colors.axel,
                   }}
                 >
                   <Text variant="caption" color={tipo === t ? colors.ink : colors.inkMuted}>
@@ -236,7 +236,7 @@ function MultiAccountsAndSplits()
                     justifyContent: 'center',
                     paddingHorizontal: 8,
                     borderBottomWidth: (origId || finExtras.accounts[0]?.id) === a.id ? 2 : 0,
-                    borderBottomColor: colors.brandInk,
+                    borderBottomColor: colors.axel,
                   }}
                 >
                   <Text variant="caption" color={(origId || finExtras.accounts[0]?.id) === a.id ? colors.ink : colors.inkMuted}>{a.nome}</Text>
@@ -255,7 +255,7 @@ function MultiAccountsAndSplits()
                     justifyContent: 'center',
                     paddingHorizontal: 8,
                     borderBottomWidth: (destId || finExtras.accounts[1]?.id) === a.id ? 2 : 0,
-                    borderBottomColor: colors.brandInk,
+                    borderBottomColor: colors.axel,
                   }}
                 >
                   <Text variant="caption" color={(destId || finExtras.accounts[1]?.id) === a.id ? colors.ink : colors.inkMuted}>{a.nome}</Text>

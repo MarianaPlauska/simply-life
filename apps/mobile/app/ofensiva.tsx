@@ -123,7 +123,7 @@ export default function OfensivaScreen()
                 minHeight: 44,
                 justifyContent: 'center',
                 borderBottomWidth: ativo ? 2 : 0,
-                borderBottomColor: colors.brandInk,
+                borderBottomColor: colors.axel,
                 marginBottom: -StyleSheet.hairlineWidth,
               }}
             >

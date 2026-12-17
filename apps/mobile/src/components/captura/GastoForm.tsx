@@ -317,10 +317,10 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
                 justifyContent: 'center',
                 gap: 2,
                 borderBottomWidth: ativo ? 2 : 0,
-                borderBottomColor: colors.brandInk,
+                borderBottomColor: colors.axel,
               }}
             >
-              <FinanceIcon name={String(meta.icon)} size={18} color={ativo ? colors.brandInk : colors.inkMuted} />
+              <FinanceIcon name={String(meta.icon)} size={18} color={ativo ? colors.ink : colors.inkMuted} />
               <Text variant="caption" color={ativo ? colors.ink : colors.inkMuted}>{meta.label}</Text>
             </Pressable>
           )
@@ -347,7 +347,7 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
                 key={pasta.id}
                 accessibilityRole="button"
                 onPress={() => patch({ folderId: ativo ? null : pasta.id })}
-                style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 4, borderBottomWidth: ativo ? 2 : 0, borderBottomColor: colors.brandInk }}
+                style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 4, borderBottomWidth: ativo ? 2 : 0, borderBottomColor: colors.axel }}
               >
                 <Text variant="caption" color={ativo ? colors.ink : colors.inkMuted}>{pasta.name}</Text>
               </Pressable>
@@ -365,9 +365,9 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
                 accessibilityRole="button"
                 accessibilityLabel={nome}
                 onPress={() => setIconeNovo(nome)}
-                style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderBottomWidth: iconeNovo === nome ? 2 : 0, borderBottomColor: colors.brandInk }}
+                style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderBottomWidth: iconeNovo === nome ? 2 : 0, borderBottomColor: colors.axel }}
               >
-                <FinanceIcon name={nome} size={20} color={iconeNovo === nome ? colors.brandInk : colors.inkMuted} />
+                <FinanceIcon name={nome} size={20} color={iconeNovo === nome ? colors.ink : colors.inkMuted} />
               </Pressable>
             ))}
           </View>
@@ -467,7 +467,7 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
               patch({ cartao: false, cardId: null, parcelas: 1 })
               setEscolhaConta(false)
             }}
-            style={{ minHeight: 44, justifyContent: 'center', borderBottomWidth: value.cardId ? 0 : 2, borderBottomColor: colors.brandInk }}
+            style={{ minHeight: 44, justifyContent: 'center', borderBottomWidth: value.cardId ? 0 : 2, borderBottomColor: colors.axel }}
           >
             <Text variant="body">Conta</Text>
           </Pressable>
@@ -482,7 +482,7 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
                 patch({ cartao: true, cardId: c.id })
                 setEscolhaConta(false)
               }}
-              style={{ minHeight: 44, justifyContent: 'center', borderBottomWidth: value.cardId === c.id ? 2 : 0, borderBottomColor: colors.brandInk }}
+              style={{ minHeight: 44, justifyContent: 'center', borderBottomWidth: value.cardId === c.id ? 2 : 0, borderBottomColor: colors.axel }}
             >
               <Text variant="body">{c.nome}</Text>
             </Pressable>
@@ -518,7 +518,7 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
                     justifyContent: 'center',
                     paddingHorizontal: 6,
                     borderBottomWidth: !value.accountId ? 2 : 0,
-                    borderBottomColor: colors.brandInk,
+                    borderBottomColor: colors.axel,
                   }}
                 >
                   <Text variant="caption" color={!value.accountId ? colors.ink : colors.inkMuted}>Principal</Text>
@@ -537,7 +537,7 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
                         justifyContent: 'center',
                         paddingHorizontal: 6,
                         borderBottomWidth: active ? 2 : 0,
-                        borderBottomColor: colors.brandInk,
+                        borderBottomColor: colors.axel,
                       }}
                     >
                       <Text variant="caption" color={active ? colors.ink : colors.inkMuted}>

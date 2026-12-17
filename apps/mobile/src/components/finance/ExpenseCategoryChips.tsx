@@ -69,10 +69,10 @@ export function ExpenseCategoryChips({ value, onChange, onEditCategories }: Prop
                 alignItems: 'center',
                 gap: 6,
                 borderBottomWidth: 2,
-                borderBottomColor: active ? colors.brandInk : 'transparent',
+                borderBottomColor: active ? colors.axel : 'transparent',
               }}
             >
-              <FinanceIcon name={String(meta.icon)} size={18} color={active ? colors.brandInk : colors.inkMuted} />
+              <FinanceIcon name={String(meta.icon)} size={18} color={active ? colors.ink : colors.inkMuted} />
               <Text variant="caption" color={active ? colors.ink : colors.inkMuted}>{meta.label}</Text>
             </PressableScale>
           )

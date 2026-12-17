@@ -20,7 +20,7 @@ export function SubNavTabs<T extends string>({
   value,
   onChange,
   accent = 'health',
-  variant = 'segment',
+  variant = 'line',
 }: {
   tabs: SubNavTab<T>[]
   value: T
@@ -179,13 +179,14 @@ export function SubNavTabs<T extends string>({
                   paddingVertical: 12,
                   justifyContent: 'center',
                   borderBottomWidth: 2,
-                  borderBottomColor: active ? accentColor : 'transparent',
+                  // seleção no app todo: traço coral, texto em tinta
+                  borderBottomColor: active ? colors.axel : 'transparent',
                   marginBottom: -1,
                 }}
               >
                 <Text
                   variant="label"
-                  color={active ? accentColor : colors.inkMuted}
+                  color={active ? colors.ink : colors.inkMuted}
                 >
                   {label}
                 </Text>

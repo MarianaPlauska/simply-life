@@ -68,7 +68,7 @@ function Opcao({
         justifyContent: 'center',
         paddingHorizontal: 8,
         borderBottomWidth: ativo ? 2 : 0,
-        borderBottomColor: colors.brandInk,
+        borderBottomColor: colors.axel,
       }}
     >
       <Text variant="caption" color={ativo ? colors.ink : colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>

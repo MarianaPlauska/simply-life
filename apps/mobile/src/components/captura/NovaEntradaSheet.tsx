@@ -1097,7 +1097,7 @@ export function NovaEntradaSheet()
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => setPastaId(null)}
-                  style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 8, borderBottomWidth: pastaId ? 0 : 2, borderBottomColor: colors.brandInk }}
+                  style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 8, borderBottomWidth: pastaId ? 0 : 2, borderBottomColor: colors.axel }}
                 >
                   <Text variant="caption" color={pastaId ? colors.inkMuted : colors.ink}>Sem pasta</Text>
                 </Pressable>
@@ -1106,7 +1106,7 @@ export function NovaEntradaSheet()
                     key={p.id}
                     accessibilityRole="button"
                     onPress={() => setPastaId(p.id)}
-                    style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 8, borderRadius: 8, borderBottomWidth: pastaId === p.id ? 2 : 0, borderBottomColor: colors.brandInk }}
+                    style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 8, borderRadius: 8, borderBottomWidth: pastaId === p.id ? 2 : 0, borderBottomColor: colors.axel }}
                   >
                     <Text variant="caption" color={pastaId === p.id ? colors.ink : colors.inkMuted}>{p.name}</Text>
                   </Pressable>

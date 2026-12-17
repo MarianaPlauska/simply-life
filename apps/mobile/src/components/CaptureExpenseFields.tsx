@@ -35,7 +35,7 @@ function ChoiceChip({
         paddingHorizontal: 4,
         justifyContent: 'center',
         borderBottomWidth: 2,
-        borderBottomColor: active ? colors.brandInk : 'transparent',
+        borderBottomColor: active ? colors.axel : 'transparent',
       }}
     >
       <Text variant="caption" color={active ? colors.ink : colors.inkMuted}>{label}</Text>

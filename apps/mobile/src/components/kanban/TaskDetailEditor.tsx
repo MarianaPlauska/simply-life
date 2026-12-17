@@ -85,7 +85,7 @@ function Opcao({ label, ativa, onPress }: { label: string; ativa: boolean; onPre
         paddingHorizontal: 8,
         justifyContent: 'center',
         borderBottomWidth: 2,
-        borderBottomColor: ativa ? colors.ink : 'transparent',
+        borderBottomColor: ativa ? colors.axel : 'transparent',
         opacity: pressed ? 0.65 : 1,
       })}
     >

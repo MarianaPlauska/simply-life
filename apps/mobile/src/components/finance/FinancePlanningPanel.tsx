@@ -359,7 +359,7 @@ export function FinancePlanningPanel()
                         justifyContent: 'center',
                         paddingHorizontal: 8,
                         borderBottomWidth: active ? 2 : 0,
-                        borderBottomColor: colors.brandInk,
+                        borderBottomColor: colors.axel,
                       }}
                     >
                       <Text variant="caption" color={active ? colors.ink : colors.inkMuted}>
