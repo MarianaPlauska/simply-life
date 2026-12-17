@@ -3,9 +3,8 @@ import { Icon } from './Icon'
 import { useTheme } from '../theme/ThemeProvider'
 
 /**
- * Botão de fechar do app inteiro. Em repouso é neutro, para não disputar
- * atenção com o conteúdo. A cor de "dispensar" (ameixa) só aparece no toque:
- * é a confirmação visual de que você está saindo dali.
+ * Botão de fechar do app inteiro: só o X, sem círculo nem borda (nada de caixa atrás de ícone).
+ * A cor de "dispensar" (ameixa) aparece no toque, como confirmação de que você está saindo.
  */
 export function CloseButton({
   onPress,
@@ -24,20 +23,15 @@ export function CloseButton({
       accessibilityLabel={label}
       hitSlop={8}
       onPress={onPress}
-      style={({ pressed }) => ({
-        width: size,
-        height: size,
-        borderRadius: 999,
+      style={{
+        width: Math.max(size, 44),
+        height: Math.max(size, 44),
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: pressed ? colors.dismissMuted : colors.fill,
-        borderWidth: 1,
-        borderColor: pressed ? colors.dismiss : colors.hairline,
-        transform: [{ scale: pressed ? 0.94 : 1 }],
-      })}
+      }}
     >
       {({ pressed }) => (
-        <Icon name="close" size={Math.round(size * 0.45)} color={pressed ? colors.dismiss : colors.inkMuted} />
+        <Icon name="close" size={22} color={pressed ? colors.dismiss : colors.inkMuted} />
       )}
     </Pressable>
   )

@@ -451,6 +451,8 @@ export function InicioScreen()
             </View>
           ) : null}
 
+          {/* sem tarefa no dia o bloco some: "0/0" e "Nada para hoje" não dizem nada (a fala do AXEL já avisa) */}
+          {total > 0 || compraConcluida || excluida ? (
           <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', opacity: opacidadeHoje }}>
               <Text variant="caption" color={colors.inkMuted}>
@@ -665,6 +667,7 @@ export function InicioScreen()
               </View>
             ) : null}
           </View>
+          ) : null}
 
           {humorHoje == null && humorDispensado !== hoje ? (
             <View style={{ gap: 10, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>

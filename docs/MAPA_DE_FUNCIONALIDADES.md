@@ -34,7 +34,7 @@ Celular: barra inferior com as quatro abas e o `+` no meio, entre Tarefas e Saú
 | AXEL: rosto do dia e uma fala curta | `inicio/InicioExtras.tsx` (`AxelLinha`), fala em `shared/axelFala.ts` (`falaDoAxel`), rosto em `play/AxelFaceSun.tsx` | Aba. Toque abre `/seu-axel`; na fala "Hora do remédio" abre Medicamentos |
 | Planejar amanhã (a partir das 21h) | `InicioExtras.tsx` (`PlanoDaNoite`) | Aba, só depois da hora do lembrete da noite (`planLogStore.reminder.hour`, padrão 21) |
 | Atrasado | `InicioScreen.tsx` | Aba, só quando há atraso |
-| Hoje `feitas/total` e as 3 próximas | `InicioScreen.tsx` | Aba |
+| Hoje `feitas/total` e as 3 próximas | `InicioScreen.tsx` | Aba. Sem tarefa no dia o bloco some (fica só se houver aviso de compra ou de exclusão) |
 | Check-in de 1 a 5 | `InicioScreen.tsx` | Aba, até registrar o do dia |
 | Água: gotas clicáveis do dia | `InicioExtras.tsx` (`AguaRapida`). O rótulo abre `/cuidado/hidratacao` | Aba, com o módulo Água ligado. Sem caixa de `+1 copo` |
 | Elo, nível e prêmios | `InicioExtras.tsx` (`EloResumo`) | Aba, faixa com ícone, sem caixa. Abre `/ofensiva`, `/desbloqueios` e `/colecao` |

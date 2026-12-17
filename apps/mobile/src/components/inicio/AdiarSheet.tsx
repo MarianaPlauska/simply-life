@@ -11,6 +11,7 @@ import {
 import { CloseButton, PrimaryButton, Text } from '../../ui'
 import { Modal } from '../../ui/Modal'
 import { DateField } from '../../ui/DateField'
+import { Opcao } from '../../ui/Opcao'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAuthStore } from '../../store/authStore'
 import { useDataStore } from '../../store/dataStore'
@@ -20,27 +21,6 @@ function diaHumano(iso: string): string
   const d = new Date(`${iso}T12:00:00`)
   const semana = d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')
   return `${semana} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`
-}
-
-function Opcao({ label, ativo, onPress }: { label: string; ativo: boolean; onPress: () => void })
-{
-  const { colors } = useTheme()
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: ativo }}
-      onPress={onPress}
-      style={{
-        minHeight: 44,
-        paddingHorizontal: 4,
-        justifyContent: 'center',
-        borderBottomWidth: 2,
-        borderBottomColor: ativo ? colors.axel : 'transparent',
-      }}
-    >
-      <Text variant="caption" color={ativo ? colors.ink : colors.inkMuted}>{label}</Text>
-    </Pressable>
-  )
 }
 
 /** Adiar pede o porquê; a data é opcional e, sem ela, a tarefa volta em 2 dias. */

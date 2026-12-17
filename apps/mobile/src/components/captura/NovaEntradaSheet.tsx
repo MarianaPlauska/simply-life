@@ -27,7 +27,8 @@ import
   type EntradaTipo,
 } from '@simply-life/shared'
 import { Modal } from '../../ui/Modal'
-import { CloseButton, PrimaryButton, Text } from '../../ui'
+import { CloseButton, PrimaryButton, SubNavTabs, Text } from '../../ui'
+import { Opcao } from '../../ui/Opcao'
 import { Icon, type IconName } from '../../ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useCaptureStore, type CaptureKind } from '../../store/captureStore'
@@ -481,6 +482,20 @@ export function NovaEntradaSheet()
     chips.push({ id: 'link', label: rotulo })
   }
 
+  const tirar = (id: EntradaChipId) =>
+  {
+    setHide((atual) => new Set(atual).add(id))
+    setManual((atual) =>
+    {
+      if (id === 'time') return { ...atual, time: null }
+      if (id === 'date') return { ...atual, date: null }
+      if (id === 'repeat') return { ...atual, weekdays: [] }
+      if (id === 'duration') return { ...atual, duration: null }
+      return atual
+    })
+  }
+  const valorDe = (id: EntradaChipId) => chips.find((c) => c.id === id)?.label ?? null
+
   const alternarPainel = (id: Painel) =>
   {
     setPainel((atual) => (atual === id ? null : id))
@@ -832,46 +847,17 @@ export function NovaEntradaSheet()
             <CloseButton onPress={fechar} label="Fechar" />
           </View>
 
-          <View
-            style={{
-              flexDirection: 'row',
-              backgroundColor: colors.fill,
-              borderRadius: 12,
-              padding: 4,
-              gap: 4,
-            }}
-          >
-            {modos.map((item) =>
+          <SubNavTabs
+            variant="line"
+            tabs={modos}
+            value={modo}
+            onChange={(id) =>
             {
-              const ativo = modo === item.id
-              return (
-                <Pressable
-                  key={item.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: ativo }}
-                  onPress={() =>
-                  {
-                    setModoLock(item.id)
-                    setLocked(item.id === 'despejar' ? null : item.id)
-                    setPainel(null)
-                  }}
-                  style={{
-                    flex: 1,
-                    minHeight: 44,
-                    borderRadius: 10,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    paddingHorizontal: 2,
-                    backgroundColor: ativo ? colors.brand : 'transparent',
-                  }}
-                >
-                  <Text variant="caption" numberOfLines={1} color={ativo ? colors.onBrand : colors.inkMuted}>
-                    {item.label}
-                  </Text>
-                </Pressable>
-              )
-            })}
-          </View>
+              setModoLock(id)
+              setLocked(id === 'despejar' ? null : id)
+              setPainel(null)
+            }}
+          />
 
           <ScrollView
             keyboardShouldPersistTaps="handled"
@@ -903,14 +889,12 @@ export function NovaEntradaSheet()
               multiline
               style={{
                 minHeight: modo === 'despejar' && snap === 'alto' ? 140 : 52,
-                borderRadius: 12,
-                paddingHorizontal: 14,
-                paddingVertical: 12,
-                backgroundColor: colors.fill,
+                paddingVertical: 10,
                 color: colors.ink,
-                fontSize: 16,
-                borderWidth: 1,
-                borderColor: colors.hairlineStrong,
+                fontSize: 18,
+                lineHeight: 26,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.hairlineStrong,
               }}
             />
             )}
@@ -1053,37 +1037,18 @@ export function NovaEntradaSheet()
               </View>
             ) : null}
 
-            {modo === 'tarefa' && chips.length > 0 ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {chips.map((chip) => (
+            {modo === 'tarefa' && chips.some((c) => c.id === 'money' || c.id === 'link') ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 }}>
+                {chips.filter((c) => c.id === 'money' || c.id === 'link').map((chip) => (
                   <Pressable
                     key={chip.id}
                     accessibilityRole="button"
                     accessibilityLabel={`Remover ${chip.label}`}
-                    onPress={() =>
-                    {
-                      setHide((atual) => new Set(atual).add(chip.id))
-                      setManual((atual) =>
-                      {
-                        if (chip.id === 'time') return { ...atual, time: null }
-                        if (chip.id === 'date') return { ...atual, date: null }
-                        if (chip.id === 'repeat') return { ...atual, weekdays: [] }
-                        if (chip.id === 'duration') return { ...atual, duration: null }
-                        return atual
-                      })
-                    }}
-                    style={{
-                      minHeight: 36,
-                      paddingHorizontal: 12,
-                      borderRadius: 999,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: colors.fill,
-                      borderWidth: 1,
-                      borderColor: colors.hairlineStrong,
-                    }}
+                    onPress={() => tirar(chip.id)}
+                    style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.65 : 1 })}
                   >
-                    <Text variant="caption" style={{ fontVariant: ['tabular-nums'] }}>{chip.label}  x</Text>
+                    <Text variant="caption" style={{ fontVariant: ['tabular-nums'] }}>{chip.label}</Text>
+                    <Icon name="close" size={14} color={colors.inkMuted} />
                   </Pressable>
                 ))}
               </View>
@@ -1106,39 +1071,44 @@ export function NovaEntradaSheet()
                     key={p.id}
                     accessibilityRole="button"
                     onPress={() => setPastaId(p.id)}
-                    style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 8, borderRadius: 8, borderBottomWidth: pastaId === p.id ? 2 : 0, borderBottomColor: colors.axel }}
+                    style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 8, borderBottomWidth: pastaId === p.id ? 2 : 0, borderBottomColor: colors.axel }}
                   >
                     <Text variant="caption" color={pastaId === p.id ? colors.ink : colors.inkMuted}>{p.name}</Text>
                   </Pressable>
                 ))}
               </ScrollView>
             </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
               {([
-                ['data', 'Data'],
-                ['hora', 'Horário'],
-                ['duracao', 'Duração'],
-                ['repetir', 'Repetir'],
-                ['contexto', 'Contexto'],
-              ] as const).map(([id, label]) =>
+                ['data', 'Data', 'calendar', valorDe('date')],
+                ['hora', 'Horário', 'time-outline', valorDe('time')],
+                ['duracao', 'Duração', 'timer-outline', valorDe('duration')],
+                ['repetir', 'Repetir', 'repeat', valorDe('repeat')],
+                ['contexto', 'Contexto', 'document-text-outline', contexto.trim() ? 'Contexto' : null],
+              ] as const).map(([id, label, icone, valor]) =>
               {
-                const ativo = painel === id
+                const aberto = painel === id
                 return (
                   <Pressable
                     key={id}
                     accessibilityRole="button"
+                    accessibilityLabel={valor ? `${label}: ${valor}` : label}
+                    accessibilityState={{ expanded: aberto }}
                     onPress={() => alternarPainel(id)}
-                    style={{
+                    style={({ pressed }) => ({
                       minHeight: 44,
-                      paddingHorizontal: 14,
-                      borderRadius: 999,
+                      flexDirection: 'row',
                       alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: ativo ? colors.brand : colors.fill,
-                    }}
+                      gap: 6,
+                      marginBottom: -1,
+                      borderBottomWidth: 2,
+                      borderBottomColor: aberto ? colors.axel : 'transparent',
+                      opacity: pressed ? 0.65 : 1,
+                    })}
                   >
-                    <Text variant="caption" color={ativo ? colors.onBrand : colors.ink}>
-                      {label}
+                    <Icon name={icone} size={16} color={valor ? colors.ink : colors.inkMuted} />
+                    <Text variant="caption" color={valor ? colors.ink : colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+                      {valor ?? label}
                     </Text>
                   </Pressable>
                 )
@@ -1146,29 +1116,20 @@ export function NovaEntradaSheet()
             </View>
 
             {painel === 'data' ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 }}>
                 {[0, 1, 2].map((dias) =>
                 {
                   const iso = shiftIso(hoje, dias)
-                  const label = rotuloData(iso, hoje)
                   return (
-                    <Pressable
-                      key={label}
+                    <Opcao
+                      key={iso}
+                      label={rotuloData(iso, hoje)}
+                      ativo={efetivo.date === iso}
                       onPress={() => setManual((atual) => ({ ...atual, date: iso }))}
-                      style={{
-                        minHeight: 44,
-                        paddingHorizontal: 14,
-                        borderRadius: 12,
-                        justifyContent: 'center',
-                        backgroundColor: efetivo.date === iso ? colors.brand : colors.fill,
-                      }}
-                    >
-                      <Text variant="caption" color={efetivo.date === iso ? colors.onBrand : colors.ink}>
-                        {label}
-                      </Text>
-                    </Pressable>
+                    />
                   )
                 })}
+                {valorDe('date') ? <Opcao label="Tirar" ativo={false} onPress={() => tirar('date')} /> : null}
               </View>
             ) : null}
 
@@ -1186,79 +1147,49 @@ export function NovaEntradaSheet()
                 placeholder="07:00"
                 placeholderTextColor={colors.inkFaint}
                 keyboardType="numbers-and-punctuation"
+                accessibilityLabel="Horário"
                 style={{
-                  minHeight: 48,
-                  borderRadius: 12,
-                  paddingHorizontal: 14,
-                  backgroundColor: colors.fill,
+                  minHeight: 44,
                   color: colors.ink,
                   fontSize: 16,
-                  borderWidth: 1,
-                  borderColor: colors.hairlineStrong,
+                  borderBottomWidth: 1,
+                  borderBottomColor: colors.hairline,
                   fontVariant: ['tabular-nums'],
                 }}
               />
             ) : null}
 
             {painel === 'duracao' ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {DURACOES.map((min) =>
-                {
-                  const ativo = efetivo.duration === min
-                  return (
-                    <Pressable
-                      key={min}
-                      onPress={() => setManual((atual) => ({ ...atual, duration: min }))}
-                      style={{
-                        minWidth: 64,
-                        minHeight: 44,
-                        paddingHorizontal: 12,
-                        borderRadius: 12,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: ativo ? colors.brand : colors.fill,
-                      }}
-                    >
-                      <Text variant="caption" color={ativo ? colors.onBrand : colors.ink}>
-                        {min} min
-                      </Text>
-                    </Pressable>
-                  )
-                })}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 }}>
+                {DURACOES.map((min) => (
+                  <Opcao
+                    key={min}
+                    label={`${min} min`}
+                    ativo={efetivo.duration === min}
+                    onPress={() => setManual((atual) => ({ ...atual, duration: min }))}
+                  />
+                ))}
+                {valorDe('duration') ? <Opcao label="Tirar" ativo={false} onPress={() => tirar('duration')} /> : null}
               </View>
             ) : null}
 
             {painel === 'repetir' ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {DIAS.map((dia) =>
-                {
-                  const ativo = efetivo.weekdays.includes(dia.code)
-                  return (
-                    <Pressable
-                      key={dia.code}
-                      onPress={() =>
-                      {
-                        const atual = new Set(efetivo.weekdays)
-                        if (atual.has(dia.code)) atual.delete(dia.code)
-                        else atual.add(dia.code)
-                        const ordem = DIAS.map((d) => d.code).filter((code) => atual.has(code))
-                        setManual((prev) => ({ ...prev, weekdays: ordem }))
-                      }}
-                      style={{
-                        minWidth: 48,
-                        minHeight: 44,
-                        borderRadius: 12,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: ativo ? colors.brand : colors.fill,
-                      }}
-                    >
-                      <Text variant="caption" color={ativo ? colors.onBrand : colors.ink}>
-                        {dia.label}
-                      </Text>
-                    </Pressable>
-                  )
-                })}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
+                {DIAS.map((dia) => (
+                  <Opcao
+                    key={dia.code}
+                    label={dia.label}
+                    ativo={efetivo.weekdays.includes(dia.code)}
+                    onPress={() =>
+                    {
+                      const atual = new Set(efetivo.weekdays)
+                      if (atual.has(dia.code)) atual.delete(dia.code)
+                      else atual.add(dia.code)
+                      const ordem = DIAS.map((d) => d.code).filter((code) => atual.has(code))
+                      setManual((prev) => ({ ...prev, weekdays: ordem }))
+                    }}
+                  />
+                ))}
               </View>
             ) : null}
 
@@ -1268,15 +1199,13 @@ export function NovaEntradaSheet()
                 onChangeText={setContexto}
                 placeholder="Nota curta, se quiser"
                 placeholderTextColor={colors.inkFaint}
+                accessibilityLabel="Contexto"
                 style={{
-                  minHeight: 48,
-                  borderRadius: 12,
-                  paddingHorizontal: 14,
-                  backgroundColor: colors.fill,
+                  minHeight: 44,
                   color: colors.ink,
                   fontSize: 16,
-                  borderWidth: 1,
-                  borderColor: colors.hairlineStrong,
+                  borderBottomWidth: 1,
+                  borderBottomColor: colors.hairline,
                 }}
               />
             ) : null}
@@ -1316,37 +1245,26 @@ export function NovaEntradaSheet()
               <Pressable
                 accessibilityRole="button"
                 onPress={() => novoPasso(passos.length - 1)}
-                style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', opacity: pressed ? 0.65 : 1 })}
+                accessibilityLabel="Adicionar subtarefa"
+                style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', opacity: pressed ? 0.65 : 1 })}
               >
-                <Text variant="caption" color={colors.brandInk}>
-                  + Subtarefa
+                <Icon name="add" size={16} color={colors.inkMuted} />
+                <Text variant="caption" color={colors.inkMuted}>
+                  Subtarefa
                 </Text>
               </Pressable>
             </View>
 
             {tipo === 'gasto' ? (
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                {(['despesa', 'receita'] as const).map((id) =>
-                {
-                  const ativo = (id === 'receita') === receita
-                  return (
-                    <Pressable
-                      key={id}
-                      onPress={() => setReceita(id === 'receita')}
-                      style={{
-                        minHeight: 44,
-                        paddingHorizontal: 14,
-                        borderRadius: 999,
-                        justifyContent: 'center',
-                        backgroundColor: ativo ? colors.brand : colors.fill,
-                      }}
-                    >
-                      <Text variant="caption" color={ativo ? colors.onBrand : colors.ink}>
-                        {id === 'receita' ? 'Receita' : 'Despesa'}
-                      </Text>
-                    </Pressable>
-                  )
-                })}
+              <View style={{ flexDirection: 'row', columnGap: 16 }}>
+                {(['despesa', 'receita'] as const).map((id) => (
+                  <Opcao
+                    key={id}
+                    label={id === 'receita' ? 'Receita' : 'Despesa'}
+                    ativo={(id === 'receita') === receita}
+                    onPress={() => setReceita(id === 'receita')}
+                  />
+                ))}
               </View>
             ) : null}
             </>
