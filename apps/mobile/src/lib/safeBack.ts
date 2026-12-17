@@ -15,6 +15,7 @@ function currentPath(): string
 /**
  * Volta de verdade. No navegador o back() do roteador muitas vezes não muda a página,
  * então se a URL continuar igual a gente abre o destino de reserva.
+ * Sem histórico do app não usa o do navegador: ele pode sair do app (aba nova, outro site).
  */
 export function safeBack(router: BackRouter, fallback: string): void
 {
@@ -28,13 +29,6 @@ export function safeBack(router: BackRouter, fallback: string): void
   {
     router.back()
     if (Platform.OS === 'web') setTimeout(leave, 80)
-    return
-  }
-
-  if (Platform.OS === 'web' && typeof window !== 'undefined' && window.history.length > 1)
-  {
-    window.history.back()
-    setTimeout(leave, 80)
     return
   }
 

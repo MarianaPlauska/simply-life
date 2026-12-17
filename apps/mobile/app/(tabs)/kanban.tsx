@@ -179,6 +179,7 @@ export default function KanbanScreen()
           />
           {primeiros.length > 1 ? (
             <SubNavTabs
+              variant="line"
               accent="axel"
               tabs={primeiros}
               value={hubShown === 'feitas' ? 'lista' : (primeiros.some((t) => t.id === hubShown) ? hubShown : primeiros[0]!.id)}

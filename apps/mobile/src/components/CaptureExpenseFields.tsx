@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, TextInput, View } from 'react-native'
 import { useState, type ReactNode } from 'react'
 import { todayIso, isoDaysFromNow, type FinanceCategory, type FinanceEscopo } from '@simply-life/shared'
-import { Field, Text } from '../ui'
+import { Field, SubNavTabs, Text } from '../ui'
 import { Icon } from '../ui/Icon'
 import { DateField } from '../ui/DateField'
 import { useTheme } from '../theme/ThemeProvider'
@@ -121,25 +121,18 @@ export function CaptureExpenseFields({
 
   return (
     <View style={{ gap: space.md }}>
-      <View style={{ flexDirection: 'row', backgroundColor: colors.fill, borderRadius: 10, padding: 4, gap: 4 }}>
-        {([false, true] as const).map((receita) =>
-        {
-          const ativo = receita === isReceita
-          return (
-            <Pressable
-              key={String(receita)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: ativo }}
-              onPress={() => patch(receita
-                ? { lancamento: 'receita', pagamento: 'conta', parcelas: 1, parcelasPagas: 0 }
-                : { lancamento: 'despesa' })}
-              style={{ flex: 1, minHeight: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: ativo ? colors.brand : 'transparent' }}
-            >
-              <Text variant="caption" color={ativo ? colors.onBrand : colors.inkMuted}>{receita ? 'Receita' : 'Gasto'}</Text>
-            </Pressable>
-          )
-        })}
-      </View>
+      <SubNavTabs
+        variant="line"
+        accent="axel"
+        tabs={[
+          { id: 'despesa', label: 'Gasto' },
+          { id: 'receita', label: 'Receita' },
+        ]}
+        value={isReceita ? 'receita' : 'despesa'}
+        onChange={(id) => patch(id === 'receita'
+          ? { lancamento: 'receita', pagamento: 'conta', parcelas: 1, parcelasPagas: 0 }
+          : { lancamento: 'despesa' })}
+      />
 
       <View style={{ gap: 8 }}>
         <Text variant="bodyStrong">{isReceita ? 'O que entrou e o valor' : 'Descrição e valor'}</Text>

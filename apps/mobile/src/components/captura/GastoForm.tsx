@@ -12,7 +12,7 @@ import
   type FinanceCategory,
   type TomLimite,
 } from '@simply-life/shared'
-import { Text } from '../../ui'
+import { SubNavTabs, Text } from '../../ui'
 import { Icon } from '../../ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useCategoryMetaStore } from '../../store/categoryMetaStore'
@@ -179,25 +179,16 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
 
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', backgroundColor: colors.fill, borderRadius: 10, padding: 4, gap: 4 }}>
-        {(['despesa', 'receita'] as const).map((id) =>
-        {
-          const ativo = (id === 'receita') === value.receita
-          return (
-            <Pressable
-              key={id}
-              accessibilityRole="button"
-              accessibilityState={{ selected: ativo }}
-              onPress={() => patch({ receita: id === 'receita', fixa: id === 'receita' ? false : value.fixa })}
-              style={{ flex: 1, minHeight: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: ativo ? colors.brand : 'transparent' }}
-            >
-              <Text variant="caption" color={ativo ? colors.onBrand : colors.inkMuted}>
-                {id === 'receita' ? 'Receita' : 'Despesa'}
-              </Text>
-            </Pressable>
-          )
-        })}
-      </View>
+      <SubNavTabs
+        variant="line"
+        accent="axel"
+        tabs={[
+          { id: 'despesa', label: 'Gasto' },
+          { id: 'receita', label: 'Receita' },
+        ]}
+        value={value.receita ? 'receita' : 'despesa'}
+        onChange={(id) => patch({ receita: id === 'receita', fixa: id === 'receita' ? false : value.fixa })}
+      />
 
       <TextInput
         value={valorTexto}

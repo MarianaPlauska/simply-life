@@ -38,12 +38,12 @@ export function buildForwardDays(count = 7): DateStripDay[]
 }
 
 /** Faixa rolável: dias para trás e para frente (padrão ±15). */
-export function buildDayRange(back = 15, forward = 15): DateStripDay[]
+export function buildDayRange(back = 15, forward = 15, centerIso?: string): DateStripDay[]
 {
   const days: DateStripDay[] = []
   for (let offset = -back; offset <= forward; offset += 1)
   {
-    const d = new Date()
+    const d = centerIso ? new Date(`${centerIso}T12:00:00`) : new Date()
     d.setHours(12, 0, 0, 0)
     d.setDate(d.getDate() + offset)
     days.push(toStripDay(d))

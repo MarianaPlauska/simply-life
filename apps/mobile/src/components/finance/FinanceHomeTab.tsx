@@ -250,7 +250,7 @@ export function FinanceHomeTab({
         >
           <Icon name="remove" size={16} weight="regular" color={colors.axel} />
           <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
-            Anotar gasto
+            Gasto
           </Text>
         </PressableScale>
         <PressableScale
@@ -261,7 +261,7 @@ export function FinanceHomeTab({
         >
           <Icon name="add" size={16} weight="regular" color={colors.health} />
           <Text variant="label" color={colors.health} style={{ fontFamily: 'Lexend_500Medium' }}>
-            Anotar entrada
+            Receita
           </Text>
         </PressableScale>
       </View>
@@ -270,9 +270,9 @@ export function FinanceHomeTab({
   const blocoTransacoes = (
     <View style={{ gap: space.xs }}>
       <SectionHeader
-        title="Últimos lançamentos"
+        title="Lançamentos"
         action={
-          <PrimaryButton label="Ver extrato" variant="link" size="sm" onPress={onGoMovimentos} />
+          <PrimaryButton label="Ver tudo" variant="link" size="sm" onPress={onGoMovimentos} />
         }
       />
       <View>

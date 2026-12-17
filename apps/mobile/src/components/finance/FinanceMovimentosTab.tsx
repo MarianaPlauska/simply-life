@@ -2,7 +2,6 @@ import { type ReactNode, useMemo, useState } from 'react'
 import { Pressable, TextInput, View, type TextStyle } from 'react-native'
 import { formatBRL } from '@simply-life/shared'
 import {
-  SectionHeader,
   PrimaryButton,
   EmptyState,
   SubNavTabs,
@@ -70,47 +69,42 @@ export function FinanceMovimentosTab({ subTab, onSubTabChange, summary }: Props)
     <View style={{ gap: space.md }}>
       {summary}
 
-      <SectionHeader
-        title="Lançamentos"
-        action={
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Nova receita"
-              onPress={() => openCapture('expense', null, { studio: true, lancamento: 'receita' })}
-              style={({ pressed }) => ({
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 4,
-                minHeight: 44,
-                opacity: pressed ? 0.65 : 1,
-              })}
-            >
-              <Icon name="add" size={16} weight="regular" color={colors.health} />
-              <Text variant="label" color={colors.health} style={{ fontFamily: 'Lexend_500Medium' }}>
-                Receita
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Novo gasto"
-              onPress={() => openCapture('expense', null, { studio: true })}
-              style={({ pressed }) => ({
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 4,
-                minHeight: 44,
-                opacity: pressed ? 0.65 : 1,
-              })}
-            >
-              <Icon name="remove" size={16} weight="regular" color={colors.axel} />
-              <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
-                Gasto
-              </Text>
-            </Pressable>
-          </View>
-        }
-      />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 16 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Nova receita"
+          onPress={() => openCapture('expense', null, { studio: true, lancamento: 'receita' })}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            minHeight: 44,
+            opacity: pressed ? 0.65 : 1,
+          })}
+        >
+          <Icon name="add" size={16} weight="regular" color={colors.health} />
+          <Text variant="label" color={colors.health} style={{ fontFamily: 'Lexend_500Medium' }}>
+            Receita
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Novo gasto"
+          onPress={() => openCapture('expense', null, { studio: true })}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            minHeight: 44,
+            opacity: pressed ? 0.65 : 1,
+          })}
+        >
+          <Icon name="remove" size={16} weight="regular" color={colors.axel} />
+          <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+            Gasto
+          </Text>
+        </Pressable>
+      </View>
 
       {rows.length === 0 ? (
         <EmptyState
@@ -207,7 +201,7 @@ export function FinanceMovimentosTab({ subTab, onSubTabChange, summary }: Props)
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Pastas de gastos"
+          accessibilityLabel="Pastas"
           onPress={() => router.push('/financas/pastas' as never)}
           style={({ pressed }) => ({
             flexDirection: 'row',
@@ -220,7 +214,7 @@ export function FinanceMovimentosTab({ subTab, onSubTabChange, summary }: Props)
         >
           <Icon name="folder" size={20} weight="regular" color={colors.inkMuted} />
           <Text variant="body" style={{ flex: 1 }}>
-            Pastas de gastos
+            Pastas
           </Text>
           <Icon name="chevron-forward" size={16} color={colors.inkFaint} />
         </Pressable>

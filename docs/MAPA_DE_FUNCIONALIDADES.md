@@ -90,7 +90,7 @@ Seletor de primeiro nível no celular e no tablet: **Dia**, **Kanban**, **Meu Mu
 | Função | Onde | Visível |
 | --- | --- | --- |
 | `+` da barra, conforme a aba | `TabBarWithFab.tsx`, `shared/capturaFolha.ts` (`modosDaAba`) | Entre Tarefas e Saúde. Início: Despejar, Tarefa, Gasto, Nota. Tarefas: Tarefa e Despejar. Carteira: Gasto. Saúde: Nota. No celular a folha começa em 55% e a alça sobe a 92%. Computador: "Nova tarefa" em `kanban/web/WebKanbanHeader.tsx` |
-| Dia: régua de dias, Abertas e Concluídas | `tarefas/TarefasCalma.tsx`, `kanban/KanbanDateStrip.tsx` | Aba (Dia) |
+| Dia: régua de dias, Abertas e Concluídas, calendário para ir a uma data (e Hoje para voltar) | `tarefas/TarefasCalma.tsx`, `kanban/KanbanDateStrip.tsx` | Aba (Dia) |
 | Contas a vencer no dia (marcar/desmarcar paga) | `TarefasCalma.tsx`, `shared/billsOnIso`, `dataStore.toggleBillPaid` | Aba (Dia — Abertas e Concluídas) |
 | Recorrência semanal (`RRULE`) | `shared/taskOccurrence.ts` | Aba (Dia) |
 | Timer `mm:ss` (`DUR:`) | `tarefas/DiaExtras.tsx` (`TimerToque`) | Aba (Dia) |
@@ -160,6 +160,7 @@ Toda conta de tempo usa `minutosDaTarefa` (`shared/tasks.ts`): a estimativa da t
 | --- | --- | --- |
 | Carteira, Extrato, Contas, Análise | `finance/financeNav.ts`, `app/(tabs)/financeiro.tsx` | Aba |
 | Extrato: Hoje, Lista, Planilha, Pastas | `MOVIMENTOS_SUB_TABS` | Aba |
+| Saldo: Ajustar e Recomeçar o mês | `finance/FinanceBalancePanel.tsx` | Aba (Recomeçar o mês fica dentro de Ajustar) |
 | Contas: conta, cartões, a pagar, fixas | `CONTAS_SUB_TABS`, `/financas/[secao]` | Aba |
 | Metas de guardar | Análise > Metas | Aba, com o módulo Metas |
 | Contas a vencer no dia | Tarefas > Dia, seção Contas | Aba (Tarefas) |

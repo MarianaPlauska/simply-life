@@ -15,6 +15,7 @@ import
   type MobileTask,
 } from '@simply-life/shared'
 import { Text } from '../../ui'
+import { DateField } from '../../ui/DateField'
 import { Icon } from '../../ui/Icon'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAuthStore } from '../../store/authStore'
@@ -79,8 +80,17 @@ export function TarefasCalma({
   const isPaid = useDuePaidStore((s) => s.isPaid)
   const paidKeys = useDuePaidStore((s) => s.keys)
   const today = localTodayIso()
-  const days = useMemo(() => buildDayRange(15, 15), [])
   const [dayIso, setDayIso] = useState(today)
+  // a faixa de dias se recentra na data escolhida no calendário
+  const [centro, setCentro] = useState<string | undefined>(undefined)
+  const days = useMemo(() => buildDayRange(15, 15, centro), [centro])
+  const [buscaData, setBuscaData] = useState(false)
+  const irPara = (iso: string) =>
+  {
+    if (!iso) return
+    setCentro(iso === today ? undefined : iso)
+    setDayIso(iso)
+  }
   const { layout, height } = useWorkspace()
   const lado = layout.listaComDetalhe
   const [selId, setSelId] = useState<string | null>(null)
@@ -148,15 +158,7 @@ export function TarefasCalma({
 
   const coluna = (
     <View style={{ gap: space.md, flex: lado ? 3 : undefined, minWidth: 0 }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          backgroundColor: colors.fill,
-          borderRadius: 12,
-          padding: 4,
-          gap: 4,
-        }}
-      >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
         {([
           ['abertas', 'Abertas'],
           ['concluidas', 'Concluídas'],
@@ -166,25 +168,46 @@ export function TarefasCalma({
           return (
             <Pressable
               key={id}
-              accessibilityRole="button"
+              accessibilityRole="tab"
               accessibilityState={{ selected: ativo }}
               onPress={() => onMode(id)}
-              style={{
-                flex: 1,
-                minHeight: 44,
-                borderRadius: 10,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: ativo ? colors.brand : 'transparent',
-              }}
+              style={{ minHeight: 44, justifyContent: 'center' }}
             >
-              <Text variant="label" color={ativo ? colors.onBrand : colors.inkMuted}>
+              <Text variant={ativo ? 'bodyStrong' : 'body'} color={ativo ? colors.ink : colors.inkMuted}>
                 {label}
               </Text>
             </Pressable>
           )
         })}
+        <View style={{ flex: 1 }} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ir para uma data"
+          accessibilityState={{ expanded: buscaData }}
+          onPress={() => setBuscaData((v) => !v)}
+          style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.65 : 1 })}
+        >
+          <Icon name="calendar" size={20} color={buscaData ? colors.axel : colors.inkMuted} />
+        </Pressable>
       </View>
+
+      {buscaData ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+          <Text variant="label" color={colors.inkMuted}>Data</Text>
+          <View style={{ flex: 1 }}>
+            <DateField linha label="Ir para a data" value={dayIso} onChange={irPara} />
+          </View>
+          {dayIso !== today ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => irPara(today)}
+              style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.65 : 1 })}
+            >
+              <Text variant="label" color={colors.axel}>Hoje</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
 
       <KanbanDateStrip days={days} selectedIso={dayIso} onSelect={setDayIso} />
 

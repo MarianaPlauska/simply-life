@@ -15,7 +15,7 @@ import {
   textoSemMarcas,
   type DueBucket,
 } from '@simply-life/shared'
-import { Screen, Text, PrimaryButton, SubNavTabs } from '../../src/ui'
+import { Screen, Text, SubNavTabs } from '../../src/ui'
 import { Icon, type IconName } from '../../src/ui/Icon'
 import { useTheme } from '../../src/theme/ThemeProvider'
 import { useDataStore } from '../../src/store/dataStore'
@@ -153,13 +153,29 @@ export default function TaskDetailScreen()
     if (source === 'idle' && userId) void refreshAll({ isGuest })
   }, [source, userId, isGuest, refreshAll])
 
+  const fechar = (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => safeBack(router, '/')}
+      style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}
+    >
+      <Icon name="chevron-back" size={18} color={colors.inkMuted} />
+      <Text variant="label" color={colors.inkMuted}>
+        Fechar
+      </Text>
+    </Pressable>
+  )
+
   if (!task)
   {
-    if (source === 'idle') return <Screen />
+    // sem sessao (convidado depois de recarregar) as tarefas nunca carregam: nao fica tela vazia
+    const carregando = source === 'idle' && Boolean(userId)
     return (
-      <Screen>
-        <Text variant="section">Tarefa não encontrada</Text>
-        <PrimaryButton label="Voltar" variant="ghost" onPress={() => safeBack(router, '/')} />
+      <Screen tabBarInset={false}>
+        <View style={{ gap: space.md, paddingTop: space.sm }}>
+          {fechar}
+          {carregando ? null : <Text variant="section">Tarefa não encontrada</Text>}
+        </View>
       </Screen>
     )
   }
@@ -221,16 +237,7 @@ export default function TaskDetailScreen()
       style={{ paddingBottom: Math.max(insets.bottom, 24), ...(duas ? { maxWidth: 1180 } : null) }}
     >
       <View style={{ gap: space.md, paddingTop: space.sm }}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => safeBack(router, '/')}
-          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}
-        >
-          <Icon name="chevron-back" size={18} color={colors.inkMuted} />
-          <Text variant="label" color={colors.inkMuted}>
-            Fechar
-          </Text>
-        </Pressable>
+        {fechar}
 
         <View style={{ gap: 4 }}>
           <TextInput

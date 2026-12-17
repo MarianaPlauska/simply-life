@@ -179,7 +179,7 @@ export default function FinanceiroScreen()
                   }}
                 >
                   <View style={{ flex: 1, gap: 2 }}>
-                    <Text variant="caption" muted>Saiu da conta</Text>
+                    <Text variant="caption" muted>Saiu</Text>
                     <Text
                       variant="title"
                       color={colors.ink}
@@ -189,7 +189,7 @@ export default function FinanceiroScreen()
                     </Text>
                   </View>
                   <View style={{ flex: 1, gap: 2 }}>
-                    <Text variant="caption" muted>Saldo do mês</Text>
+                    <Text variant="caption" muted>Saldo</Text>
                     <Text
                       variant="title"
                       color={saldo >= 0 ? colors.health : colors.danger}

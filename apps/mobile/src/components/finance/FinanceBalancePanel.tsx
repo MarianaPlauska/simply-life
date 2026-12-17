@@ -120,8 +120,7 @@ export function FinanceBalancePanel()
   }
 
   const acoesTexto = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-      <WebHoverable
+    <WebHoverable
         onPress={openSheet}
         accessibilityLabel="Ajustar saldo da conta"
         style={(hovered) => webStyle({
@@ -134,38 +133,16 @@ export function FinanceBalancePanel()
         <Text variant="caption" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
           Ajustar
         </Text>
-      </WebHoverable>
-      {podeRecomecar ? (
-        <WebHoverable
-          onPress={confirmarRecomecar}
-          accessibilityLabel="Recomeçar o mês"
-          style={(hovered) => webStyle({
-            minHeight: 44,
-            justifyContent: 'center',
-            cursor: 'pointer',
-            opacity: resetting ? 0.5 : hovered ? 0.75 : 1,
-          })}
-        >
-          <Text variant="caption" color={colors.inkMuted}>
-            {resetting ? 'Limpando...' : 'Recomeçar o mês'}
-          </Text>
-        </WebHoverable>
-      ) : null}
-    </View>
+    </WebHoverable>
   )
 
   return (
     <>
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-            <Text variant="section" style={{ fontSize: desk ? 19 : 16, lineHeight: desk ? 26 : 22 }}>
-              Saldo da conta
-            </Text>
-            <Text variant="caption" muted>
-              {currentMonthLabel()}
-            </Text>
-          </View>
+          <Text variant="section" style={{ fontSize: desk ? 19 : 16, lineHeight: desk ? 26 : 22 }}>
+            Saldo
+          </Text>
           {acoesTexto}
         </View>
 
@@ -211,7 +188,7 @@ export function FinanceBalancePanel()
               </Text>
             </View>
             <View style={{ gap: 2 }}>
-              <Text variant="caption" muted>Saiu da conta</Text>
+              <Text variant="caption" muted>Saiu no mês</Text>
               <Text variant="body" style={{ fontFamily: 'Lexend_500Medium', fontVariant: ['tabular-nums'] }}>
                 {formatBRL(pos.despesas)}
               </Text>
@@ -251,6 +228,17 @@ export function FinanceBalancePanel()
           />
           {msg ? <Text variant="caption" color={colors.danger}>{msg}</Text> : null}
           <PrimaryButton label="Salvar saldo" loading={saving} onPress={() => void save()} />
+          {podeRecomecar ? (
+            <PrimaryButton
+              label={resetting ? 'Limpando...' : 'Recomeçar o mês'}
+              variant="link"
+              onPress={() =>
+              {
+                setOpen(false)
+                confirmarRecomecar()
+              }}
+            />
+          ) : null}
         </View>
       </Modal>
     </>
