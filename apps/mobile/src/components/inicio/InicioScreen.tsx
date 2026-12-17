@@ -32,6 +32,7 @@ import { MoodFaceRow } from '../MoodFace'
 import { LadoDoDia } from './LadoDoDia'
 import { PassosInline } from '../tarefas/PassosInline'
 import { AguaRapida, AxelLinha, EloResumo, PlanoDaNoite } from './InicioExtras'
+import { AdiarSheet } from './AdiarSheet'
 import { useWorkspace } from '../../layout/useWorkspace'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAuthStore } from '../../store/authStore'
@@ -169,6 +170,7 @@ export function InicioScreen()
   // tablet em retrato: uma coluna, com semana e nota abaixo do Elo para não sobrar meia tela vazia
   const resumoAbaixo = !duas && layout.classe !== 'compact'
   const [passosDe, setPassosDe] = useState<string | null>(null)
+  const [adiando, setAdiando] = useState<MobileTask | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [checkError, setCheckError] = useState<string | null>(null)
   const [humorEscolhido, setHumorEscolhido] = useState<number | null>(null)
@@ -315,7 +317,7 @@ export function InicioScreen()
       const min = parseMedMin(m.horario)
       return min == null || min <= agoraMin + 30
     })
-    return pendente ? `${pendente.nome} (${pendente.horario})` : null
+    return pendente ? `${pendente.nome} às ${pendente.horario}` : null
   }, [medicamentos, medMeta, medLogsByDay, hoje, agoraMin])
 
   const fala = falaDoAxel({
@@ -328,6 +330,8 @@ export function InicioScreen()
     resumoCapacidade: cap.resumoCurto,
     remedioPendente,
   })
+  // a frase do remédio leva para onde se marca a dose
+  const falaDoRemedio = Boolean(remedioPendente) && fala.includes(remedioPendente as string)
 
   useEffect(() =>
   {
@@ -381,7 +385,7 @@ export function InicioScreen()
           <Text variant="section" style={{ fontSize: 28, lineHeight: 34 }}>
             {nome ? `${saudacao(agora.getHours())}, ${nome}` : saudacao(agora.getHours())}
           </Text>
-          <AxelLinha fala={fala} />
+          <AxelLinha fala={fala} href={falaDoRemedio ? '/(tabs)/saude?care=medicamentos' : undefined} />
 
           <View style={duas ? { flexDirection: 'row', gap: space.xl, alignItems: 'stretch' } : { gap: space.lg }}>
           <View style={{ flex: duas ? 3 : undefined, minWidth: 0, gap: space.lg }}>
@@ -410,6 +414,21 @@ export function InicioScreen()
                       <Text variant="caption" color={colors.axel}>
                         {due === isoDaysAgo(1) ? 'Ontem' : diaCurto(due)}
                       </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Adiar ${task.titulo}`}
+                      onPress={() => setAdiando(task)}
+                      hitSlop={6}
+                      style={({ pressed }) => ({
+                        width: 40,
+                        height: 44,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        opacity: pressed ? 0.5 : 0.8,
+                      })}
+                    >
+                      <Icon name="arrow-redo-outline" size={18} color={colors.inkMuted} />
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
@@ -545,6 +564,21 @@ export function InicioScreen()
                       {quando}
                     </Text>
                   ) : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Adiar ${task.titulo}`}
+                    onPress={() => setAdiando(task)}
+                    hitSlop={6}
+                    style={({ pressed }) => ({
+                      width: 40,
+                      height: 44,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      opacity: pressed ? 0.5 : 0.8,
+                    })}
+                  >
+                    <Icon name="arrow-redo-outline" size={18} color={colors.inkMuted} />
+                  </Pressable>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`Excluir ${task.titulo}`}
@@ -736,6 +770,8 @@ export function InicioScreen()
           </View>
         </View>
       </TabShell>
+
+      <AdiarSheet task={adiando} onClose={() => setAdiando(null)} />
 
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
         <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' }}>

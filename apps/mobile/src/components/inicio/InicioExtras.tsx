@@ -221,14 +221,14 @@ export function rotuloAgua(agua: HabitoDiario): string
   return `${agua.progressoAtual}/${agua.metaDiaria} · ${formatarVolumeAgua(atualMl)}`
 }
 
-export function AxelLinha({ fala }: { fala: string })
+export function AxelLinha({ fala, href }: { fala: string; href?: string })
 {
   const router = useRouter()
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`AXEL: ${fala}`}
-      onPress={() => router.push('/seu-axel')}
+      onPress={() => router.push((href ?? '/seu-axel') as never)}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}
     >
       <AxelFaceSun size={48} />

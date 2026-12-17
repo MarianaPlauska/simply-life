@@ -23,7 +23,7 @@ export function falaDoAxel(input: {
     const titulo = proxima.titulo.length > 40 ? `${proxima.titulo.slice(0, 39).trimEnd()}...` : proxima.titulo
     return `Próxima: ${titulo} às ${h}:${m}.`
   }
-  if (remedioPendente) return `Dose pendente: ${remedioPendente}.`
+  if (remedioPendente) return `Hora do remédio: ${remedioPendente}. Toque para marcar.`
   if (total === 0) return 'Nada marcado para hoje.'
   const faltam = total - feitas
   return faltam === 1 ? 'Falta 1 para hoje.' : `Faltam ${faltam} para hoje.`

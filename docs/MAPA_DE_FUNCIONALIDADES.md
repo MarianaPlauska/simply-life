@@ -31,7 +31,7 @@ Celular: barra inferior com as quatro abas e o `+` no meio, entre Tarefas e Saú
 | Função | Onde | Visível |
 | --- | --- | --- |
 | Data, clima, Juntos e avatar (menu Conta) | `InicioScreen.tsx`, `HomeWeatherChip` (`naLinha`), `CircleCornerButton` | Aba. Sem lupa. O `+` fica na barra |
-| AXEL: rosto do dia e uma fala curta | `inicio/InicioExtras.tsx` (`AxelLinha`), fala em `shared/axelFala.ts` (`falaDoAxel`), rosto em `play/AxelFaceSun.tsx` | Aba. Toque abre `/seu-axel` |
+| AXEL: rosto do dia e uma fala curta | `inicio/InicioExtras.tsx` (`AxelLinha`), fala em `shared/axelFala.ts` (`falaDoAxel`), rosto em `play/AxelFaceSun.tsx` | Aba. Toque abre `/seu-axel`; na fala "Hora do remédio" abre Medicamentos |
 | Planejar amanhã (a partir das 21h) | `InicioExtras.tsx` (`PlanoDaNoite`) | Aba, só depois da hora do lembrete da noite (`planLogStore.reminder.hour`, padrão 21) |
 | Atrasado | `InicioScreen.tsx` | Aba, só quando há atraso |
 | Hoje `feitas/total` e as 3 próximas | `InicioScreen.tsx` | Aba |
@@ -40,6 +40,7 @@ Celular: barra inferior com as quatro abas e o `+` no meio, entre Tarefas e Saú
 | Elo, nível e prêmios | `InicioExtras.tsx` (`EloResumo`) | Aba, faixa com ícone, sem caixa. Abre `/ofensiva`, `/desbloqueios` e `/colecao` |
 | Semana (carga), Nota de hoje, De fora | `inicio/LadoDoDia.tsx` | Aba. Tablet deitado: coluna da direita. Tablet em pé: Semana e Nota abaixo do Elo |
 | Passos da tarefa no Hoje | Toque no `1/3` abre os passos na linha (`tarefas/PassosInline.tsx`) | Aba |
+| Adiar tarefa (Hoje e Atrasado) | `inicio/AdiarSheet.tsx`, regra em `shared/adiarTarefa.ts` | Aba. Ícone de relógio na linha. Motivo obrigatório (atalhos ou texto); data opcional, sem ela volta em 2 dias. O motivo fica na descrição da tarefa |
 | Lembrete local do check-in da manhã | `InicioScreen.tsx` chama `syncMorningCheckInReminder` | Sem tela própria |
 
 Menu Conta (avatar): Apoio do dia, Juntos, Perfil, Configurações, Seu AXEL, Mais do dia, Histórico AXEL, Personalizar Início, Preferências, Relatórios, Meu Mundo, Sua semana, Anotações, Elo, Relatório (PDF), Modo foco, Hábitos, Metas importantes, Saúde, Carteira, tema claro ou escuro e sair.

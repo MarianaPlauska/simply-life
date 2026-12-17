@@ -120,8 +120,8 @@ describe('Onda 1 - Sinais físicos, Ciclo e Capacidade do Dia', () =>
       falaDoAxel({ atrasadas: 0, feitas: 0, total: 3, humor: 3, proxima: null, capacidade: 'reduzida', resumoCapacidade: '5h de sono — hoje pede só o essencial.' }),
     ).toBe('5h de sono — hoje pede só o essencial.')
     expect(
-      falaDoAxel({ atrasadas: 0, feitas: 0, total: 3, humor: 3, proxima: null, remedioPendente: 'Venvanse (08:00)' }),
-    ).toBe('Dose pendente: Venvanse (08:00).')
+      falaDoAxel({ atrasadas: 0, feitas: 0, total: 3, humor: 3, proxima: null, remedioPendente: 'Venvanse às 08:00' }),
+    ).toBe('Hora do remédio: Venvanse às 08:00. Toque para marcar.')
   })
 
   it('lifePatterns detecta correlações com sinais fortes e janela do ciclo', () =>
