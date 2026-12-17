@@ -44,12 +44,20 @@ export default function GoogleIntegrationCallbackScreen()
       /* native */
     }
 
+    // só aceita o retorno do pedido que saiu deste navegador
+    if (!params.state || params.state !== saved)
+    {
+      setStatus('error')
+      setErrorMsg('Link de conexão inválido. Comece de novo em Configurações.')
+      return
+    }
+
     void (async () =>
     {
       try
       {
         const api = await authedApi()
-        await completeGoogleOAuth(api, params.code as string, params.state || saved)
+        await completeGoogleOAuth(api, params.code as string, params.state)
         setStatus('success')
         window.setTimeout(() => router.replace('/configuracoes'), 1200)
       }

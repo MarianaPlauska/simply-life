@@ -18,7 +18,25 @@ export function applyCors(req, res, options = {})
   const isProd = process.env.VERCEL_ENV === 'production'
     || (process.env.NODE_ENV === 'production' && !process.env.VERCEL_ENV)
 
-  if (!isProd || allowed.length === 0)
+  if (isProd && allowed.length === 0)
+  {
+    // sem lista configurada, só o próprio site (mesmo host da API)
+    let sameHost = false
+    try
+    {
+      sameHost = Boolean(origin) && new URL(origin).host === req.headers.host
+    }
+    catch
+    {
+      sameHost = false
+    }
+    if (sameHost)
+    {
+      res.setHeader('Access-Control-Allow-Origin', origin)
+      res.setHeader('Vary', 'Origin')
+    }
+  }
+  else if (!isProd)
   {
     if (origin)
     {

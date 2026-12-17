@@ -5,6 +5,22 @@ import { getUserFromBearer, corsJson } from '../../supabaseUser.js';
 import { getVapidPublicKey, isWebPushConfigured } from '../../webPush.js';
 import { isExpoPushToken } from '../../expoPush.js';
 
+// o servidor faz POST para o endpoint: só serviços de push dos navegadores
+const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/, /^web\.push\.apple\.com$/];
+
+function isPushServiceUrl(raw)
+{
+  try
+  {
+    const url = new URL(String(raw));
+    return url.protocol === 'https:' && PUSH_HOSTS.some((re) => re.test(url.hostname));
+  }
+  catch
+  {
+    return false;
+  }
+}
+
 export default async function handler(req, res)
 {
   corsJson(res, req);
@@ -106,7 +122,7 @@ export default async function handler(req, res)
   }
 
   const sub = req.body?.subscription;
-  if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth)
+  if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth || !isPushServiceUrl(sub.endpoint))
   {
     return res.status(400).json({ error: 'subscription inválida' });
   }

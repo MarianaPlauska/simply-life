@@ -26,8 +26,8 @@ export default async function handler(req, res)
     return res.status(400).json({ error: 'code obrigatório' });
   }
 
-  const stateUserId = parseOAuthState(state);
-  if (stateUserId && stateUserId !== user.id)
+  // sem state válido da própria pessoa, um link forjado ligaria o Google de outro à conta
+  if (parseOAuthState(state) !== user.id)
   {
     return res.status(403).json({ error: 'State OAuth inválido' });
   }

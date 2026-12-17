@@ -3,19 +3,9 @@
 import { getSupabaseAdmin } from '../../supabaseAdmin.js';
 import { explainBearer, corsJson } from '../../supabaseUser.js';
 
-const FOUNDER_ADMIN_EMAILS = new Set([
-  'marianaplauska.c@gmail.com',
-  'marianaplauska.cf@gmail.com',
-]);
-
+// admin vem só do banco (is_admin): e-mail não concede acesso
 async function assertAdmin(admin, caller)
 {
-  const email = String(caller.email || '').toLowerCase();
-  if (FOUNDER_ADMIN_EMAILS.has(email))
-  {
-    return true;
-  }
-
   const { data, error } = await admin
     .from('user_public_cards')
     .select('is_admin')
@@ -70,7 +60,7 @@ async function listDirectory(admin)
         email: u.email ?? null,
         display_name: card?.display_name ?? '',
         axel_calls_you: card?.axel_calls_you ?? '',
-        is_admin: Boolean(card?.is_admin) || FOUNDER_ADMIN_EMAILS.has(String(u.email || '').toLowerCase()),
+        is_admin: Boolean(card?.is_admin),
         streak_count: card?.streak_count ?? 0,
         level: card?.level ?? 1,
         last_seen_at: card?.last_seen_at ?? null,

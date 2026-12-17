@@ -1,5 +1,14 @@
 // OAuth Google - URL, troca de code e refresh de token
 
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+
+const STATE_TTL_MS = 15 * 60 * 1000;
+
+function signState(payload)
+{
+  return createHmac('sha256', getGoogleConfig().clientSecret).update(payload).digest('base64url');
+}
+
 const GMAIL_SCOPES = [
   'openid',
   'https://www.googleapis.com/auth/userinfo.email',
@@ -27,7 +36,8 @@ export function getGoogleConfig()
 export function buildGoogleAuthUrl(userId)
 {
   const { clientId, redirectUri } = getGoogleConfig();
-  const state = Buffer.from(JSON.stringify({ uid: userId, ts: Date.now() })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ uid: userId, ts: Date.now(), n: randomBytes(12).toString('base64url') })).toString('base64url');
+  const state = `${payload}.${signState(payload)}`;
 
   const params = new URLSearchParams({
     client_id: clientId,
@@ -43,12 +53,19 @@ export function buildGoogleAuthUrl(userId)
   return { url: `https://accounts.google.com/o/oauth2/v2/auth?${params}`, state };
 }
 
+/** uid do state se a assinatura confere e não expirou; senão null */
 export function parseOAuthState(state)
 {
-  if (!state) return null;
+  if (typeof state !== 'string') return null;
+  const [payload, sig] = state.split('.');
+  if (!payload || !sig) return null;
   try
   {
-    const json = JSON.parse(Buffer.from(state, 'base64url').toString('utf8'));
+    const expected = Buffer.from(signState(payload));
+    const got = Buffer.from(sig);
+    if (expected.length !== got.length || !timingSafeEqual(expected, got)) return null;
+    const json = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (typeof json?.ts !== 'number' || Date.now() - json.ts > STATE_TTL_MS) return null;
     return json?.uid || null;
   }
   catch

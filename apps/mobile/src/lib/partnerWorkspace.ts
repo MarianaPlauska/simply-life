@@ -1,3 +1,4 @@
+import { randomFriendInviteCode } from '@simply-life/shared'
 import { supabase } from './supabase'
 import { appOrigin } from './appOrigin'
 
@@ -6,17 +7,6 @@ export type PartnerWorkspaceState = {
   role: 'owner' | 'partner'
   partnerUserId: string | null
   partnerDisplayName: string | null
-}
-
-function randomCode(): string
-{
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  let out = ''
-  for (let i = 0; i < 8; i++)
-  {
-    out += chars[Math.floor(Math.random() * chars.length)]
-  }
-  return out
 }
 
 export async function fetchPartnerWorkspace(): Promise<PartnerWorkspaceState | null>
@@ -93,7 +83,7 @@ export async function createPartnerInvite(): Promise<{ code: string; url: string
     if (memErr) return null
   }
 
-  const code = randomCode()
+  const code = randomFriendInviteCode()
   const expires = new Date()
   expires.setDate(expires.getDate() + 7)
 

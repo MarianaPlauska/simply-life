@@ -9,7 +9,6 @@ import {
 } from '@simply-life/shared'
 import { supabase, supabaseConfigured } from '../lib/supabase'
 import { appOrigin } from '../lib/appOrigin'
-import { apiFetch } from '../lib/apiBase'
 import * as ExpoLinking from 'expo-linking'
 import { unregisterExpoPushAsync } from '../lib/pushRegister'
 import { stashAndClearUserLocal } from '../lib/userLocalData'
@@ -295,24 +294,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       })
       return {}
     }
-    // por enquanto sem e-mail de confirmação: o servidor cria a conta já confirmada e entramos com a senha
-    try
-    {
-      const res = await apiFetch('/api/axel/signup', { method: 'POST', body: { email: email.trim(), password, nome: nome?.trim() } })
-      const json = await res.json().catch(() => ({})) as { ok?: boolean; error?: string; fallback?: boolean }
-      if (res.ok && json.ok)
-      {
-        const login = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-        if (login.error) return { error: translateAuthError(login.error.message) }
-        return get().applySession()
-      }
-      // rota ainda não publicada ou servidor sem chave: segue o cadastro normal
-      if (res.status !== 404 && !json.fallback) return { error: json.error || 'Não foi possível criar a conta.' }
-    }
-    catch
-    {
-      // sem rede para o servidor: tenta o cadastro normal
-    }
+    // a conta só vale depois de confirmar o e-mail: ninguém cadastra o e-mail de outra pessoa
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -539,18 +521,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const { error } = await supabase.auth.verifyOtp({
         token_hash: params.tokenHash,
         type: otpType,
-      })
-      if (error)
-      {
-        const { data: existing } = await supabase.auth.getSession()
-        if (!existing.session) return { error: translateAuthError(error.message) }
-      }
-    }
-    else if (params.accessToken && params.refreshToken)
-    {
-      const { error } = await supabase.auth.setSession({
-        access_token: params.accessToken,
-        refresh_token: params.refreshToken,
       })
       if (error)
       {

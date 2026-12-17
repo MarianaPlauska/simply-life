@@ -22,12 +22,14 @@ export function buildJoinUrl(origin: string, code: string): string
 /** Código aleatório de convite (mesmo alfabeto do PWA) */
 export function randomFriendInviteCode(): string
 {
+  // 32 letras: byte % 32 não enviesa. Math.random só onde não há crypto
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const bytes = new Uint8Array(8)
+  const c = (globalThis as { crypto?: { getRandomValues?: (a: Uint8Array) => Uint8Array } }).crypto
+  if (c?.getRandomValues) c.getRandomValues(bytes)
+  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256)
   let out = ''
-  for (let i = 0; i < 8; i++)
-  {
-    out += chars[Math.floor(Math.random() * chars.length)]
-  }
+  for (const b of bytes) out += chars[b % chars.length]
   return out
 }
 
