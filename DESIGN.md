@@ -8,7 +8,7 @@ As telas Início, Tarefas e Nova entrada só consomem esses tokens.
 - 60% superfície em verde petróleo, por elevação, sem caixa em volta da tela.
 - 30% texto e neutros (off-white no escuro, petróleo no claro).
 - 10% coral. Só em três papéis: botão primário, dia ou aba ativos, atraso real.
-- Seleção é uma só no app todo (abas, opções, filtros, categorias): traço coral de 2px embaixo, texto em tinta (`ink`) e o resto em `inkMuted`. O texto nunca fica coral, teal ou dourado. Sem cápsula nem caixa: `SubNavTabs` já sai em linha. Em formulário, use `ui/Opcao`. Campo de texto é linha fina embaixo, sem caixa. Atalhos (Data, Horário...) mostram o valor escolhido no lugar do nome. Fechar é só o X (`CloseButton`), sem círculo.
+- Seleção é uma só no app todo (abas, opções, filtros, categorias): traço coral de 2px embaixo, texto em tinta (`ink`) e o resto em `inkMuted`. O texto nunca fica coral, teal ou dourado. Sem cápsula nem caixa: `SubNavTabs` já sai em linha. Em formulário, use `ui/Opcao`. Campo de texto é linha fina embaixo, sem caixa. Atalhos (Data, Horário...) mostram o valor escolhido no lugar do nome. Fechar é só o X (`CloseButton`), sem círculo. Humor: um rosto Phosphor diferente por nível (`mood-1` a `mood-5` no Icon), o escolhido em coral.
 
 ## Tokens
 

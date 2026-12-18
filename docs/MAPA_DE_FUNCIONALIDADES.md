@@ -206,8 +206,8 @@ Tudo abaixo é determinístico (sem IA) e fica no aparelho. Regras em `packages/
 | Fala do AXEL com dose pendente e capacidade | `axelFala.ts` | Uma frase curta, sem tom de cobrança. |
 | Compra concluída → "Registrar valor" | Início e Tarefas (`detectPurchaseTask`) | Abre o Gasto com o texto da tarefa já preenchido. |
 | Remédios: SOS, estoque, custo e alerta de reposição | `medicamentos.ts`, `medicamentosSchedule.ts`, `MedicamentosPanel` | Estoque e custo ficam em `healthExtrasStore`. |
-| Sinais físicos (dor, energia, sintomas) | `healthSignals.ts`, Saúde > Diário | Cruzam com o sono e o humor em `lifePatterns.ts`. |
-| Ciclo (opt-in) | `cycleTracker.ts`, `CyclePanel` | Desligado por padrão. |
+| Sinais físicos (dor, energia, sintomas) | `healthSignals.ts`, Saúde > Diário ("No corpo hoje") | Texto que se marca: um toque leve, dois forte, três tira. Cruzam com o sono e o humor em `lifePatterns.ts`. |
+| Ciclo (opt-in) | `cycleTracker.ts`, `CyclePanel` | Desligado por padrão. Liga pela linha "Ciclo" no Diário. |
 | Relatório para consulta | `healthDoctorReport.ts` | Resumo de remédios, sinais e sono para levar ao médico. |
 | Recorrência elástica "a cada N dias" | `taskOccurrence.ts`, marca `INTERVALO_DIAS:` | Próxima ocorrência conta a partir da conclusão. Chip "A cada Nd" na captura. |
 | Janela única de agenda | `meuMundo.ts` (`MUNDO_JANELA_PADRAO`) | Usada em Ajeitar agenda e em Sua semana. |

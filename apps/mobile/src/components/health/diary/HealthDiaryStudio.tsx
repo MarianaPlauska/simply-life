@@ -13,7 +13,8 @@ import {
   type MoodDistributionSlice,
   type DiaHumorAgregado,
 } from '@simply-life/shared'
-import { Text, PrimaryButton, Field, Icon, GroupedList, GroupedRow, RowGlyph, SwipeRow, type IconName } from '../../../ui'
+import { Text, PrimaryButton, Field, Icon, GroupedList, GroupedRow, SwipeRow } from '../../../ui'
+import { Opcao } from '../../../ui/Opcao'
 import { MoodFaceRow } from '../../MoodFace'
 import { useTheme } from '../../../theme/ThemeProvider'
 import { useWorkspace } from '../../../layout/useWorkspace'
@@ -29,14 +30,7 @@ import { HomeCollapsible } from '../../dashboard/HomeCollapsible'
 
 const NOTES_PER_PAGE = 10
 
-type DiarySectionId = 'dia' | 'padroes' | 'notas'
-
-function moodIcon(m: number): IconName
-{
-  if (m <= 2) return 'sad'
-  if (m === 3) return 'remove'
-  return 'happy'
-}
+type DiarySectionId = 'dia' | 'padroes'
 
 type WeekReview = {
   avg: number
@@ -205,55 +199,38 @@ export function HealthDiaryStudio(props: Props)
     setPdfMsg(status)
   }
 
+  const abrirCiclo = () =>
+  {
+    if (cycleEnabled) router.push('/cuidado/ciclo' as never)
+    else setCycleEnabled(true)
+  }
+
+  // sinais como texto: toque marca leve, de novo forte, de novo tira
   const signalsBlock = (
-    <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text variant="caption" muted>Sinais físicos de hoje</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() =>
-          {
-            if (cycleEnabled) router.push('/cuidado/ciclo' as never)
-            else setCycleEnabled(true)
-          }}
-          style={{ minHeight: 32, justifyContent: 'center' }}
-        >
-          <Text variant="caption" style={{ color: colors.brandInk }}>
-            {cycleEnabled ? 'Ciclo · Abrir' : 'Acompanhar ciclo'}
-          </Text>
-        </Pressable>
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+    <View style={{ gap: 2 }}>
+      <Text variant="caption" muted>No corpo hoje</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, marginLeft: -4 }}>
         {HEALTH_SIGNALS.map((sig) =>
         {
           const lvl = todaySignals[sig.id]
-          const active = lvl != null
           const label = lvl === 2 ? `${sig.label} · forte` : lvl === 1 ? `${sig.label} · leve` : sig.label
           return (
-            <Pressable
-              key={sig.id}
-              accessibilityRole="button"
-              onPress={() => toggleSignal(sig.id, todayIso)}
-              style={{
-                minHeight: 36,
-                paddingHorizontal: 10,
-                justifyContent: 'center',
-                borderWidth: 1,
-                borderRadius: 8,
-                borderColor: lvl === 2 ? colors.axel : active ? colors.brandInk : colors.hairline,
-              }}
-            >
-              <Text
-                variant="caption"
-                color={lvl === 2 ? colors.axel : active ? colors.ink : colors.inkMuted}
-              >
-                {label}
-              </Text>
-            </Pressable>
+            <Opcao key={sig.id} label={label} ativo={lvl != null} onPress={() => toggleSignal(sig.id, todayIso)} />
           )
         })}
       </View>
     </View>
+  )
+
+  const notaField = (
+    <Field
+      label={prompt}
+      value={nota}
+      onChangeText={onNotaChange}
+      placeholder="Uma frase já vira histórico"
+      multiline
+      style={{ minHeight: 72, borderRadius: 0, borderWidth: 0, borderBottomWidth: 1, paddingHorizontal: 0, backgroundColor: 'transparent' }}
+    />
   )
 
   const canSave = Boolean(last && nota.trim())
@@ -271,16 +248,9 @@ export function HealthDiaryStudio(props: Props)
 
   const registerBlock = (
     <>
-      <MoodFaceRow value={last?.humor} onChange={onMood} onWidget />
+      <MoodFaceRow value={last?.humor} onChange={onMood} />
       {signalsBlock}
-      <Field
-        label={prompt}
-        value={nota}
-        onChangeText={onNotaChange}
-        placeholder="Uma frase já vira histórico"
-        multiline
-        tone="default"
-      />
+      {notaField}
       {/* Botão só quando há texto: sem instrução fixa desabilitada na tela */}
       {nota.trim() ? (
         <PrimaryButton
@@ -306,6 +276,11 @@ export function HealthDiaryStudio(props: Props)
         >
           <Text variant="caption" style={{ color: colors.brandInk, fontWeight: '600' }}>
             Resumo para consulta (PDF)
+          </Text>
+        </Pressable>
+        <Pressable onPress={abrirCiclo} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text variant="caption" style={{ color: colors.brandInk, fontWeight: '600' }}>
+            {cycleEnabled ? 'Ciclo' : 'Acompanhar ciclo'}
           </Text>
         </Pressable>
       </View>
@@ -427,11 +402,19 @@ export function HealthDiaryStudio(props: Props)
     const sectionBody =
       openSection === 'dia' ? daySlot
         : openSection === 'padroes' ? patternsBlock
-          : openSection === 'notas' ? notesBlock
-            : null
+          : null
     const toggle = (id: DiarySectionId) => setOpenSection((cur) => (cur === id ? null : id))
     const caret = (id: DiarySectionId) => (
       <Icon name={openSection === id ? 'chevron-up' : 'chevron-down'} size={16} color={colors.inkFaint} />
+    )
+
+    const notaRow = (h: HumorRegistro) => (
+      <GroupedRow
+        title={h.nota ?? ''}
+        subtitle={`${formatDayPt((h.data || '').slice(0, 10))} · ${moodLabel(h.humor)}`}
+        onPress={onOpenNotes}
+        chevron={false}
+      />
     )
 
     return (
@@ -439,18 +422,13 @@ export function HealthDiaryStudio(props: Props)
         {alertSlot}
 
         <View style={{ gap: space.md }}>
-          <Text variant="caption" muted>{dateLine}</Text>
-          <Text variant="section" style={{ fontSize: 19, lineHeight: 26 }}>{moodHeadline}</Text>
-          <MoodFaceRow value={last?.humor} onChange={onMood} onWidget />
+          <View style={{ gap: 2 }}>
+            <Text variant="caption" muted>{dateLine}</Text>
+            <Text variant="section" style={{ fontSize: 19, lineHeight: 26 }}>{moodHeadline}</Text>
+          </View>
+          <MoodFaceRow value={last?.humor} onChange={onMood} />
           {signalsBlock}
-          <Field
-            label={prompt}
-            value={nota}
-            onChangeText={onNotaChange}
-            placeholder="Uma frase já vira histórico"
-            multiline
-            tone="default"
-          />
+          {notaField}
           {nota.trim() ? (
             <PrimaryButton
               label={canSave ? 'Salvar nota' : 'Escolha um humor para salvar a nota'}
@@ -462,91 +440,46 @@ export function HealthDiaryStudio(props: Props)
         </View>
 
         {comNota.length > 0 ? (
-          <View style={{ gap: 8 }}>
-            <Text variant="caption" muted style={{ marginLeft: 4 }}>Últimas anotações</Text>
-            <GroupedList flat dividerLeft={40}>
-              {comNota.slice(0, 3).map((h) => (
-                onClearNote ? (
-                  <SwipeRow
-                    key={h.id}
-                    bg={colors.canvas}
-                    right={{ label: 'Apagar', icon: 'trash-outline', color: colors.danger, onPress: () => onClearNote(h.id) }}
-                  >
-                    <GroupedRow
-                      leading={<RowGlyph plain name={moodIcon(h.humor)} color={colors.inkMuted} />}
-                      title={h.nota ?? ''}
-                      subtitle={`${formatDayPt((h.data || '').slice(0, 10))} · ${moodLabel(h.humor)}`}
-                      onPress={onOpenNotes}
-                    />
-                  </SwipeRow>
-                ) : (
-                  <View key={h.id}>
-                    <GroupedRow
-                      leading={<RowGlyph plain name={moodIcon(h.humor)} color={colors.inkMuted} />}
-                      title={h.nota ?? ''}
-                      subtitle={`${formatDayPt((h.data || '').slice(0, 10))} · ${moodLabel(h.humor)}`}
-                      onPress={onOpenNotes}
-                    />
-                  </View>
-                )
-              ))}
-              <GroupedRow
-                leading={<RowGlyph plain name="document-text" color={colors.inkMuted} />}
-                title="Abrir anotações"
-                onPress={onOpenNotes}
-              />
-            </GroupedList>
+          <View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text variant="caption" muted>Anotações</Text>
+              <Pressable onPress={onOpenNotes} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+                <Text variant="caption" color={colors.brandInk}>Ver todas ({comNota.length})</Text>
+              </Pressable>
+            </View>
+            <View style={{ marginHorizontal: -16 }}>
+              <GroupedList flat dividerLeft={16}>
+                {comNota.slice(0, 3).map((h) => (
+                  onClearNote ? (
+                    <SwipeRow
+                      key={h.id}
+                      bg={colors.canvas}
+                      right={{ label: 'Apagar', icon: 'trash-outline', color: colors.danger, onPress: () => onClearNote(h.id) }}
+                    >
+                      {notaRow(h)}
+                    </SwipeRow>
+                  ) : (
+                    <View key={h.id}>{notaRow(h)}</View>
+                  )
+                ))}
+              </GroupedList>
+            </View>
           </View>
         ) : null}
 
-        <View style={{ gap: 8 }}>
-          <Text variant="caption" muted style={{ marginLeft: 4 }}>Mais do seu diário</Text>
-          <GroupedList flat dividerLeft={40}>
-            {daySlot ? (
-              <GroupedRow
-                leading={<RowGlyph plain name="today" color={colors.inkMuted} />}
-                title="Seu dia"
-                onPress={() => toggle('dia')}
-                chevron={false}
-                trailing={caret('dia')}
-              />
-            ) : null}
-            <GroupedRow
-              leading={<RowGlyph plain name="stats-chart" color={colors.inkMuted} />}
-              title="Padrões"
-              value={total > 0 ? String(total) : undefined}
-              onPress={() => toggle('padroes')}
-              chevron={false}
-              trailing={caret('padroes')}
-            />
-            {notesBlock ? (
-              <GroupedRow
-                leading={<RowGlyph plain name="book" color={colors.inkMuted} />}
-                title="O que você escreveu"
-                value={String(comNota.length)}
-                onPress={() => toggle('notas')}
-                chevron={false}
-                trailing={caret('notas')}
-              />
-            ) : null}
-            {comNota.length === 0 ? (
-              <GroupedRow
-                leading={<RowGlyph plain name="document-text" color={colors.inkMuted} />}
-                title="Abrir anotações"
-                onPress={onOpenNotes}
-              />
-            ) : null}
-            <GroupedRow
-              leading={<RowGlyph plain name="medkit" color={colors.inkMuted} />}
-              title="Resumo para consulta (PDF)"
-              onPress={() => void exportConsultationPdf()}
-            />
-            <GroupedRow
-              leading={<RowGlyph plain name="download" color={colors.inkMuted} />}
-              title="Relatório por período"
-              onPress={() => router.push('/relatorio' as never)}
-            />
-          </GroupedList>
+        <View>
+          <View style={{ marginHorizontal: -16 }}>
+            <GroupedList flat dividerLeft={16}>
+              {daySlot ? (
+                <GroupedRow title="Seu dia" onPress={() => toggle('dia')} chevron={false} trailing={caret('dia')} />
+              ) : null}
+              <GroupedRow title="Padrões" onPress={() => toggle('padroes')} chevron={false} trailing={caret('padroes')} />
+              {comNota.length === 0 ? <GroupedRow title="Anotações" onPress={onOpenNotes} /> : null}
+              <GroupedRow title="Ciclo" value={cycleEnabled ? undefined : 'Ativar'} onPress={abrirCiclo} />
+              <GroupedRow title="Resumo para consulta (PDF)" onPress={() => void exportConsultationPdf()} />
+              <GroupedRow title="Relatório por período" onPress={() => router.push('/relatorio' as never)} />
+            </GroupedList>
+          </View>
           {sectionBody}
         </View>
       </View>

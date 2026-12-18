@@ -1,17 +1,18 @@
 import { View } from 'react-native'
-import { Icon } from '../ui/Icon'
+import { Icon, type IconName } from '../ui/Icon'
 import { moodLabel } from '@simply-life/shared'
 import { Text, PressableScale } from '../ui'
 import { useTheme } from '../theme/ThemeProvider'
 import { hapticLight } from '../lib/haptics'
 
-const ICONS: Record<number, keyof typeof Icon.glyphMap> = {
-  1: 'sad',
-  2: 'sad-outline',
-  3: 'remove-outline',
-  4: 'happy-outline',
-  5: 'happy',
-}
+// um rosto diferente por humor: dá para ler a escala sem depender da legenda
+const ICONS = {
+  1: 'mood-1',
+  2: 'mood-2',
+  3: 'mood-3',
+  4: 'mood-4',
+  5: 'mood-5',
+} as unknown as Record<number, IconName>
 
 /** Face geométrica Icon - sem emoji Unicode */
 export function MoodFace({
@@ -33,7 +34,7 @@ export function MoodFace({
   const { colors } = useTheme()
   const m = Math.min(5, Math.max(1, Math.round(mood)))
   const icon = ICONS[m] ?? 'ellipse-outline'
-  const tint = selected ? colors.brandInk : colors.inkFaint
+  const tint = selected ? colors.axel : colors.inkFaint
 
   const body = (
     <View style={{ alignItems: 'center', gap: 6, flex: 1, minHeight: 48 }}>

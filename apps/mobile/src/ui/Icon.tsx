@@ -102,6 +102,8 @@ import { ShoppingCartIcon } from 'phosphor-react-native/src/icons/ShoppingCart'
 import { SlidersHorizontalIcon } from 'phosphor-react-native/src/icons/SlidersHorizontal'
 import { SmileyIcon } from 'phosphor-react-native/src/icons/Smiley'
 import { SmileySadIcon } from 'phosphor-react-native/src/icons/SmileySad'
+import { SmileyMeltingIcon } from 'phosphor-react-native/src/icons/SmileyMelting'
+import { SmileyMehIcon } from 'phosphor-react-native/src/icons/SmileyMeh'
 import { SnowflakeIcon } from 'phosphor-react-native/src/icons/Snowflake'
 import { SparkleIcon } from 'phosphor-react-native/src/icons/Sparkle'
 import { SpeakerSlashIcon } from 'phosphor-react-native/src/icons/SpeakerSlash'
@@ -245,6 +247,11 @@ const BY_NAME: Record<string, ComponentType<IconProps>> = {
   'col-shooting-star': ShootingStarIcon,
   'col-shrimp': ShrimpIcon,
   'col-smiley-wink': SmileyWinkIcon,
+  'mood-1': SmileyMeltingIcon,
+  'mood-2': SmileySadIcon,
+  'mood-3': SmileyMehIcon,
+  'mood-4': SmileyIcon,
+  'mood-5': SmileyWinkIcon,
   'col-sun-horizon': SunHorizonIcon,
   'col-sword': SwordIcon,
   'col-tennis-ball': TennisBallIcon,
