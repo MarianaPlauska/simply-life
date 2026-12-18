@@ -90,6 +90,14 @@ Processado por `prioridadeNumero()` em `api/_lib/entradaExterna.js`:
 
 ---
 
+## Envia, mas nada chega
+
+Se o Orbis responde "enviado" e o SunFy não mostra nada, abra a resposta de `/api/webhooks/ingest`:
+
+- 200 com `succeeded: 0` e `permission denied for table tarefas_unificadas`: o `service_role` perdeu o grant. Rode `supabase/migrations/086_service_role_grants.sql` no SQL Editor.
+- 401 "Webhook não configurado para este usuário": o `user_id` não é o da conta com segredo.
+- 401 "Bearer do webhook inválido": o segredo foi regerado. Atualize no Orbis.
+
 ## Exemplos prontos (validados contra o servidor)
 
 ### 1. `fetch` em Node.js / TypeScript (backend do Orbis)
