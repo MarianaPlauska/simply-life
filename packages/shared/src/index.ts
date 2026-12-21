@@ -109,3 +109,4 @@ export * from './globalSearch'
 
 
 export * from './focoSessao'
+export * from './notasBusca'

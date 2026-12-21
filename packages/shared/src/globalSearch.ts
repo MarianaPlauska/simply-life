@@ -14,6 +14,7 @@ export type GlobalSearchNote = {
   titulo?: string | null
   conteudo: string
   updatedAt?: string | null
+  fixado?: boolean
 }
 
 export type GlobalSearchHit = {
@@ -102,15 +103,16 @@ export function searchEverything(
   for (const note of data.notes ?? [])
   {
     const title = (note.titulo || '').trim() || note.conteudo.split(/\r?\n/)[0]?.slice(0, 50) || 'Anotação'
-    const score = scoreFields(`${title} ${note.conteudo}`, tokens)
-    if (score <= 0) continue
+    const base = scoreFields(`${title} ${note.conteudo}`, tokens)
+    if (base <= 0) continue
     hits.push({
       kind: 'note',
       id: note.id,
       title,
-      subtitle: 'Anotação',
-      route: '/anotacoes',
-      score,
+      subtitle: note.fixado ? 'Anotação fixada' : 'Anotação',
+      route: `/anotacoes?nota=${encodeURIComponent(note.id)}`,
+      // fixada sobe na frente das outras com o mesmo texto
+      score: note.fixado ? base + 5 : base,
     })
   }
 

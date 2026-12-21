@@ -120,7 +120,7 @@ Seletor de primeiro nível no celular e no tablet: **Dia**, **Kanban**, **Meu Mu
 | Hábitos | `/habitos` | Menu |
 | Ritmo e dia visual | `/ritmo`, `rhythm/VisualDayCard.tsx` | Dentro (plano de hoje) |
 | Sua semana | `/semana` | Menu |
-| Anotações | `/anotacoes` | Menu |
+| Anotações (busca local, fixar com alfinete, seção Fixadas no topo) | `/anotacoes`, `shared/notasBusca.ts` | Menu |
 | Relatório em PDF | `/relatorio` | Menu |
 
 ### Duração de tarefa
@@ -221,7 +221,7 @@ Tudo abaixo é determinístico (sem IA) e fica no aparelho. Regras em `packages/
 | Memória de categoria por estabelecimento | `merchantMemory.ts` | Sugere a categoria no Gasto e na importação. |
 | Tetos por categoria e despesas anuais | `categoryEnvelopes.ts`, `FinancePlanningPanel` | Provisão mensal das despesas anuais entra na projeção. |
 | Projeção do mês e SpendGuard contextual | `financeProjection.ts`, `purchaseCheck.ts`, `SpendGuardHost` | Em dia de pouca reserva sugere guardar por 24h. |
-| Busca global | `globalSearch.ts`, `GlobalSearchModal`, Cmd/Ctrl+K e botão na barra web | Tarefas, Carteira, notas e humor. Também no menu Conta do Início. |
+| Busca global | `globalSearch.ts`, `GlobalSearchModal`, Cmd/Ctrl+K e botão na barra web | Tarefas, Carteira, notas e humor. Também no menu Conta do Início. Nota fixada vem primeiro e abre direto em `/anotacoes?nota=ID`. |
 | Rotina passo a passo | `/rotina-play`, `playableRoutine.ts`, `/habitos` | Cronômetro por passo, "Termina por volta de HH:MM", pausar, pular, +2 min. |
 | Sua semana com Carteira e Saúde | `/semana` | Valor seguro por dia, média de sono, doses de hoje e um padrão detectado. |
 | Widget Android | `widget/SunFyWidget.tsx`, `widgetTaskHandler.tsx` | Mostra valor seguro por dia e remédios pendentes. Humor com números, sem emoji. |
