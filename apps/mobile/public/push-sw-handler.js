@@ -5,6 +5,12 @@ const DEFAULT_ACTIONS = [
   { action: 'snooze', title: 'Adiar' },
 ];
 
+// remédio adia 30 min no servidor (pushActionExecute)
+const MED_ACTIONS = [
+  { action: 'done', title: 'Feito' },
+  { action: 'snooze', title: 'Adiar 30 min' },
+];
+
 function buildNotificationOptions(payload)
 {
   const data = {
@@ -30,7 +36,7 @@ function buildNotificationOptions(payload)
 
   if (payload.interactive || payload.actionToken || payload.clientOnly)
   {
-    options.actions = DEFAULT_ACTIONS;
+    options.actions = payload.kind === 'med' ? MED_ACTIONS : DEFAULT_ACTIONS;
     options.requireInteraction = true;
   }
 

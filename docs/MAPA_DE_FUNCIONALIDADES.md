@@ -81,6 +81,7 @@ O AXEL não usa modelo na Início, na captura nem no `ingest`. Telas antigas que
 | Padrões do humor | `/padroes` | Dentro de `/mais-do-dia` (`dashboard/LifePatternCard.tsx`) |
 | Lugares | `/lugares` | Dentro de `/apoio` |
 | Aviso de remédio e check-in | `GET /api/cron/push-health` | Push |
+| Botões do aviso de remédio: Feito, Adiar 30 min | categoria `axel-med` em `lib/pushNotifications.native.ts`, `api/_lib/expoPush.js`, `public/push-sw-handler.js` | Push. Conta e humor seguem com Feito e Soneca |
 
 ---
 
@@ -179,6 +180,7 @@ Toda conta de tempo usa `minutosDaTarefa` (`shared/tasks.ts`): a estimativa da t
 | Leitura do texto (hora, data, recorrência, valor, link) | `shared/entryParse.ts` | Sem modelo |
 | Estúdio de tarefa (formulário longo) | `CaptureSheet.tsx`, `CaptureTaskForm.tsx` | Botão "Nova tarefa" no computador |
 | Lembrete "lembrar às 18h" | `lib/pushNotifications.native.ts` | Aviso local |
+| Botões do aviso de tarefa: Feito, Adiar (amanhã, mesma hora) | categoria `tarefa-acoes` em `lib/pushNotifications.native.ts`, `hooks/usePushBootstrap.ts`, `shared/adiarTarefa.ts` (`adiarParaAmanha`) | Aviso local, sem abrir o app. Feito conclui a tarefa; Adiar move o aviso para amanhã e a tarefa que vence até hoje também |
 
 ---
 

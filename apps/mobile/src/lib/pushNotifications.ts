@@ -13,25 +13,36 @@ export async function getNativeExpoPushToken(projectId?: string): Promise<string
   throw new Error('Push nativo indisponível no web')
 }
 
+export const TASK_CATEGORY = 'tarefa-acoes'
+
+export type NativePushResponse = {
+  actionIdentifier: string
+  url: string | null
+  actionToken: string | null
+  userText: string | null
+  notificationId: string
+  taskId: string | null
+  avisoAt: string | null
+}
+
 export function addNativePushResponseListener(
-  _handler: (payload: {
-    actionIdentifier: string
-    url: string | null
-    actionToken: string | null
-    userText: string | null
-  }) => void,
+  _handler: (payload: NativePushResponse) => void,
 ): () => void
 {
   return () => undefined
 }
 
-export async function getLastNativePushResponse(): Promise<{
-  actionIdentifier: string
-  url: string | null
-  actionToken: string | null
-} | null>
+export async function getLastNativePushResponse(): Promise<NativePushResponse | null>
 {
   return null
+}
+
+export async function clearLastNativePushResponse(): Promise<void>
+{
+}
+
+export async function dismissNativeNotification(_id: string): Promise<void>
+{
 }
 
 export async function setNativeAndroidChannel(): Promise<void>
@@ -115,7 +126,16 @@ export async function scheduleCadenceAlerts(_cadence: 'off' | 'once' | 'batch3',
 {
 }
 
-export type TaskAviso = { key: string; at: Date; title: string; body: string; url: string; quiet?: boolean }
+export type TaskAviso = {
+  key: string
+  at: Date
+  title: string
+  body: string
+  url: string
+  quiet?: boolean
+  taskId?: string
+  avisoAt?: string
+}
 
 /** Web: sem notificação local; o aviso fica guardado na tarefa e o celular agenda. */
 export async function ensureAvisoPermission(): Promise<boolean>

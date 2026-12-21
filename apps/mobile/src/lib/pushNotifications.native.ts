@@ -3,6 +3,10 @@ import { Platform } from 'react-native'
 import type { CadenceNotice, NotifyCadence } from '@simply-life/shared'
 
 const AXEL_CATEGORY = 'axel-actions'
+/** remédio do servidor: Feito / Adiar 30 min (mesmos ids, o /api/push-action trata) */
+const MED_CATEGORY = 'axel-med'
+/** aviso local de tarefa: Feito / Adiar agem no aparelho, sem token de servidor */
+export const TASK_CATEGORY = 'tarefa-acoes'
 /** notificação fixa do Android: "Anotar" com campo de texto, sem abrir o app */
 const STICKY_CATEGORY = 'axel-sticky'
 
@@ -19,16 +23,36 @@ function withAlertChannel(trigger: Notifications.NotificationTriggerInput): Noti
   return { ...trigger, channelId: ALERT_CHANNEL } as Notifications.NotificationTriggerInput
 }
 
-function readData(notification: Notifications.Notification): {
+export type NativePushResponse = {
+  actionIdentifier: string
   url: string | null
   actionToken: string | null
+  userText: string | null
+  /** id da notificação no aparelho, para tirar da bandeja depois da ação */
+  notificationId: string
+  taskId: string | null
+  /** "YYYY-MM-DDTHH:MM" do aviso de tarefa que tocou */
+  avisoAt: string | null
 }
+
+function toResponse(response: Notifications.NotificationResponse): NativePushResponse
 {
-  const data = (notification.request.content.data || {}) as Record<string, unknown>
+  const data = (response.notification.request.content.data || {}) as Record<string, unknown>
+  const str = (v: unknown) => (typeof v === 'string' ? v : null)
   return {
-    url: typeof data.url === 'string' ? data.url : null,
-    actionToken: typeof data.actionToken === 'string' ? data.actionToken : null,
+    actionIdentifier: response.actionIdentifier,
+    url: str(data.url),
+    actionToken: str(data.actionToken),
+    userText: response.userText ?? null,
+    notificationId: response.notification.request.identifier,
+    taskId: str(data.taskId),
+    avisoAt: str(data.avisoAt),
   }
+}
+
+export async function dismissNativeNotification(id: string): Promise<void>
+{
+  await Notifications.dismissNotificationAsync(id).catch(() => undefined)
 }
 
 export async function configureNativePush(): Promise<void>
@@ -54,6 +78,38 @@ export async function configureNativePush(): Promise<void>
       {
         identifier: 'snooze',
         buttonTitle: 'Soneca',
+        options: { opensAppToForeground: false },
+      },
+    ])
+  }
+  catch
+  {
+    /* categorias opcionais */
+  }
+
+  try
+  {
+    await Notifications.setNotificationCategoryAsync(MED_CATEGORY, [
+      {
+        identifier: 'done',
+        buttonTitle: 'Feito',
+        options: { opensAppToForeground: false },
+      },
+      {
+        identifier: 'snooze',
+        buttonTitle: 'Adiar 30 min',
+        options: { opensAppToForeground: false },
+      },
+    ])
+    await Notifications.setNotificationCategoryAsync(TASK_CATEGORY, [
+      {
+        identifier: 'tarefa-feito',
+        buttonTitle: 'Feito',
+        options: { opensAppToForeground: false },
+      },
+      {
+        identifier: 'tarefa-adiar',
+        buttonTitle: 'Adiar',
         options: { opensAppToForeground: false },
       },
     ])
@@ -143,41 +199,23 @@ export async function requestNativePushPermission(): Promise<boolean>
 }
 
 export function addNativePushResponseListener(
-  handler: (payload: {
-    actionIdentifier: string
-    url: string | null
-    actionToken: string | null
-    userText: string | null
-  }) => void,
+  handler: (payload: NativePushResponse) => void,
 ): () => void
 {
-  const sub = Notifications.addNotificationResponseReceivedListener((response) =>
-  {
-    const extra = readData(response.notification)
-    handler({
-      actionIdentifier: response.actionIdentifier,
-      url: extra.url,
-      actionToken: extra.actionToken,
-      userText: response.userText ?? null,
-    })
-  })
+  const sub = Notifications.addNotificationResponseReceivedListener((response) => handler(toResponse(response)))
   return () => sub.remove()
 }
 
-export async function getLastNativePushResponse(): Promise<{
-  actionIdentifier: string
-  url: string | null
-  actionToken: string | null
-} | null>
+export async function getLastNativePushResponse(): Promise<NativePushResponse | null>
 {
   const last = await Notifications.getLastNotificationResponseAsync()
-  if (!last) return null
-  const extra = readData(last.notification)
-  return {
-    actionIdentifier: last.actionIdentifier,
-    url: extra.url,
-    actionToken: extra.actionToken,
-  }
+  return last ? toResponse(last) : null
+}
+
+/** Depois de tratar a ação que abriu o app, para ela não rodar de novo no próximo início. */
+export async function clearLastNativePushResponse(): Promise<void>
+{
+  await Notifications.clearLastNotificationResponseAsync().catch(() => undefined)
 }
 
 const EVENING_ID = 'axel-evening-plan'
@@ -374,7 +412,8 @@ export async function scheduleTaskReminder(input: {
       title: input.title,
       body: input.body,
       sound: input.quiet ? false : 'default',
-      data: { url: `/task/${input.id}` },
+      categoryIdentifier: TASK_CATEGORY,
+      data: { url: `/task/${input.id}`, taskId: input.id },
     },
     trigger: withAlertChannel({ type: Notifications.SchedulableTriggerInputTypes.DATE, date: input.at }),
   })
@@ -459,7 +498,17 @@ const AVISO_PREFIX = 'sunfy-aviso-'
 /** O Android guarda no máximo ~500 alarmes por app; os avisos de tarefa ficam bem abaixo disso. */
 const AVISO_MAX = 64
 
-export type TaskAviso = { key: string; at: Date; title: string; body: string; url: string; quiet?: boolean }
+export type TaskAviso = {
+  key: string
+  at: Date
+  title: string
+  body: string
+  url: string
+  quiet?: boolean
+  taskId?: string
+  /** a linha AVISO: da anotação ("YYYY-MM-DDTHH:MM"), para o Adiar mover o aviso certo */
+  avisoAt?: string
+}
 
 /** Pede a permissão de notificação na hora em que a pessoa escolhe um aviso. */
 export async function ensureAvisoPermission(): Promise<boolean>
@@ -497,7 +546,10 @@ export async function syncTaskAvisos(items: TaskAviso[]): Promise<void>
   {
     const id = n.identifier
     if (!id.startsWith(AVISO_PREFIX)) continue
-    if (desejados.has(id)) existentes.add(id)
+    // os agendados antes dos botões Feito / Adiar saem e voltam com a categoria
+    // o tipo do Android não declara categoryIdentifier, mas o módulo nativo devolve
+    const categoria = (n.content as { categoryIdentifier?: string | null }).categoryIdentifier
+    if (desejados.has(id) && categoria === TASK_CATEGORY) existentes.add(id)
     else await Notifications.cancelScheduledNotificationAsync(id).catch(() => undefined)
   }
   for (const [identifier, i] of desejados)
@@ -509,7 +561,8 @@ export async function syncTaskAvisos(items: TaskAviso[]): Promise<void>
         title: i.title,
         body: i.body,
         sound: i.quiet ? false : 'default',
-        data: { url: i.url },
+        categoryIdentifier: TASK_CATEGORY,
+        data: { url: i.url, taskId: i.taskId ?? null, avisoAt: i.avisoAt ?? null },
       },
       trigger: withAlertChannel({ type: Notifications.SchedulableTriggerInputTypes.DATE, date: i.at }),
     }).catch(() => undefined)

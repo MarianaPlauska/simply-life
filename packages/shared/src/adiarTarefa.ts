@@ -31,3 +31,33 @@ export function adiarTarefa(input: {
   const notas = (input.notas ?? '').trimEnd()
   return { ok: true, dataVencimento, anotacao: notas ? `${notas}\n${linha}` : linha }
 }
+
+/**
+ * "Adiar" no aviso da tarefa: o mesmo aviso volta amanhã, na mesma hora.
+ * Tarefa que vence até hoje (ou sem data) passa para amanhã; a que vence depois fica no dia dela.
+ * Sem motivo: o motivo é pedido só no Adiar dentro do app.
+ */
+export function adiarParaAmanha(input: {
+  hoje: string
+  dataVencimento: string | null
+  notas?: string | null
+  /** "YYYY-MM-DDTHH:MM" do aviso que tocou (linha AVISO: da anotação) */
+  avisoAt?: string | null
+}): { dataVencimento: string; anotacao: string }
+{
+  const amanha = addDaysIso(input.hoje, 1)
+  const atual = input.dataVencimento?.slice(0, 10) || null
+  const move = !atual || atual <= input.hoje
+  const dataVencimento = move ? amanha : input.dataVencimento!
+  const base = (input.notas ?? '').trimEnd()
+  let linhas = base ? base.split('\n') : []
+  const at = input.avisoAt
+  if (at && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at))
+  {
+    const novo = `AVISO:${amanha}${at.slice(10)}`
+    linhas = linhas.filter((l) => l.trim() !== `AVISO:${at}` && l.trim() !== novo)
+    linhas.push(novo)
+  }
+  if (move) linhas.push(`Adiada em ${ddmm(input.hoje)} para ${ddmm(amanha)}.`)
+  return { dataVencimento, anotacao: linhas.join('\n') }
+}

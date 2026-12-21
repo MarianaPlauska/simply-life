@@ -37,6 +37,8 @@ export function useTaskAvisos(): void
             body,
             url: `/task/${t.id}`,
             quiet: isQuietNotifyHour(when.getHours()),
+            taskId: t.id,
+            avisoAt: at,
           })
         }
       }

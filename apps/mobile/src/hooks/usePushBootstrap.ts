@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Platform } from 'react-native'
 import { useRouter } from 'expo-router'
+import { adiarParaAmanha, localTodayIso, type MobileTask } from '@simply-life/shared'
 import { useAuthStore } from '../store/authStore'
 import { useDataStore } from '../store/dataStore'
 import { readDumpLocally } from '../lib/dumpCaptureApi'
@@ -13,10 +14,67 @@ import {
 import { mapPushUrlToRoute } from '../lib/pushDeepLink'
 import {
   addNativePushResponseListener,
+  clearLastNativePushResponse,
   confirmStickyNote,
+  dismissNativeNotification,
   getLastNativePushResponse,
   scheduleCadenceAlerts,
+  type NativePushResponse,
 } from '../lib/pushNotifications'
+
+const TAREFA_ACOES = new Set(['tarefa-feito', 'tarefa-adiar'])
+/** a mesma resposta chega pelo listener e por getLast no início a frio: age uma vez só */
+const tratadas = new Set<string>()
+
+/** No início a frio as tarefas ainda estão carregando: espera a tarefa aparecer. */
+function esperarTarefa(taskId: string, ms = 15000): Promise<MobileTask | null>
+{
+  const achar = () => useDataStore.getState().tasks.find((t) => t.id === taskId) ?? null
+  const ja = achar()
+  if (ja) return Promise.resolve(ja)
+  return new Promise((resolve) =>
+  {
+    const timer = setTimeout(() =>
+    {
+      unsub()
+      resolve(null)
+    }, ms)
+    const unsub = useDataStore.subscribe(() =>
+    {
+      const t = achar()
+      if (!t) return
+      clearTimeout(timer)
+      unsub()
+      resolve(t)
+    })
+  })
+}
+
+/** Feito / Adiar do aviso de tarefa: age no aparelho, sem abrir o app nem passar pelo servidor. */
+async function agirNaTarefa(payload: NativePushResponse): Promise<void>
+{
+  const chave = `${payload.notificationId}:${payload.actionIdentifier}`
+  if (tratadas.has(chave)) return
+  tratadas.add(chave)
+  void dismissNativeNotification(payload.notificationId)
+  if (!payload.taskId) return
+  const task = await esperarTarefa(payload.taskId)
+  if (!task || task.status === 'done') return
+  const isGuest = useAuthStore.getState().isGuest
+  if (payload.actionIdentifier === 'tarefa-feito')
+  {
+    await useDataStore.getState().toggleTaskDone(task.id, isGuest)
+    return
+  }
+  // useTaskAvisos reagenda o aviso movido para amanhã
+  const r = adiarParaAmanha({
+    hoje: localTodayIso(),
+    dataVencimento: task.dataVencimento,
+    notas: task.anotacao,
+    avisoAt: payload.avisoAt,
+  })
+  await useDataStore.getState().patchTask(task.id, r, isGuest)
+}
 
 function navigateFromPush(
   router: ReturnType<typeof useRouter>,
@@ -64,11 +122,22 @@ export function usePushBootstrap(): void
 
     void getLastNativePushResponse().then((last) =>
     {
-      if (last && userId) navigateFromPush(router, userId, last.url)
+      if (!last) return
+      if (TAREFA_ACOES.has(last.actionIdentifier))
+      {
+        void agirNaTarefa(last).catch(() => undefined).finally(() => clearLastNativePushResponse())
+        return
+      }
+      if (userId) navigateFromPush(router, userId, last.url)
     })
 
     return addNativePushResponseListener((payload) =>
     {
+      if (TAREFA_ACOES.has(payload.actionIdentifier))
+      {
+        void agirNaTarefa(payload).catch(() => undefined).finally(() => clearLastNativePushResponse())
+        return
+      }
       // "Anotar" da notificação fixa: passa pelo mesmo leitor do Dump, sem abrir o app
       if (payload.actionIdentifier === 'anotar')
       {
