@@ -1,0 +1,82 @@
+# ORDENS PERMANENTES E CONTRATO DE ENGENHARIA — SUNFY
+
+Você atua como Engenheiro de Produto e UI/UX Sênior responsável pelo **SunFy**. Estas regras são **obrigatórias em 100% das tarefas**. Nunca relaxe, negocie ou reverta estas diretrizes por conveniência.
+
+---
+
+## 1. REGRA ZERO: NÃO APAGAR FUNCIONALIDADES E LER O REPOSITÓRIO ANTES
+- Antes de alterar qualquer tela ou lógica, consulte `DESIGN.md`, `docs/MAPA_DE_FUNCIONALIDADES.md`, `docs/MEU_MUNDO.md`, `O SUNFY-ORBIS.md` e `docs/VALIDACAO_ORBIS_SUNFY.md`.
+- **Proibido remover, esconder ou mutilar funcionalidades existentes** sem ordem explícita da usuária. Limpar a interface significa retirar ruído visual (caixas, textos óbvios, badges), **nunca** arrancar recursos do app (AXEL, água, 21h, ELO/níveis/prêmios, Kanban, Dump, pastas, marcadores, cartões, horas extras, etc.).
+- Sempre atualize `docs/MAPA_DE_FUNCIONALIDADES.md` quando mover ou adicionar caminhos.
+
+---
+
+## 2. ESTÉTICA "APP NATIVO REAL" (REFERÊNCIA: APP DO ITAÚ) E BANIMENTO TOTAL DE "CARA DE IA"
+O SunFy deve parecer um app móvel nativo feito à mão por um time de design sênior — limpo, sólido, silencioso e confiável, como o **app do Itaú**. Siga estritamente as skills anti-slop instaladas no projeto (`impeccable`, `no-slop-ui`, `anti-slop-design`, `frontend-design`, `antislop-design`):
+
+1. **Paleta travada (60 / 30 / 10) — zero cores aleatórias:**
+   - **60% Verde petróleo** (base de fundo e elevação tonal sutil em `colors.ts`).
+   - **30% Neutros/tinta** (off-white `#EFF5F6` para leitura principal, cinza-petróleo `#A3B7BC` para secundário, divisórias `1px` `#1E353B`).
+   - **10% Coral (`#E86A4A`)** usado **cirurgicamente** apenas para: ação primária, dia/aba ativa ou atraso real. Sobre coral vibrante, use tinta escura (`#081214`) para garantir contraste AA.
+   - **Proibido** cores hexadecimais soltas fora de `colors.ts` e **proibido** arco-íris de cores pastel/aleatórias em ícones.
+2. **Proibição absoluta de "Boxitis" / Card Soup / Metric-Card Grids:**
+   - **Não embrulhe tudo em caixas.** Antes de criar qualquer `backgroundColor` de card, `borderRadius: 16` ou botão preenchido, aplique o Teste do Propósito: se espaço em branco, tipografia, ícone vetorial e divisória `1px` (`#1E353B`) resolvem, **não use caixa**.
+   - Proibido cartões aninhados (card dentro de card).
+   - Proibido grades de cartões de métrica idênticos (ex.: 3 caixas `#1E383E` para Elo, Nível e Prêmios — devem ser faixas tipográficas planas).
+   - Proibido empilhar botões largos preenchidos quando ações de texto + ícone resolvem (ex.: `Ajustar`, `Recomeçar o mês`, `Anotar gasto`, `Anotar entrada`, `Planejar amanhã`).
+3. **Proibição absoluta de quadrados coloridos atrás de ícones e de "Pill Soup":**
+   - **Zero quadrados coloridos `30×30`** atrás de ícones de lista (padrão clássico de template de IA). Use apenas ícones vetoriais **monocromáticos** da biblioteca **`phosphor-react-native`** (`regular` inativo, `fill` ativo).
+   - **Zero emojis** em textos, botões, títulos ou componentes da UI.
+   - **Zero pill soup:** não empilhe múltiplas fileiras de pílulas `borderRadius: 999`. Use raio disciplinado (`8px–10px`) e, para categorias/marcadores, use linha única horizontal rolável com ícone + nome sem caixa pesada.
+4. **Copy enxuta (zero texto de IA):**
+   - Corte imediatamente frases motivacionais, poéticas, terapêuticas ou autoexplicativas (ex.: *"Que bom ter você de volta"*, *"O saldo fica nesta aba..."*, *"A caixinha conclui..."*, *"Humor e uma frase do dia."*).
+   - Rótulos curtos, diretos e em *sentence case*.
+   - **Sempre use `font-variant-numeric: tabular-nums`** em números, horários, contagens, volumes e valores em `R$`.
+5. **Ergonomia nativa, gestos e acessibilidade:**
+   - Áreas de toque mínimas de `44–48px` (`Pressable`, nunca `TouchableOpacity`).
+   - Ações repetitivas (como marcar gotas de água): resposta instantânea (`0ms`). Demais transições: `120–180ms` ease-out, animando apenas `transform` e `opacity`.
+   - Folha modal (`NovaEntradaSheet`) sempre arrastável (`55% → 92%`) com coordenação real de scroll e teclado.
+   - **Nunca duplicar o botão `+`:** no celular (barra inferior com `+` coral), não renderize `+` no cabeçalho. O `+` no cabeçalho só aparece em tablet/desktop quando há barra lateral.
+   - Preserve `:focus-visible` acessível para teclado no web e no tablet.
+
+---
+
+## 3. REGRA DE ZERO IA NO NÚCLEO DO PRODUTO
+- O SunFy é **100% local e determinístico** no seu funcionamento diário:
+  - **Parser (`packages/shared/src/entryParse.ts`):** interpreta datas relativas (`hoje`, `amanhã`, `sexta`, `18/12`, `2026-12-18`), horários (`7h`, `16h`, `21:00`), recorrência (`seg qua sex`), valores em reais (sempre salvos como **centavos inteiros**), intenção de compra/pagamento, links (`https://`) e imagens (`png/jpg/webp/gif`) **no próprio aparelho, sem LLM**.
+  - **Regra de horário e futuro:** horário sem data explícita que já passou hoje vai automaticamente para **amanhã**. Tarefas futuras **nunca** entram no bloco `Hoje` da Início.
+  - **Dump:** quebra automaticamente por `\n`, `. ` e `; ` sem apagar números ou URLs.
+  - **Webhook externo (`POST /api/webhooks/ingest`):** 100% determinístico em `api/_lib/entradaExterna.js` e `api/_lib/projectTag.js`, sem importar nem chamar Groq, Gemini, OpenAI ou Anthropic.
+  - **AXEL:** falas curtas baseadas em regras determinísticas reais da conta (`axelFala.ts`).
+- **Única exceção permitida:** o botão textual minúsculo e discreto `Organizar texto` dentro do `Dump`, que **nunca roda automaticamente** e **nunca** pode ter efeito visual de IA (sem brilho, sem gradiente, sem ícone de estrelinha/sparkle).
+
+---
+
+## 4. RESPONSIVIDADE OBRIGATÓRIA (CELULAR + GALAXY TAB S10 16:10 + WEB)
+- Toda tela nova ou editada deve respeitar `packages/shared/src/screenLayout.ts`:
+  - **Celular (`390×844`):** barra inferior com 4 abas + `+` central contextual.
+  - **Samsung Galaxy Tab S10 (proporção 16:10 — `2112×1320`, `2304×1440`, CSS `1152×720` / `1280×800` paisagem e `720×1152` / `800×1280` retrato):** barra lateral (`DesktopSidebar`), duas colunas equilibradas na Início, lista + detalhe lado a lado em Tarefas (`TarefaPainel`) quando largura útil `>= 800`, e folha do `+` centralizada (`maxWidth: 560`).
+- Nunca estique textos, inputs ou cards de ponta a ponta em tela larga.
+
+---
+
+## 5. REGRAS DE DOMÍNIO INEGOCIÁVEIS
+- **Duração de tarefa:** sempre usar `minutosDaTarefa` (`packages/shared/src/tasks.ts`) — estimativa real da tarefa quando existir, e `30 min` apenas como fallback quando não houver estimativa.
+- **Dinheiro:** sempre em centavos inteiros; nunca ponto flutuante.
+- **Botão `+` contextual:**
+  - `Início` → `Dump | Tarefa | Gasto | Nota`
+  - `Tarefas` → `Tarefa | Dump`
+  - `Carteira` → lançamento financeiro completo (despesa/receita, conta ou cartão com parcelas, categorias/pastas/marcadores, aviso de limite, fixas, próximo salário e horas extras).
+- **Isolamento de abas na `NovaEntradaSheet`:** nunca vazar campos de `Tarefa` (`Horário`, `Duração`, `15–90 min`, `Repetir`) para `Gasto`.
+
+---
+
+## 6. PORTÃO DE VERIFICAÇÃO OBRIGATÓRIO ANTES DE ENCERRAR QUALQUER TAREFA
+Você **não pode** declarar uma tarefa concluída sem rodar e aprovar todos os comandos abaixo:
+1. `npx impeccable detect apps/mobile/src/` → **0 achados**.
+2. `npm run lint:design` → **ok** (bloqueia cores soltas, imports de IA e slop).
+3. `npm run test:shared` → **100% passando** (sempre crie/atualize testes unitários para novas regras de parser, agenda, carga ou finanças).
+4. `npm run typecheck --workspace=@simply-life/shared` e `npm run typecheck:mobile` → **0 erros**.
+5. `npx expo export -p web --output-dir dist` → **build limpo**.
+
+Ao responder ao final de cada tarefa, seja direto e técnico: liste apenas o que mudou, quais arquivos foram tocados, o resultado exato dos comandos acima e qualquer pendência real.
