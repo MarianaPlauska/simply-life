@@ -26,6 +26,8 @@ export type PlanRecord = {
   plannedMin: number
   worriesCount: number
   createdAt: string
+  /** a 1 prioridade escolhida à noite (local; também vai primeiro em essentialIds) */
+  priorityId?: string | null
 }
 
 export type CompletionEntry = { taskId: string; at: string }

@@ -184,6 +184,7 @@ export function InicioScreen()
   const humorDispensado = usePlanLogStore((s) => s.humorInicioDismissed)
   const dispensarHumor = usePlanLogStore((s) => s.dismissHumorInicio)
   const hidratarPlano = usePlanLogStore((s) => s.hydrate)
+  const planos = usePlanLogStore((s) => s.plans)
 
   useEffect(() =>
   {
@@ -268,6 +269,8 @@ export function InicioScreen()
     () => tasks.filter((t) => t.status !== 'done' && t.dataVencimento && t.dataVencimento.slice(0, 10) > hoje).length,
     [tasks, hoje],
   )
+  const prioridadeId = planos.find((p) => p.date === hoje)?.priorityId ?? null
+  const prioridadeHoje = prioridadeId ? noHoje.find((t) => t.id === prioridadeId) ?? null : null
   const feitas = noHoje.filter((t) => t.status === 'done').length
   const total = noHoje.length
   const concluido = estadoDoDia(feitas, total) === 'concluido'
@@ -480,6 +483,24 @@ export function InicioScreen()
                 }}
               />
             </View>
+            {prioridadeHoje ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Prioridade de hoje: ${prioridadeHoje.titulo}`}
+                onPress={() => abrir(prioridadeHoje)}
+                style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, minHeight: 44, paddingTop: 10 }}
+              >
+                <Text variant="caption" color={colors.inkMuted}>Prioridade</Text>
+                <Text
+                  variant="bodyStrong"
+                  color={prioridadeHoje.status === 'done' ? colors.inkMuted : colors.ink}
+                  style={{ flex: 1 }}
+                  numberOfLines={1}
+                >
+                  {prioridadeHoje.titulo}
+                </Text>
+              </Pressable>
+            ) : null}
             {cap.nivel === 'reduzida' && deferPlan.defer.length > 0 ? (
               <Pressable
                 accessibilityRole="button"

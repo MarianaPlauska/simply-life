@@ -35,6 +35,7 @@ Celular: barra inferior com as quatro abas e o `+` no meio, entre Tarefas e Saú
 | Planejar amanhã (a partir das 21h) | `InicioExtras.tsx` (`PlanoDaNoite`) | Aba, só depois da hora do lembrete da noite (`planLogStore.reminder.hour`, padrão 21) |
 | Atrasado | `InicioScreen.tsx` | Aba, só quando há atraso |
 | Hoje `feitas/total` e as 3 próximas | `InicioScreen.tsx` | Aba. Sem tarefa no dia o bloco some (fica só se houver aviso de compra ou de exclusão) |
+| Prioridade do dia (escolhida na noite anterior) | `InicioScreen.tsx`, lê `planLogStore` (`priorityId` do plano de hoje) | Aba. Uma linha no topo do Hoje, sem caixa; toque abre a tarefa |
 | Check-in de 1 a 5 | `InicioScreen.tsx` | Aba, até registrar o do dia |
 | Água: gotas clicáveis do dia | `InicioExtras.tsx` (`AguaRapida`). O rótulo abre `/cuidado/hidratacao` | Aba, com o módulo Água ligado. Sem caixa de `+1 copo` |
 | Elo, nível e prêmios | `InicioExtras.tsx` (`EloResumo`) | Aba, faixa com ícone, sem caixa. Abre `/ofensiva`, `/desbloqueios` e `/colecao` |
@@ -134,7 +135,11 @@ Toda conta de tempo usa `minutosDaTarefa` (`shared/tasks.ts`): a estimativa da t
 | Função | Onde | Visível |
 | --- | --- | --- |
 | Pergunta "O que entra amanhã?" com quantas já estão marcadas | `InicioExtras.tsx` (`PlanoDaNoite`) | Início, a partir da hora do lembrete (padrão 21h). "Agora não" esconde até o dia seguinte |
-| Roteiro de amanhã: modo do dia, essenciais, preocupação estacionada | `/planejar-amanha`, `plan/TomorrowPlanEditor.tsx`, `shared/eveningPlan.ts` | Início (21h) e Mais do dia |
+| Fechamento do dia em 3 passos | `/planejar-amanha`, `shared/eveningPlan.ts`, teste em `__tests__/fechamentoDoDia.test.ts` | Início (21h) e Mais do dia |
+| 1. O que ficou de hoje: `Amanhã`, `Semana` (próxima segunda, `proximaSegundaIso`), `Depois`, `Feito`, `Soltar` e `Tudo para amanhã`. Humor, energia, cabeça e preocupação em `Como estou` (fechado) | `/planejar-amanha` passo 1 | Ações de texto, sem pílulas |
+| 2. Gastos de hoje: lista e total em centavos (`shared/finance.ts`, `gastosDoDia`). `Faltou algum?` abre o `+` em Gasto (`captureStore.openCapture('expense')`) | `/planejar-amanha` passo 2 | Sem gasto: "Nenhum gasto hoje." |
+| 3. 1 prioridade de amanhã: escolher entre as de amanhã (`candidatosPrioridade`, `escolherPrioridade`) ou escrever uma (cria a tarefa para amanhã). Modo do dia, medidor, "Deixar mais leve", "Se sobrar energia", "Depois", editor de horários, "Mais alguma coisa para amanhã?" e Seu mundo amanhã ficam em `Plano de amanhã` (fechado) | `/planejar-amanha` passo 3, `plan/TomorrowPlanEditor.tsx` | Gravada em `planLogStore` (`PlanRecord.priorityId`, só no aparelho) e primeiro em `essentialIds` (`daily_plans`) |
+| Prioridade no aviso das 8:30 | `scheduleMorningFirstStep` com o título e o primeiro passo da prioridade | Só com o lembrete da noite ligado |
 | Lembrete da noite no aparelho | `planLogStore.reminder`, `scheduleEveningPlanReminder` em `lib/pushNotifications.native.ts` | Ligado em `/planejar-amanha` |
 | Plano de hoje (essenciais e primeiro passo) | `rhythm/DayPlanHomeCard.tsx` | Dentro de `/mais-do-dia` |
 

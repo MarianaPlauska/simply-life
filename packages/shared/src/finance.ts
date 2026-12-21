@@ -245,6 +245,23 @@ export function formatBRL(value: number | null | undefined): string
   return safe.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
 
+/** Gastos de um dia (sem transferências) e o total próprio em centavos inteiros. */
+export function gastosDoDia(
+  txs: FinanceTx[] | null | undefined,
+  dayIso: string,
+): { itens: FinanceTx[]; totalCentavos: number }
+{
+  const itens = (txs ?? []).filter((t) =>
+    t?.tipo === 'despesa' && !t.transferPairId && t.data?.slice(0, 10) === dayIso)
+  const totalCentavos = itens.reduce((acc, t) =>
+  {
+    const valor = Math.max(0, Math.round((Number(t.valor) || 0) * 100))
+    const outro = Math.min(valor, Math.max(0, Math.round((Number(t.divisao?.valorOutro) || 0) * 100)))
+    return acc + valor - outro
+  }, 0)
+  return { itens, totalCentavos }
+}
+
 export function monthExpenseTotal(txs: FinanceTx[] | null | undefined): number
 {
   return (txs ?? [])

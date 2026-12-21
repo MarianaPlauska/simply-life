@@ -74,13 +74,30 @@ export function planModeFor(c: EveningCheckin): DayPlanMode
 }
 
 /** O que fazer com o que ficou de hoje (ou de antes). */
-export type CarryDecision = 'amanha' | 'depois' | 'feito' | 'soltar'
+export type CarryDecision = 'amanha' | 'semana' | 'depois' | 'feito' | 'soltar'
 
 export const CARRY_LABELS: Record<CarryDecision, string> = {
   amanha: 'Amanhã',
-  depois: 'Mais pra frente',
-  feito: 'Já fiz',
+  semana: 'Semana',
+  depois: 'Depois',
+  feito: 'Feito',
   soltar: 'Soltar',
+}
+
+/** "Semana": a próxima segunda depois de hoje (domingo vai para amanhã; segunda vai para a outra segunda). */
+export function proximaSegundaIso(today: string): string
+{
+  const [y, m, d] = today.slice(0, 10).split('-').map(Number)
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
+  return addDaysIso(today.slice(0, 10), (8 - dow) % 7 || 7)
+}
+
+/** Data de destino da decisão; null = a data não muda aqui (depois, feito e soltar têm fluxo próprio). */
+export function dataDaDecisao(decision: CarryDecision, today: string): string | null
+{
+  if (decision === 'amanha') return addDaysIso(today, 1)
+  if (decision === 'semana') return proximaSegundaIso(today)
+  return null
 }
 
 export type PlanItemSource = 'novo' | 'amanha' | 'ficou'
@@ -246,6 +263,37 @@ export function carryOverTasks(tasks: MobileTask[], ref = new Date()): MobileTas
     && t.horaMinutos == null)
 }
 
+/** Podem ser a prioridade de amanhã: abertas com data amanhã + o que ficou e vai para amanhã. */
+export function candidatosPrioridade(
+  tasks: MobileTask[],
+  carry: Record<string, CarryDecision>,
+  mode: DayPlanMode,
+  ref = new Date(),
+): MobileTask[]
+{
+  const today = localTodayIso(ref)
+  const tomorrow = addDaysIso(today, 1)
+  const open = tasks.filter((t) => t.status !== 'done')
+  const out = open.filter((t) => t.dataVencimento?.slice(0, 10) === tomorrow)
+  for (const t of carryOverTasks(open, ref))
+  {
+    if (dataDaDecisao(carry[t.id] ?? defaultCarryDecision(t, mode), today) === tomorrow) out.push(t)
+  }
+  return out
+    .map((t, i) => ({ t, i }))
+    .sort((a, b) =>
+      a.t.prioridade - b.t.prioridade
+      || (a.t.horaMinutos ?? 24 * 60) - (b.t.horaMinutos ?? 24 * 60)
+      || a.i - b.i)
+    .map((x) => x.t)
+}
+
+/** A escolhida, se ainda é candidata; senão a primeira sugestão (mais urgente, depois a mais cedo). */
+export function escolherPrioridade(candidatos: MobileTask[], escolhidaId: string | null | undefined): MobileTask | null
+{
+  return candidatos.find((t) => t.id === escolhidaId) ?? candidatos[0] ?? null
+}
+
 function hhmm(min: number): string
 {
   const h = Math.floor(min / 60) % 24
@@ -281,7 +329,7 @@ export function buildTomorrowPlan(input: TomorrowPlanInput): TomorrowPlan
   for (const t of carryOverTasks(open, ref))
   {
     const decision = input.carry[t.id] ?? defaultCarryDecision(t, mode)
-    if (decision === 'amanha') items.push(fromTask(t, 'ficou'))
+    if (dataDaDecisao(decision, today) === tomorrow) items.push(fromTask(t, 'ficou'))
   }
   for (const d of input.drafts)
   {

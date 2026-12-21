@@ -133,7 +133,12 @@ function mergePlans(a: PlanRecord[], b: PlanRecord[]): PlanRecord[]
   for (const p of [...a, ...b])
   {
     const prev = byDate.get(p.date)
-    if (!prev || (p.createdAt || '') >= (prev.createdAt || '')) byDate.set(p.date, p)
+    if (!prev || (p.createdAt || '') >= (prev.createdAt || ''))
+    {
+      // a prioridade fica só no aparelho; o remoto (daily_plans) a traz primeiro em essential_ids
+      const keep = !p.priorityId && prev?.priorityId && p.essentialIds[0] === prev.priorityId
+      byDate.set(p.date, keep ? { ...p, priorityId: prev.priorityId } : p)
+    }
   }
   return [...byDate.values()].sort((x, y) => (x.date < y.date ? 1 : -1)).slice(0, MAX_PLANS)
 }
