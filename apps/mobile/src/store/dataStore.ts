@@ -279,6 +279,8 @@ type DataState = {
   payCardInvoice: (
     cardId: string,
     isGuest?: boolean,
+    /** valor e dia que a pessoa disse ("paguei o nubank dia 10, 1200,50"); sem eles, a fatura aberta deste mês */
+    opts?: { valor?: number; data?: string },
   ) => Promise<{ ok: boolean; error?: string }>
   addContaFixa: (input: {
     nome: string
@@ -2096,11 +2098,12 @@ export const useDataStore = create<DataState>((set, get) => ({
     return res
   },
 
-  payCardInvoice: async (cardId, isGuest) =>
+  payCardInvoice: async (cardId, isGuest, opts) =>
   {
     const card = get().financeCards.find((c) => c.id === cardId)
     if (!card) return { ok: false, error: 'Cartão não encontrado' }
-    const ym = new Date().toISOString().slice(0, 7)
+    const dataPaga = opts?.data && /^\d{4}-\d{2}-\d{2}$/.test(opts.data) ? opts.data : localTodayIso()
+    const ym = dataPaga.slice(0, 7)
     const key = invoicePaidKey(cardId, ym)
     if (useDuePaidStore.getState().isPaid(key))
     {
@@ -2110,7 +2113,7 @@ export const useDataStore = create<DataState>((set, get) => ({
     const fromTxs = get().finance
       .filter((t) => t.tipo === 'despesa' && t.cardId === cardId && String(t.data).startsWith(ym))
       .reduce((a, t) => a + t.valor, 0)
-    const aberto = fromCard > 0 ? fromCard : fromTxs
+    const aberto = opts?.valor != null && opts.valor > 0 ? opts.valor : fromCard > 0 ? fromCard : fromTxs
     if (!(aberto > 0))
     {
       return { ok: false, error: 'Nada a pagar nesta fatura' }
@@ -2118,10 +2121,16 @@ export const useDataStore = create<DataState>((set, get) => ({
     const res = await get().addExpenseFromText(
       `Fatura ${card.nome} ${aberto}`,
       isGuest,
-      { categoria: 'outros', formaPagamento: 'debito' },
+      {
+        lido: { titulo: `Fatura ${card.nome}`, valor: aberto },
+        categoria: 'outros',
+        formaPagamento: 'debito',
+        data: dataPaga,
+      },
     )
     if (!res.ok) return res
-    get().updateFinanceCard(cardId, { faturaAberta: 0 })
+    // pagou só parte (valor dito menor que a fatura aberta): o resto continua aberto
+    get().updateFinanceCard(cardId, { faturaAberta: fromCard > aberto ? Math.round((fromCard - aberto) * 100) / 100 : 0 })
     useDuePaidStore.getState().setPaid(key, true)
     return { ok: true }
   },

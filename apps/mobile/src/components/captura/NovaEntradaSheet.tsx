@@ -19,6 +19,7 @@ import
   parseEntrada,
   montarDespejo,
   isoMonthsFrom,
+  lerDinheiroDump,
   marcasDeAviso,
   stampListTag,
   sugerirAvisos,
@@ -26,6 +27,7 @@ import
   type AvisoOpcaoId,
   type AvisoPreferencias,
   type AvisoSugestao,
+  type DinheiroDump,
   type DespejoItem,
   type EntradaChipId,
   type EntradaLida,
@@ -54,7 +56,8 @@ import { guardarEscolhaAviso, lerPreferenciasAviso, preferenciasAvisoEmCache } f
 import { AvisoPergunta } from './AvisoPergunta'
 
 type Modo = 'despejar' | EntradaTipo
-type TipoDump = EntradaTipo | 'ambos'
+/** receita, conta e fatura só aparecem no Dump: a linha de dinheiro vai direto para o lugar certo das Finanças */
+type TipoDump = EntradaTipo | 'ambos' | 'receita' | 'conta' | 'fatura'
 
 const MODOS: { id: Modo; label: string }[] = [
   { id: 'despejar', label: 'Dump' },
@@ -178,10 +181,12 @@ function tiposPermitidosDump(tiposOk: EntradaTipo[]): TipoDump[]
   const lista: TipoDump[] = []
   if (tiposOk.includes('tarefa')) lista.push('tarefa')
   if (podeAmbos) lista.push('ambos')
-  if (tiposOk.includes('gasto')) lista.push('gasto')
+  if (tiposOk.includes('gasto')) lista.push('gasto', 'receita', 'conta')
   if (tiposOk.includes('nota')) lista.push('nota')
   return lista.length > 0 ? lista : ['tarefa']
 }
+
+const TIPOS_DINHEIRO: TipoDump[] = ['gasto', 'ambos', 'receita', 'conta', 'fatura']
 
 function proximoTipoDump(atual: TipoDump, permitidos: TipoDump[]): TipoDump
 {
@@ -194,6 +199,9 @@ function rotuloTipoDump(tipo: TipoDump): string
 {
   if (tipo === 'ambos') return 'Tarefa + Gasto'
   if (tipo === 'gasto') return 'Gasto'
+  if (tipo === 'receita') return 'Receita'
+  if (tipo === 'conta') return 'Conta a pagar'
+  if (tipo === 'fatura') return 'Fatura paga'
   if (tipo === 'nota') return 'Nota'
   return 'Tarefa'
 }
@@ -316,6 +324,9 @@ export function NovaEntradaSheet()
   const addExpenseFromText = useDataStore((s) => s.addExpenseFromText)
   const addCardSpend = useDataStore((s) => s.addCardSpend)
   const addContaFixa = useDataStore((s) => s.addContaFixa)
+  const addContaAPagar = useDataStore((s) => s.addContaAPagar)
+  const payCardInvoice = useDataStore((s) => s.payCardInvoice)
+  const financeCards = useDataStore((s) => s.financeCards)
   const createNote = useNotesStore((s) => s.create)
   const updateNote = useNotesStore((s) => s.update)
 
@@ -408,6 +419,7 @@ export function NovaEntradaSheet()
   const hoje = localTodayIso()
   const base = useMemo(() => parseEntrada(text, new Date()), [text])
   const despejoLocal = useMemo(() => parseDespejo(text, new Date()), [text])
+  const cartoes = useMemo(() => (financeCards ?? []).map((c) => ({ id: c.id, nome: c.nome })), [financeCards])
   const despejo = organizados ?? despejoLocal
   const efetivo = useMemo(() => aplicar(base, hide, manual, hoje), [base, hide, manual, hoje])
   const aberto = tipoAberto(kind)
@@ -422,17 +434,26 @@ export function NovaEntradaSheet()
   const linhasDespejo = despejo.map((item, i) => ({ item, chave: chaveLinha(i, item.linha) }))
   const gruposVivos = montarDespejo(linhasDespejo, pais, fora).map(({ linha: { item, chave }, filhos }) =>
   {
+    // "recebi 3500 dia 5", "paguei o nubank 1200": a linha de dinheiro vai para o lugar certo das Finanças
+    const dinheiro: DinheiroDump | null = filhos.length === 0 && tiposOk.includes('gasto')
+      ? lerDinheiroDump(item.linha, { cards: cartoes })
+      : null
     // com subtarefas, a linha precisa ser tarefa; o valor dos itens soma nela
-    const tiposLinha = filhos.length > 0
+    const tiposLinha: TipoDump[] = filhos.length > 0
       ? tiposDumpOk.filter((t) => t === 'tarefa' || t === 'ambos')
-      : tiposDumpOk
+      : dinheiro?.kind === 'fatura' ? [...tiposDumpOk, 'fatura'] : tiposDumpOk
     const valores = [item, ...filhos.map((f) => f.item)].flatMap((it) => it.amountCents ?? [])
-    const centsLido = valores.length > 0 ? valores.reduce((a, b) => a + b, 0) : null
-    const sugerido: TipoDump = podeAmbos && (filhos.length > 0 ? centsLido != null : item.tambemTarefa && item.tambemGasto)
+    const centsLido = valores.length > 0 ? valores.reduce((a, b) => a + b, 0) : (dinheiro?.cents ?? null)
+    const sugeridoBase: TipoDump = podeAmbos && (filhos.length > 0 ? centsLido != null : item.tambemTarefa && item.tambemGasto)
       ? 'ambos'
       : filhos.length === 0 && tiposOk.includes(item.tipoSugerido)
         ? item.tipoSugerido
         : 'tarefa'
+    const sugerido: TipoDump = dinheiro && dinheiro.kind !== 'gasto'
+      ? dinheiro.kind
+      : dinheiro?.kind === 'gasto' && sugeridoBase === 'tarefa' && dinheiro.cents != null
+        ? 'gasto'
+        : sugeridoBase
     const escolhido = tipoLinha[chave]
     const tipoItem: TipoDump = escolhido && tiposLinha.includes(escolhido) ? escolhido : sugerido
     const centsEfetivo = centavosDeTexto(valorLinha[chave] ?? '') ?? centsLido
@@ -447,7 +468,7 @@ export function NovaEntradaSheet()
           ia: item.avisoIa ?? null,
         })
       : null
-    return { item, chave, filhos, tiposLinha, tipoItem, centsLido, centsEfetivo, aviso }
+    return { item, chave, filhos, tiposLinha, tipoItem, centsLido, centsEfetivo, aviso, dinheiro }
   })
 
   const larga = largura >= 768 || central
@@ -566,18 +587,22 @@ export function NovaEntradaSheet()
     }
   }
 
-  const metaDespejo = (item: DespejoItem, tipoItem: TipoDump, centsEfetivo: number | null): string | null =>
+  const metaDespejo = (item: DespejoItem, tipoItem: TipoDump, centsEfetivo: number | null, dinheiro: DinheiroDump | null): string | null =>
   {
     const partes: string[] = []
-    if ((tipoItem === 'gasto' || tipoItem === 'ambos') && centsEfetivo != null)
+    const ehDinheiro = TIPOS_DINHEIRO.includes(tipoItem)
+    if (ehDinheiro && centsEfetivo != null)
     {
       const reais = Math.floor(centsEfetivo / 100)
       const cent = String(centsEfetivo % 100).padStart(2, '0')
       partes.push(`R$ ${reais},${cent}`)
     }
-    if (tipoItem !== 'nota' && item.date && item.date !== hoje)
+    if (tipoItem === 'fatura' && centsEfetivo == null) partes.push('valor da fatura aberta')
+    if (dinheiro?.card && (tipoItem === 'gasto' || tipoItem === 'fatura')) partes.push(dinheiro.card.nome)
+    const dia = ehDinheiro && tipoItem !== 'ambos' && dinheiro ? dinheiro.data : item.date
+    if (tipoItem !== 'nota' && dia && dia !== hoje)
     {
-      partes.push(rotuloData(item.date, hoje))
+      partes.push(tipoItem === 'conta' ? `vence ${rotuloData(dia, hoje)}` : rotuloData(dia, hoje))
     }
     if ((tipoItem === 'tarefa' || tipoItem === 'ambos') && item.time)
     {
@@ -593,11 +618,14 @@ export function NovaEntradaSheet()
     centsEfetivo: number | null,
     checklist: string[],
     avisos: string[] = [],
+    dinheiro: DinheiroDump | null = null,
   ) =>
   {
     const titulo = (item.titulo || frase).trim()
-    const tituloGasto = titulo.replace(/^(?:comprar|pagar|gastar)\s+/i, '').trim() || titulo
+    const tituloGasto = dinheiro?.titulo || titulo.replace(/^(?:comprar|pagar|gastar)\s+/i, '').trim() || titulo
     const data = tipoItem === 'nota' ? null : (item.date ?? hoje)
+    // "recebi 3500 dia 5" escrito no dia 20 é o dia 5 que passou (lerDinheiroDump já resolveu)
+    const dataDinheiro = dinheiro?.data ?? data ?? hoje
     const valor = centsEfetivo != null && centsEfetivo > 0 ? centsEfetivo / 100 : 0
     if (tipoItem === 'tarefa' || tipoItem === 'ambos')
     {
@@ -627,14 +655,44 @@ export function NovaEntradaSheet()
       }
       return
     }
-    if (tipoItem === 'gasto')
+    if (tipoItem === 'fatura' && dinheiro?.card)
     {
+      // quita a fatura: não vira gasto novo, senão as compras do cartão contariam duas vezes
+      const res = await payCardInvoice(dinheiro.card.id, isGuest, { valor: valor > 0 ? valor : undefined, data: dataDinheiro })
+      if (!res.ok) throw new Error(`${dinheiro.card.nome}: ${res.error || 'não foi possível pagar a fatura'}`)
+      return
+    }
+    if (tipoItem === 'conta')
+    {
+      const res = await addContaAPagar({
+        titulo: tituloGasto,
+        valor,
+        vencimento: dinheiro?.data ?? data ?? hoje,
+        categoria: dinheiro?.categoria ?? null,
+      }, isGuest)
+      if (!res.ok) throw new Error(res.error || 'Não foi possível salvar a conta')
+      return
+    }
+    if (tipoItem === 'gasto' && dinheiro?.card && dinheiro.kind === 'gasto')
+    {
+      const res = await addCardSpend(dinheiro.card.id, valor, tituloGasto, isGuest, {
+        data: dataDinheiro,
+        categoria: dinheiro.categoria,
+      })
+      if (!res.ok) throw new Error(res.error || 'Não foi possível salvar no cartão')
+      return
+    }
+    if (tipoItem === 'gasto' || tipoItem === 'receita' || tipoItem === 'fatura')
+    {
+      const receita = tipoItem === 'receita'
       const res = await addExpenseFromText(`${tituloGasto} ${valor.toFixed(2).replace('.', ',')}`, isGuest, {
         lido: { titulo: tituloGasto, valor },
-        data: data ?? hoje,
-        tipo: 'despesa',
+        data: dataDinheiro,
+        tipo: receita ? 'receita' : 'despesa',
+        ...(dinheiro ? { categoria: dinheiro.categoria } : {}),
+        ...(receita ? { formaPagamento: 'pix' as const } : {}),
       })
-      if (!res.ok) throw new Error(res.error || 'Não foi possível salvar o gasto')
+      if (!res.ok) throw new Error(res.error || (receita ? 'Não foi possível salvar a receita' : 'Não foi possível salvar o gasto'))
       return
     }
     const row = await createNote('diario')
@@ -661,7 +719,7 @@ export function NovaEntradaSheet()
         if (avisosPorLinha.some((a) => a.length > 0)) await ensureAvisoPermission()
         for (const [i, row] of gruposVivos.entries())
         {
-          await salvarLinha(row.item, row.tipoItem, row.item.linha, row.centsEfetivo, row.filhos.map((f) => f.item.passo), avisosPorLinha[i])
+          await salvarLinha(row.item, row.tipoItem, row.item.linha, row.centsEfetivo, row.filhos.map((f) => f.item.passo), avisosPorLinha[i], row.dinheiro)
           const escolha = avisoEscolha[row.chave]
           if (row.aviso && escolha) await guardarEscolhaAviso(row.aviso.categoria, escolha)
         }
@@ -982,9 +1040,11 @@ export function NovaEntradaSheet()
                 {gruposVivos.map((row, idx) =>
                 {
                   const { filhos } = row
-                  const nome = row.item.titulo || row.item.linha
-                  const meta = metaDespejo(row.item, row.tipoItem, row.centsEfetivo)
-                  const pedirValor = (row.tipoItem === 'ambos' || row.tipoItem === 'gasto') && row.centsLido == null
+                  const nome = row.dinheiro && TIPOS_DINHEIRO.includes(row.tipoItem) && row.tipoItem !== 'ambos'
+                    ? row.dinheiro.titulo
+                    : (row.item.titulo || row.item.linha)
+                  const meta = metaDespejo(row.item, row.tipoItem, row.centsEfetivo, row.dinheiro)
+                  const pedirValor = TIPOS_DINHEIRO.includes(row.tipoItem) && row.centsLido == null
                   const acima = gruposVivos[idx - 1]
                   const podeJuntar = acima != null && tiposDumpOk.includes('tarefa')
                   return (

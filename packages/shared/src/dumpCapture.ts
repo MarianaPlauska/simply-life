@@ -832,6 +832,8 @@ export function classifyDumpLine(linha: string, ctx: DumpContext = {}, index = 0
 
   const dec = decide(s, money, hour, date, contou)
   if (money && dec.usaValor) blankSpan(w, money.start, money.end)
+  // "paguei a Vitória e o valor era 80": o resto da frase do valor não é título
+  if (money && dec.usaValor) cut(w, /\b(?:e\s+)?(?:o\s+)?(?:no\s+)?valor\s+(?:era|foi|e|eh|total|de|deu)(?:\s+de)?\b|\b(?:no|o)\s+valor\s+de\b|\b(?:e\s+)?(?:deu|foi|custou)\s+de\b/)
   if (dec.kind === 'conta')
   {
     cut(w, /\b(?:e\s+|que\s+|q\s+)?(?:vence|vencem|vencendo|vencimento|venc)\b\.?(?:\s+(?:em|no|na|dia|hoje|amanha))?/)
@@ -868,6 +870,7 @@ export function classifyDumpLine(linha: string, ctx: DumpContext = {}, index = 0
 
   let data: string | null = date.iso
   if (!data && dec.kind !== 'tarefa') data = today
+  if (data && (dec.kind === 'gasto' || dec.kind === 'receita')) data = diaJaPassado(sigFold, data, today)
 
   return {
     key: `dump-${index}`,
@@ -884,6 +887,35 @@ export function classifyDumpLine(linha: string, ctx: DumpContext = {}, index = 0
     motivo: dec.motivo,
     source: 'local',
   }
+}
+
+const VERBO_PASSADO = /\b(recebi|recebido|recebemos|caiu|cairam|entrou|ganhei|paguei|pago|pagamos|gastei|comprei|transferi|quitei|depositaram|depositei)\b/
+const SO_DIA_FOLD = /\bdia\s+(\d{1,2})\b(?!\s*(?:\/|de\s+[a-z]))/
+
+/**
+ * "recebi 3500 dia 5" escrito no dia 20: é o dia 5 que já passou, não o do mês que vem.
+ * Só mexe quando o verbo está no passado e a pessoa disse só o dia, sem mês.
+ */
+export function diaJaPassado(fold: string, iso: string, today: string): string
+{
+  if (iso <= today || !VERBO_PASSADO.test(fold)) return iso
+  const m = SO_DIA_FOLD.exec(fold)
+  if (!m) return iso
+  const dia = Number(m[1])
+  let [y, mes] = today.split('-').map(Number) as [number, number]
+  // o dia N deste mês, ou do anterior se ainda não chegou
+  if (dia > Number(today.slice(8, 10)))
+  {
+    mes -= 1
+    if (mes === 0)
+    {
+      mes = 12
+      y -= 1
+    }
+  }
+  const ultimo = new Date(y, mes, 0).getDate()
+  const candidato = `${y}-${String(mes).padStart(2, '0')}-${String(Math.min(dia, ultimo)).padStart(2, '0')}`
+  return candidato <= today ? candidato : iso
 }
 
 /** Lê o Dump inteiro, uma leitura por linha. */
