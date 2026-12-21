@@ -38,6 +38,20 @@ O SunFy deve parecer um app móvel nativo feito à mão por um time de design s�
    - Folha modal (`NovaEntradaSheet`) sempre arrastável (`55% → 92%`) com coordenação real de scroll e teclado.
    - **Nunca duplicar o botão `+`:** no celular (barra inferior com `+` coral), não renderize `+` no cabeçalho. O `+` no cabeçalho só aparece em tablet/desktop quando há barra lateral.
    - Preserve `:focus-visible` acessível para teclado no web e no tablet.
+6. **Zero decoração gratuita (gradiente, brilho, sombra):**
+   - **Proibido** gradiente roxo/azul, gradiente de fundo, "blob" ou glow decorativo atrás de conteúdo, e o azul padrão de template (`#3B82F6`) ou roxo (`#8B5CF6`).
+   - Sombra só para elevação real (folha modal, menu flutuante, `+` sobre a barra). Nunca sombra grande e uniforme em todos os blocos; a separação vem de espaço, tipografia e divisória `1px`.
+7. **Layout sem molde de IA:**
+   - **Proibido** o fluxo de template "destaque centralizado -> 3 cartões iguais -> botão de chamada".
+   - Texto e listas alinhados à esquerda. Centralizar só quando há um único foco na tela (estado vazio, confirmação).
+   - Varie o peso visual das seções conforme a importância real do dado; nem tudo tem a mesma altura e o mesmo espaçamento.
+8. **Hierarquia tipográfica por papel, não só por tamanho:**
+   - Use o par que já existe: `Fraunces` para título de destaque e `Lexend` para corpo e interface. **Proibido** introduzir nova família de fonte sem ordem da usuária.
+   - Hierarquia vem de tamanho + peso + cor (tinta vs. `#A3B7BC`), não só de tamanho. Pesos por papel: `400` corpo, `500` rótulo, `600` título; `700` só em exceção pontual (ex.: dia de hoje).
+9. **Conteúdo real, nunca enchimento:**
+   - **Proibido** texto placeholder, lorem ipsum, números de vitrine ("10 mil usuários", "99%") ou dados inventados em telas e estados vazios.
+   - Botões dizem a ação exata (`Salvar gasto`, `Adiar para amanhã`), nunca genéricos repetidos como `Começar`, `Saiba mais`, `Continuar`.
+   - Números exibidos sempre vêm dos dados reais da conta, com contexto (ex.: `3 de 5 hoje`, não `60%` solto).
 
 ---
 
@@ -78,5 +92,6 @@ Você **não pode** declarar uma tarefa concluída sem rodar e aprovar todos os 
 3. `npm run test:shared` → **100% passando** (sempre crie/atualize testes unitários para novas regras de parser, agenda, carga ou finanças).
 4. `npm run typecheck --workspace=@simply-life/shared` e `npm run typecheck:mobile` → **0 erros**.
 5. `npx expo export -p web --output-dir dist` → **build limpo**.
+6. Revisão manual anti-IA nas telas tocadas (se qualquer item falhar, refaça): sem gradiente/blob/glow; sombra só em elevação real; sem molde "destaque -> 3 cartões -> botão"; nada centralizado sem motivo; hierarquia por peso e cor, não só tamanho; zero texto de enchimento ou número inventado; botões com ação específica; cores só de `colors.ts` em 60/30/10; contraste AA (`4.5:1`).
 
 Ao responder ao final de cada tarefa, seja direto e técnico: liste apenas o que mudou, quais arquivos foram tocados, o resultado exato dos comandos acima e qualquer pendência real.
