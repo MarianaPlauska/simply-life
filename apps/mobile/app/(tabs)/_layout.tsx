@@ -11,6 +11,7 @@ import { useWorkspace } from '../../src/layout/useWorkspace'
 import { useDataSync } from '../../src/hooks/useDataSync'
 import { useBoardAutoReplan } from '../../src/hooks/useBoardAutoReplan'
 import { useTaskCompletionLog } from '../../src/hooks/useTaskCompletionLog'
+import { useTaskAvisos } from '../../src/hooks/useTaskAvisos'
 import { useDayCompanion } from '../../src/hooks/useTodayVisualDay'
 import { useSharedGoalContributions } from '../../src/hooks/useSharedGoalContributions'
 import { useLeagueXpSync } from '../../src/hooks/useLeagueXpSync'
@@ -31,6 +32,7 @@ export default function TabsLayout()
   useDataSync()
   useBoardAutoReplan()
   useTaskCompletionLog()
+  useTaskAvisos()
   useDayCompanion()
   useSharedGoalContributions()
   useLeagueXpSync()

@@ -37,6 +37,8 @@ export type EntradaLida = {
   link: string | null
   linkKind: 'link' | 'image' | null
   chips: EntradaChip[]
+  /** Quando avisar antes do compromisso, sugerido pela IA no "Organizar texto" (ver avisoAntes.ts). */
+  avisoIa?: { ids: ('semana' | 'vespera' | 'manha' | '2h' | '1h' | 'na-hora')[]; motivo?: string }
 }
 
 const WEEK_ORDER = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const
@@ -174,8 +176,9 @@ export function parseEntrada(text: string, ref = new Date()): EntradaLida
   let time: string | null = null
   let horaMinutos: number | null = null
   let explicitClock = false
-  const hm = take(rest, /\b([01]?\d|2[0-3]):([0-5]\d)\b/)
-  const hOnly = hm.hit ? null : take(rest, /\b([01]?\d|2[0-3])\s*h(?:\s*([0-5]\d))?\b/i)
+  // "às 14h" sai inteiro: sem isso o título ficava "Dentista às"
+  const hm = take(rest, /(?:(?:^|\s)(?:[àa]s|[àa]|das|pelas)\s+)?\b([01]?\d|2[0-3]):([0-5]\d)\b/i)
+  const hOnly = hm.hit ? null : take(rest, /(?:(?:^|\s)(?:[àa]s|[àa]|das|pelas)\s+)?\b([01]?\d|2[0-3])\s*h(?:\s*([0-5]\d))?\b/i)
   const timeHit = hm.hit ?? hOnly?.hit ?? null
   if (timeHit)
   {
@@ -706,9 +709,20 @@ function isoValido(y: number, m: number, d: number): string | null
 }
 
 /**
- * `2026-12-18`, `18/12/2026` ou `18/12`. Sem ano, vale o ano corrente;
- * se isso cair mais de 60 dias atrás, vale o ano seguinte.
+ * `2026-12-18`, `18/12/2026`, `18/12`, `dia 18` ou `18 de dezembro`. Sem ano, vale o ano corrente;
+ * se isso cair mais de 60 dias atrás, vale o ano seguinte ("dia 18" sem mês: o próximo dia 18).
  */
+const NOMES_MES = '(janeiro|jan|fevereiro|fev|mar[cç]o|mar|abril|abr|maio|mai|junho|jun|julho|jul|agosto|ago|setembro|set|outubro|out|novembro|nov|dezembro|dez)'
+const DIA_MES_RE = new RegExp(`(?:^|\\s)(?:(?:no|para o|pro|at[eé] o)\\s+)?(?:dia\\s+)?(\\d{1,2})\\s+de\\s+${NOMES_MES}(?=\\s|$|[,.])`, 'i')
+const SO_DIA_RE = /(?:^|\s)(?:(?:no|para o|pro|at[eé] o)\s+)?dia\s+(\d{1,2})(?=\s|$|[,.])/i
+
+function mesDoNome(nome: string): number | null
+{
+  const n = nome.toLowerCase().replace('ç', 'c').slice(0, 3)
+  const i = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'].indexOf(n)
+  return i >= 0 ? i + 1 : null
+}
+
 function lerDataExplicita(source: string, today: string): { date: string; label: string; rest: string } | null
 {
   const iso = take(source, /\b(\d{4})-(\d{2})-(\d{2})\b/)
@@ -732,6 +746,35 @@ function lerDataExplicita(source: string, today: string): { date: string; label:
       if (date && date < shiftIso(today, -60)) date = isoValido(anoAtual + 1, m, d)
     }
     rest = br.rest
+  }
+  else
+  {
+    // "dia 08", "no dia 8 de janeiro", "8 de jan": sem mês, é o próximo dia com esse número
+    const porExtenso = take(source, DIA_MES_RE)
+    const soDia = porExtenso.hit ? null : take(source, SO_DIA_RE)
+    const hit = porExtenso.hit ?? soDia?.hit ?? null
+    if (hit)
+    {
+      const d = Number(hit[1])
+      const anoAtual = Number(today.slice(0, 4))
+      const mesAtual = Number(today.slice(5, 7))
+      const mes = porExtenso.hit ? mesDoNome(hit[2] ?? '') : null
+      if (mes)
+      {
+        date = isoValido(anoAtual, mes, d)
+        if (date && date < today) date = isoValido(anoAtual + 1, mes, d)
+      }
+      else if (!porExtenso.hit)
+      {
+        date = isoValido(anoAtual, mesAtual, d)
+        if (!date || date < today)
+        {
+          const proximo = mesAtual === 12 ? [anoAtual + 1, 1] : [anoAtual, mesAtual + 1]
+          date = isoValido(proximo[0]!, proximo[1]!, d)
+        }
+      }
+      if (date) rest = (porExtenso.hit ? porExtenso.rest : soDia?.rest) ?? source
+    }
   }
   if (!date) return null
   return { date, label: `${Number(date.slice(8, 10))} ${MESES[Number(date.slice(5, 7)) - 1]}`, rest }

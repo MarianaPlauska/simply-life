@@ -114,3 +114,15 @@ export async function scheduleBlocoReminders(_items: BlocoReminder[]): Promise<v
 export async function scheduleCadenceAlerts(_cadence: 'off' | 'once' | 'batch3', _notices: unknown[] = []): Promise<void>
 {
 }
+
+export type TaskAviso = { key: string; at: Date; title: string; body: string; url: string; quiet?: boolean }
+
+/** Web: sem notificação local; o aviso fica guardado na tarefa e o celular agenda. */
+export async function ensureAvisoPermission(): Promise<boolean>
+{
+  return false
+}
+
+export async function syncTaskAvisos(_items: TaskAviso[]): Promise<void>
+{
+}

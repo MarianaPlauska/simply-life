@@ -454,3 +454,64 @@ export async function scheduleCadenceAlerts(cadence: NotifyCadence, notices: Cad
     }).catch(() => undefined)
   }
 }
+
+const AVISO_PREFIX = 'sunfy-aviso-'
+/** O Android guarda no máximo ~500 alarmes por app; os avisos de tarefa ficam bem abaixo disso. */
+const AVISO_MAX = 64
+
+export type TaskAviso = { key: string; at: Date; title: string; body: string; url: string; quiet?: boolean }
+
+/** Pede a permissão de notificação na hora em que a pessoa escolhe um aviso. */
+export async function ensureAvisoPermission(): Promise<boolean>
+{
+  try
+  {
+    return await requestNativePushPermission()
+  }
+  catch
+  {
+    return false
+  }
+}
+
+/**
+ * Deixa agendado no Android exatamente os avisos das tarefas (linhas AVISO: da anotação).
+ * Cancela os que sumiram (tarefa feita, apagada ou com id trocado depois de sincronizar)
+ * e agenda os que faltam. Roda ao abrir o app, então reinstalar ou trocar de celular não perde aviso.
+ * Sem permissão não pergunta nada: a pergunta acontece quando a pessoa escolhe o aviso.
+ */
+export async function syncTaskAvisos(items: TaskAviso[]): Promise<void>
+{
+  const { status } = await Notifications.getPermissionsAsync()
+  if (status !== 'granted') return
+  const agora = Date.now() + 30000
+  const desejados = new Map<string, TaskAviso>()
+  for (const i of [...items].filter((x) => x.at.getTime() > agora).sort((a, b) => a.at.getTime() - b.at.getTime()))
+  {
+    if (desejados.size >= AVISO_MAX) break
+    desejados.set(`${AVISO_PREFIX}${i.key}`, i)
+  }
+  const agendados = await Notifications.getAllScheduledNotificationsAsync()
+  const existentes = new Set<string>()
+  for (const n of agendados)
+  {
+    const id = n.identifier
+    if (!id.startsWith(AVISO_PREFIX)) continue
+    if (desejados.has(id)) existentes.add(id)
+    else await Notifications.cancelScheduledNotificationAsync(id).catch(() => undefined)
+  }
+  for (const [identifier, i] of desejados)
+  {
+    if (existentes.has(identifier)) continue
+    await Notifications.scheduleNotificationAsync({
+      identifier,
+      content: {
+        title: i.title,
+        body: i.body,
+        sound: i.quiet ? false : 'default',
+        data: { url: i.url },
+      },
+      trigger: withAlertChannel({ type: Notifications.SchedulableTriggerInputTypes.DATE, date: i.at }),
+    }).catch(() => undefined)
+  }
+}

@@ -1,6 +1,7 @@
 import {
   addDaysIso,
   agruparItensDespejo,
+  avisoIdsValidos,
   buildDumpAiRequest,
   localTodayIso,
   parseDespejo,
@@ -85,6 +86,9 @@ function paraDespejoItem(raw: DumpAiItem, ref: Date): (EntradaLida & { linha: st
     date = addDaysIso(today, 1)
   }
 
+  const avisoIds = tipoSugerido === 'tarefa' ? avisoIdsValidos(raw.aviso) : []
+  const avisoMotivo = typeof raw.avisoMotivo === 'string' ? raw.avisoMotivo.trim().slice(0, 120) : ''
+
   return {
     ...base,
     linha,
@@ -94,6 +98,7 @@ function paraDespejoItem(raw: DumpAiItem, ref: Date): (EntradaLida & { linha: st
     time,
     horaMinutos,
     amountCents,
+    ...(avisoIds.length > 0 ? { avisoIa: { ids: avisoIds, ...(avisoMotivo ? { motivo: avisoMotivo } : {}) } } : {}),
   }
 }
 

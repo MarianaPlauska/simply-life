@@ -43,7 +43,8 @@ import {
   invoicePaidKey,
   classifyDump,
   findBillPaymentTxId,
-  isQuietNotifyHour,
+  marcasDeAviso,
+  sugerirAvisos,
   metaDaTarefa,
   nextElasticDueIso,
   type DayDueBill,
@@ -120,7 +121,8 @@ import { useWaterLogStore } from './waterLogStore'
 import { useBodyWeekStore } from './bodyWeekStore'
 import { useActivityStore } from './activityStore'
 import { useDuePaidStore } from './duePaidStore'
-import { cancelTaskReminder, scheduleTaskReminder } from '../lib/pushNotifications'
+import { cancelTaskReminder, ensureAvisoPermission } from '../lib/pushNotifications'
+import { lerPreferenciasAviso } from '../lib/avisoPreferencias'
 import { friendlyError } from '../lib/friendlyError'
 import { newBlocoId, useMeuMundoStore } from './meuMundoStore'
 
@@ -133,14 +135,6 @@ export function emptyDumpCounts(): DumpCounts
 
 /** Marca de lembrete na anotação da tarefa (mesmo padrão de #lista: e #verdepois). */
 export const DUMP_REMINDER_TAG = '#lembrete'
-
-function reminderDate(iso: string | null, horaMinutos: number): Date | null
-{
-  const base = iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : localTodayIso()
-  const [y, m, d] = base.split('-').map(Number)
-  if (!y || !m || !d) return null
-  return new Date(y, m - 1, d, Math.floor(horaMinutos / 60), horaMinutos % 60, 0, 0)
-}
 
 /** id local único (várias criações no mesmo milissegundo não colidem) */
 let localSeq = 0
@@ -1080,34 +1074,26 @@ export const useDataStore = create<DataState>((set, get) => ({
       if (item.kind === 'tarefa' || item.kind === 'lembrete')
       {
         const lembrete = item.kind === 'lembrete'
-        await get().addTask(titulo, isGuest, lembrete ? DUMP_REMINDER_TAG : undefined, {
+        const dataItem = item.data ?? localTodayIso()
+        // sem tela para perguntar (Anotar na notificação, Planejar amanhã): vale a sugestão do SunFy
+        // (hábito da pessoa > regra). Um "me lembra às 22h" avisa na hora.
+        const aviso = sugerirAvisos({
+          texto: lembrete && !/^(?:me\s+lembr|lembr|n[aã]o\s+esque)/i.test(item.linha.trim()) ? `lembrar ${item.linha}` : item.linha,
+          titulo,
+          date: dataItem,
+          horaMinutos: item.horaMinutos,
+          preferencias: await lerPreferenciasAviso(),
+        })
+        const avisos = aviso ? aviso.opcoes.filter((o) => aviso.sugeridas.includes(o.id)).map((o) => o.at) : []
+        const notas = [lembrete ? DUMP_REMINDER_TAG : '', ...marcasDeAviso(avisos)].filter(Boolean).join('\n')
+        await get().addTask(titulo, isGuest, notas || undefined, {
           // sem data dita, a tarefa entra em hoje (como o Dump sempre fez), e o Axel encaixa no dia
-          dataVencimento: item.data ?? localTodayIso(),
+          dataVencimento: dataItem,
           horaMinutos: item.horaMinutos,
           checklist: item.checklist,
         })
-        if (lembrete && item.horaMinutos != null)
-        {
-          const at = reminderDate(item.data, item.horaMinutos)
-          const created = get().tasks[0]
-          if (at && created)
-          {
-            try
-            {
-              await scheduleTaskReminder({
-                id: created.id,
-                at,
-                title: 'Lembrete',
-                body: titulo,
-                quiet: isQuietNotifyHour(at.getHours()),
-              })
-            }
-            catch
-            {
-              /* sem permissão ou sem módulo: a tarefa com hora continua salva */
-            }
-          }
-        }
+        // o aviso em si é agendado por useTaskAvisos, que lê as linhas AVISO: das tarefas
+        if (avisos.length > 0) void ensureAvisoPermission()
       }
       else if (item.kind === 'conta')
       {

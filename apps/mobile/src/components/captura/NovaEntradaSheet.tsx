@@ -19,8 +19,13 @@ import
   parseEntrada,
   montarDespejo,
   isoMonthsFrom,
+  marcasDeAviso,
   stampListTag,
+  sugerirAvisos,
   tomDoLimite,
+  type AvisoOpcaoId,
+  type AvisoPreferencias,
+  type AvisoSugestao,
   type DespejoItem,
   type EntradaChipId,
   type EntradaLida,
@@ -44,6 +49,9 @@ import { FolhaNativa } from './FolhaNativa'
 import { useMonthProjection } from '../finance/FinanceForecastCards'
 import { useKanbanListsStore } from '../../store/kanbanListsStore'
 import { useFinanceExtrasStore } from '../../store/financeExtrasStore'
+import { ensureAvisoPermission } from '../../lib/pushNotifications'
+import { guardarEscolhaAviso, lerPreferenciasAviso, preferenciasAvisoEmCache } from '../../lib/avisoPreferencias'
+import { AvisoPergunta } from './AvisoPergunta'
 
 type Modo = 'despejar' | EntradaTipo
 type TipoDump = EntradaTipo | 'ambos'
@@ -212,6 +220,14 @@ function horaParaMinutos(time: string | null): number | null
   return h * 60 + m
 }
 
+/** Horários escolhidos para a pergunta de aviso (as recomendadas, se a pessoa não mexeu). */
+function avisosEscolhidos(sug: AvisoSugestao | null, escolha: AvisoOpcaoId[] | undefined): string[]
+{
+  if (!sug) return []
+  const ids = escolha ?? sug.sugeridas
+  return sug.opcoes.filter((o) => ids.includes(o.id)).map((o) => o.at)
+}
+
 function aplicar(base: EntradaLida, hide: Set<EntradaChipId>, manual: Manual, hoje: string)
 {
   const weekdays = manual.weekdays !== undefined ? manual.weekdays : (hide.has('repeat') ? [] : base.weekdays)
@@ -327,6 +343,9 @@ export function NovaEntradaSheet()
   const [passos, setPassos] = useState<string[]>([])
   const [focoPasso, setFocoPasso] = useState<number | null>(null)
   const passoRefs = useRef<(TextInput | null)[]>([])
+  /** escolha da pessoa na pergunta de aviso, por linha do Dump (chave) ou 'tarefa' */
+  const [avisoEscolha, setAvisoEscolha] = useState<Record<string, AvisoOpcaoId[]>>({})
+  const [prefsAviso, setPrefsAviso] = useState<AvisoPreferencias>(() => preferenciasAvisoEmCache())
   const pastas = useKanbanListsStore((s) => s.lists)
   const hidratarPastas = useKanbanListsStore((s) => s.hydrate)
 
@@ -368,6 +387,8 @@ export function NovaEntradaSheet()
     setPastaId(null)
     setPassos([])
     setFocoPasso(null)
+    setAvisoEscolha({})
+    void lerPreferenciasAviso().then(setPrefsAviso)
     hidratarPastas()
   }, [open, legadoGasto, seedLancamento, seedExpense, kind, hidratarPastas])
 
@@ -415,13 +436,34 @@ export function NovaEntradaSheet()
     const escolhido = tipoLinha[chave]
     const tipoItem: TipoDump = escolhido && tiposLinha.includes(escolhido) ? escolhido : sugerido
     const centsEfetivo = centavosDeTexto(valorLinha[chave] ?? '') ?? centsLido
-    return { item, chave, filhos, tiposLinha, tipoItem, centsLido, centsEfetivo }
+    // compromisso com data ("médico dia 08"): o SunFy pergunta se lembra antes
+    const aviso = tipoItem === 'tarefa' || tipoItem === 'ambos'
+      ? sugerirAvisos({
+          texto: item.linha,
+          titulo: item.titulo || item.linha,
+          date: item.date ?? (item.horaMinutos != null ? hoje : null),
+          horaMinutos: item.horaMinutos,
+          preferencias: prefsAviso,
+          ia: item.avisoIa ?? null,
+        })
+      : null
+    return { item, chave, filhos, tiposLinha, tipoItem, centsLido, centsEfetivo, aviso }
   })
 
   const larga = largura >= 768 || central
   const fracao = snap === 'alto' ? 0.92 : 0.55
   const alturaFolha = Math.round(Math.max(280, (janela - teclado) * fracao))
   const tomLimite = tomDoLimite((gasto.cents ?? 0) / 100, Math.max(0, projection.sobra))
+  const horaTarefa = horaParaMinutos(efetivo.time)
+  const avisoTarefa = tipo === 'tarefa' && text.trim()
+    ? sugerirAvisos({
+        texto: text,
+        titulo: efetivo.titulo || text,
+        date: efetivo.date ?? (horaTarefa != null ? hoje : null),
+        horaMinutos: horaTarefa,
+        preferencias: prefsAviso,
+      })
+    : null
 
   const fechar = () =>
   {
@@ -550,6 +592,7 @@ export function NovaEntradaSheet()
     frase: string,
     centsEfetivo: number | null,
     checklist: string[],
+    avisos: string[] = [],
   ) =>
   {
     const titulo = (item.titulo || frase).trim()
@@ -565,6 +608,7 @@ export function NovaEntradaSheet()
         item.link
           ? `${item.linkKind === 'image' ? 'IMG' : 'LINK'}:${item.link}`
           : '',
+        ...marcasDeAviso(avisos),
       ].filter(Boolean)
       await addTask(titulo, isGuest, marcas.length ? marcas.join('\n') : undefined, {
         dataVencimento: data,
@@ -612,9 +656,14 @@ export function NovaEntradaSheet()
       setError(null)
       try
       {
-        for (const row of gruposVivos)
+        const avisosPorLinha = gruposVivos.map((row) => avisosEscolhidos(row.aviso, avisoEscolha[row.chave]))
+        // a permissão de notificação é pedida aqui, quando a pessoa aceitou um aviso
+        if (avisosPorLinha.some((a) => a.length > 0)) await ensureAvisoPermission()
+        for (const [i, row] of gruposVivos.entries())
         {
-          await salvarLinha(row.item, row.tipoItem, row.item.linha, row.centsEfetivo, row.filhos.map((f) => f.item.passo))
+          await salvarLinha(row.item, row.tipoItem, row.item.linha, row.centsEfetivo, row.filhos.map((f) => f.item.passo), avisosPorLinha[i])
+          const escolha = avisoEscolha[row.chave]
+          if (row.aviso && escolha) await guardarEscolhaAviso(row.aviso.categoria, escolha)
         }
         hapticLight()
         closeCapture()
@@ -744,7 +793,11 @@ export function NovaEntradaSheet()
     {
       if (tipo === 'tarefa')
       {
+        const avisos = avisosEscolhidos(avisoTarefa, avisoEscolha.tarefa)
+        if (avisos.length > 0) await ensureAvisoPermission()
+        if (avisoTarefa && avisoEscolha.tarefa) await guardarEscolhaAviso(avisoTarefa.categoria, avisoEscolha.tarefa)
         const marcas = [
+          ...marcasDeAviso(avisos),
           efetivo.rrule ? `RRULE:${efetivo.rrule}` : '',
           !efetivo.rrule && efetivo.intervalDays ? `INTERVALO_DIAS:${efetivo.intervalDays}` : '',
           efetivo.duration ? `DUR:${efetivo.duration}` : '',
@@ -1013,6 +1066,16 @@ export function NovaEntradaSheet()
                           onPress={() => setFora((atual) => new Set(atual).add(row.chave))}
                         />
                       </View>
+                      {row.aviso ? (
+                        <View style={{ paddingBottom: 8 }}>
+                          <AvisoPergunta
+                            compacta
+                            sugestao={row.aviso}
+                            escolhidas={avisoEscolha[row.chave] ?? row.aviso.sugeridas}
+                            onChange={(ids) => setAvisoEscolha((atual) => ({ ...atual, [row.chave]: ids }))}
+                          />
+                        </View>
+                      ) : null}
                       {filhos.map((filho) => (
                         <View key={filho.chave} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingLeft: 12 }}>
                           <Icon name="square-outline" size={16} color={colors.inkMuted} />
@@ -1052,6 +1115,14 @@ export function NovaEntradaSheet()
                   </Pressable>
                 ))}
               </View>
+            ) : null}
+
+            {modo === 'tarefa' && avisoTarefa ? (
+              <AvisoPergunta
+                sugestao={avisoTarefa}
+                escolhidas={avisoEscolha.tarefa ?? avisoTarefa.sugeridas}
+                onChange={(ids) => setAvisoEscolha((atual) => ({ ...atual, tarefa: ids }))}
+              />
             ) : null}
 
             {modo === 'tarefa' ? (

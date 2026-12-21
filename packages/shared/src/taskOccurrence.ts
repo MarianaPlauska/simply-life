@@ -64,7 +64,7 @@ export function tarefaNoDia(
   return dayIso === today && task.status !== 'done'
 }
 
-const MARCA = /^(?:RRULE:|DUR:|LINK:|IMG:|INTERVALO_DIAS:)/
+const MARCA = /^(?:RRULE:|DUR:|LINK:|IMG:|INTERVALO_DIAS:|AVISO:)/
 
 /** O que a pessoa escreveu, sem as linhas de máquina (recorrência, duração, link). */
 export function textoSemMarcas(notas: string | null | undefined): string

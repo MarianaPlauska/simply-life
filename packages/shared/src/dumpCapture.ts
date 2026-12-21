@@ -917,6 +917,9 @@ export type DumpAiItem = {
   checklist?: unknown
   confianca?: unknown
   motivo?: unknown
+  /** quando avisar antes de um compromisso: ids de avisoAntes.ts ("vespera", "2h"...) */
+  aviso?: unknown
+  avisoMotivo?: unknown
 }
 
 export type DumpAiResponse = {
