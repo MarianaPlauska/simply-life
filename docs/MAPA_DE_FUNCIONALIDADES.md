@@ -41,6 +41,7 @@ Celular: barra inferior com as quatro abas e o `+` no meio, entre Tarefas e Saú
 | Semana (carga), Nota de hoje, De fora | `inicio/LadoDoDia.tsx` | Aba. Tablet deitado: coluna da direita. Tablet em pé: Semana e Nota abaixo do Elo |
 | Passos da tarefa no Hoje | Toque no `1/3` abre os passos na linha (`tarefas/PassosInline.tsx`) | Aba |
 | Adiar tarefa (Hoje e Atrasado) | `inicio/AdiarSheet.tsx`, regra em `shared/adiarTarefa.ts` | Aba. Ícone de relógio na linha. Motivo obrigatório (atalhos ou texto); data opcional, sem ela volta em 2 dias. O motivo fica na descrição da tarefa |
+| Focar na tarefa (Hoje) | Ícone `Play` na linha da tarefa aberta, chama `lib/openFocus.ts` (`openFocusForTask`) | Aba. Abre `/foco?taskId=` |
 | Lembrete local do check-in da manhã | `InicioScreen.tsx` chama `syncMorningCheckInReminder` | Sem tela própria |
 
 Menu Conta (avatar): Apoio do dia, Juntos, Perfil, Configurações, Seu AXEL, Mais do dia, Histórico AXEL, Personalizar Início, Preferências, Relatórios, Meu Mundo, Sua semana, Anotações, Elo, Relatório (PDF), Modo foco, Hábitos, Metas importantes, Saúde, Carteira, tema claro ou escuro e sair.
@@ -76,7 +77,7 @@ O AXEL não usa modelo na Início, na captura nem no `ingest`. Telas antigas que
 | TCC | `/tcc/thought-record`, `/tcc/behavioral-activation`, `/tcc/gradual-exposure` | Dentro de Saúde > Apoio |
 | Protocolo de sobrecarga | `/sobrecarga`, `shared/overloadProtocol.ts` | Dentro de `/apoio` |
 | Apoio do dia: energia, burnout, lugares | `/apoio`, `care/CareHomeStrip.tsx` | Menu |
-| Modo foco | `/foco` | Menu e `/apoio` |
+| Modo foco | `/foco`: título, passo da vez e relógio; `Próximo passo` marca a subtarefa (`dataStore.toggleTaskCheck`); `Encerrar` ou fim do relógio abre `timer/FocoFimSheet.tsx` (`Concluí`, `Adiar` com `inicio/AdiarSheet.tsx`, `Mais 10 min` com `focusStore.extend`). Próximo bloco, marcos, corpo, foco em silêncio, tempos e ciclos ficam em `Mais`. Regra em `shared/focoSessao.ts` | Menu, `/apoio` e `Play` nas linhas de tarefa |
 | Meu jeito (ajustes de neurodivergência) | `/meu-jeito` | Dentro de Saúde (foco) e do dia visual |
 | Padrões do humor | `/padroes` | Dentro de `/mais-do-dia` (`dashboard/LifePatternCard.tsx`) |
 | Lugares | `/lugares` | Dentro de `/apoio` |
@@ -107,6 +108,7 @@ Seletor de primeiro nível no celular e no tablet: **Dia**, **Kanban**, **Meu Mu
 | Carga da agenda no Kanban | `kanban/reports/AgendaLoadPane.tsx`, `shared/workReports.ts` (`agendaLoad`) | Aba (Kanban, modo agenda) |
 | Mover de coluna ou de dia | `kanban/MoveStatusSheet.tsx`, `kanban/MoveTaskSheet.tsx` | Toque longo no Kanban |
 | Evoluir tarefa (passos, espera, timer, pessoas) | `kanban/TaskEvolveSheet.tsx`, `TaskWaitPanel.tsx`, `TaskTimerPanel.tsx`, `TaskPeopleEditor.tsx` | Toque no cartão do Kanban |
+| Focar na tarefa (Kanban) | Ícone `Play` em `kanban/FocarBotao.tsx` (`KanbanTaskRow.tsx`, `KanbanDayTaskCard.tsx`) e em `kanban/web/WebKanbanRow.tsx` (`onFocar`) e `WebBoardColumns.tsx` | Aba (Kanban e Dia), só em tarefa aberta |
 | Detalhe da tarefa | `/task/[id]` | Toque no título (celular) |
 | Meu Mundo: blocos, rotinas, agendas de fora, conflito, Ajeitar | `mundo/MeuMundoPane.tsx`, `shared/meuMundo.ts` | Aba (Meu Mundo). Rota antiga `/calendario` |
 | Concluídas | `TarefasCalma.tsx` (modo concluídas) | Aba (Dia) e Mais |

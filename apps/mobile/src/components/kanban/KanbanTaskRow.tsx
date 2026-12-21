@@ -11,6 +11,7 @@ import { useTheme } from '../../theme/ThemeProvider'
 import { useKanbanListsStore } from '../../store/kanbanListsStore'
 import { useTaskEvolveStore } from '../../store/taskEvolveStore'
 import { TaskWaitBadge } from './TaskWaitPanel'
+import { FocarBotao } from './FocarBotao'
 
 const CAT_ICON: Record<string, keyof typeof Icon.glyphMap> = {
   importante: 'flag-outline',
@@ -111,6 +112,7 @@ export function KanbanTaskRow({ task, onToggle, onLongPress }: Props)
           ) : null}
           <TaskWaitBadge task={task} />
         </View>
+        {done ? null : <FocarBotao taskId={task.id} />}
         <Icon name={icon} size={18} color={colors.inkFaint} />
       </Pressable>
     </SwipeRow>

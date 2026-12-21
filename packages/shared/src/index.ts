@@ -108,3 +108,4 @@ export * from './globalSearch'
 
 
 
+export * from './focoSessao'

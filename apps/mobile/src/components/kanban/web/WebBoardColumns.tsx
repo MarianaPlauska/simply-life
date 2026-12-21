@@ -4,6 +4,8 @@ import { Text } from '../../../ui'
 import { Icon } from '../../../ui/Icon'
 import { useTheme } from '../../../theme/ThemeProvider'
 import { useTaskEvolveStore } from '../../../store/taskEvolveStore'
+import { useRouter } from 'expo-router'
+import { openFocusForTask } from '../../../lib/openFocus'
 import { WebHoverable } from '../../dashboard/web/WebHoverable'
 import { webStyle } from '../../dashboard/web/webStyle'
 import { LEX, useRowHover } from './kanbanWeb'
@@ -21,6 +23,7 @@ function BoardCard({ task, onToggle, onMove }: { task: MobileTask; onToggle: () 
   const { colors } = useTheme()
   const hoverBg = useRowHover()
   const openEvolve = useTaskEvolveStore((s) => s.open)
+  const router = useRouter()
   const done = task.status === 'done'
   const today = localTodayIso()
   const due = task.dataVencimento?.slice(0, 10) ?? null
@@ -99,6 +102,24 @@ function BoardCard({ task, onToggle, onMove }: { task: MobileTask; onToggle: () 
             {task.progresso > 0 && task.progresso < 1 ? (
               <Text style={[LEX.regular, { fontSize: 13, lineHeight: 18, color: colors.inkMuted }]}>{Math.round(task.progresso * 100)}%</Text>
             ) : null}
+            {done ? null : (
+              <WebHoverable
+                onPress={() => openFocusForTask(router, task.id)}
+                accessibilityLabel="Focar"
+                style={(h) => webStyle({
+                  width: 44,
+                  height: 44,
+                  marginVertical: -12,
+                  marginLeft: 'auto',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  opacity: h ? 1 : 0.8,
+                })}
+              >
+                {(h) => <Icon name="play" weight="regular" size={16} color={h ? colors.ink : colors.inkMuted} />}
+              </WebHoverable>
+            )}
           </View>
           <WebHoverable
             onPress={onMove}

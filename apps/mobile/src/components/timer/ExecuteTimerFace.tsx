@@ -53,9 +53,11 @@ export function ExecuteTimerFace({
 
   return (
     <View style={{ alignItems: 'center', gap: 28 }}>
-      <Text variant="section" style={{ fontSize: 19 }}>
-        {title}
-      </Text>
+      {title ? (
+        <Text variant="section" style={{ fontSize: 19 }}>
+          {title}
+        </Text>
+      ) : null}
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
         <Svg width={size} height={size} style={{ position: 'absolute' }}>
           <Defs>

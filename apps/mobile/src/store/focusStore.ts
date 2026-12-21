@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { estenderFoco } from '@simply-life/shared'
 import { useActivityStore } from './activityStore'
 import { useFocusLogStore } from './focusLogStore'
 
@@ -23,6 +24,8 @@ type FocusState = {
   start: (minutes: number, phase: FocusPhase, taskId?: string | null) => void
   pause: () => void
   resume: () => void
+  /** soma minutos ao foco; se já acabou, abre um foco novo com esses minutos */
+  extend: (minutes: number) => void
   tick: () => void
   reset: (defaultMinutes?: number) => void
 }
@@ -71,6 +74,18 @@ export const useFocusStore = create<FocusState>((set, get) => ({
 
   pause: () => set({ running: false }),
   resume: () => set({ running: true }),
+
+  extend: (minutes) =>
+  {
+    const { phase, remainingSec, durationSec } = get()
+    // sessão já fechada (tempo gravado): começa outra, sem contar o tempo antigo de novo
+    if (phase !== 'focus' || remainingSec <= 0)
+    {
+      get().start(minutes, 'focus')
+      return
+    }
+    set({ ...estenderFoco(remainingSec, durationSec, minutes), running: true })
+  },
 
   tick: () =>
   {

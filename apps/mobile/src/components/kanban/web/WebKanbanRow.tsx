@@ -22,6 +22,8 @@ export type WebKanbanRowProps = {
   action?: { label: string; onPress: () => void }
   onPress?: () => void
   onToggle?: () => void
+  /** play discreto: abre o foco na tarefa */
+  onFocar?: () => void
   /** reserva a coluna de horário mesmo sem hora, para alinhar a lista */
   timeColumn?: boolean
 }
@@ -38,6 +40,7 @@ export function WebKanbanRow({
   action,
   onPress,
   onToggle,
+  onFocar,
   timeColumn,
 }: WebKanbanRowProps)
 {
@@ -135,6 +138,24 @@ export function WebKanbanRow({
             </Text>
           ))}
         </View>
+      ) : null}
+
+      {onFocar && !done ? (
+        <WebHoverable
+          onPress={onFocar}
+          accessibilityLabel="Focar"
+          style={(hovered) => webStyle({
+            width: 44,
+            height: 44,
+            marginVertical: -11,
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            opacity: hovered ? 1 : 0.8,
+          })}
+        >
+          {(hovered) => <Icon name="play" weight="regular" size={17} color={hovered ? colors.ink : colors.inkMuted} />}
+        </WebHoverable>
       ) : null}
 
       {action ? (

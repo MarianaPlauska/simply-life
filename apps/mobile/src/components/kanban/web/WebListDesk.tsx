@@ -27,6 +27,8 @@ import { useCaptureStore } from '../../../store/captureStore'
 import { useKanbanListsStore } from '../../../store/kanbanListsStore'
 import { useDuePaidStore } from '../../../store/duePaidStore'
 import { useTaskEvolveStore } from '../../../store/taskEvolveStore'
+import { useRouter } from 'expo-router'
+import { openFocusForTask } from '../../../lib/openFocus'
 import { WebHoverable } from '../../dashboard/web/WebHoverable'
 import { webStyle } from '../../dashboard/web/webStyle'
 import { WEB_DISPLAY_FONT } from '../../dashboard/web/webTypography'
@@ -76,6 +78,7 @@ export function WebListDesk({ tasks, onSeeDone }: Props)
   const threeCol = width >= 1560
   const hoverBg = useRowHover()
   const isGuest = useAuthStore((s) => s.isGuest)
+  const router = useRouter()
   const toggleTaskDone = useDataStore((s) => s.toggleTaskDone)
   const fixas = useDataStore((s) => s.contasFixas)
   const bills = useDataStore((s) => s.contasAPagar)
@@ -306,6 +309,7 @@ export function WebListDesk({ tasks, onSeeDone }: Props)
         done={t.status === 'done'}
         onPress={() => openEvolve(t.id)}
         onToggle={() => void toggleTaskDone(t.id, isGuest)}
+        onFocar={() => openFocusForTask(router, t.id)}
       />
     )
   })
@@ -430,6 +434,7 @@ export function WebListDesk({ tasks, onSeeDone }: Props)
                       done={t.status === 'done'}
                       onPress={() => openEvolve(t.id)}
                       onToggle={() => void toggleTaskDone(t.id, isGuest)}
+                      onFocar={() => openFocusForTask(router, t.id)}
                     />
                   </View>
                 )

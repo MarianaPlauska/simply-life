@@ -4,9 +4,12 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router'
 import { Icon } from '../src/ui/Icon'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import {
+  avancarPasso,
   buildVisualDay,
-  firstTinyStep,
   learnedFactorFor,
+  MAIS_MINUTOS_FOCO,
+  passoAtual,
+  textoDoPasso,
   formatMinutesPt,
   localTodayIso,
   nowAndNext,
@@ -14,9 +17,10 @@ import {
   timerMilestonesCrossed,
   TIMER_MILESTONE_COPY,
   XP_FOCUS_SESSION,
+  type MobileTask,
   type TimerMilestone,
 } from '@simply-life/shared'
-import { Text, PressableScale, Chip, CloseButton } from '../src/ui'
+import { Text, Chip, CloseButton } from '../src/ui'
 import { useTheme } from '../src/theme/ThemeProvider'
 import { useAuthStore } from '../src/store/authStore'
 import { useFocusStore } from '../src/store/focusStore'
@@ -34,6 +38,8 @@ import { useTimeLearning } from '../src/lib/timeLearning'
 import { BodyCheckRow } from '../src/components/care/BodyCheckRow'
 import { SilentFocusRow } from '../src/components/care/SilentFocusRow'
 import { useCircleStore } from '../src/store/circleStore'
+import { FocoFimSheet } from '../src/components/timer/FocoFimSheet'
+import { AdiarSheet } from '../src/components/inicio/AdiarSheet'
 
 const PRESETS = [10, 15, 25, 30, 45, 60]
 
@@ -50,6 +56,10 @@ export default function FocoScreen()
   const prefs = usePrefsStore((s) => s.prefs)
   const tasks = useDataStore((s) => s.tasks) ?? []
   const toggleTaskDone = useDataStore((s) => s.toggleTaskDone)
+  const toggleTaskCheck = useDataStore((s) => s.toggleTaskCheck)
+  const [maisOpen, setMaisOpen] = useState(false)
+  const [fim, setFim] = useState<'acabou' | 'encerrar' | null>(null)
+  const [adiando, setAdiando] = useState<{ task: MobileTask; data: string | null } | null>(null)
   const grantXp = useGamificationStore((s) => s.grantXp)
 
   const remainingSec = useFocusStore((s) => s.remainingSec)
@@ -65,6 +75,7 @@ export default function FocoScreen()
   const reset = useFocusStore((s) => s.reset)
   const tick = useFocusStore((s) => s.tick)
   const setTargetTask = useFocusStore((s) => s.setTargetTask)
+  const extend = useFocusStore((s) => s.extend)
 
   const timeAlerts = useNeuroStore((s) => s.timeAlerts)
   const hyperfocusGuardMin = useNeuroStore((s) => s.hyperfocusGuardMin)
@@ -133,6 +144,16 @@ export default function FocoScreen()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running, phase])
 
+  // relógio zerou com esta tela aberta: pergunta o que fazer com a tarefa
+  const fimVisto = useRef(completedFocusSessions)
+  useEffect(() =>
+  {
+    if (completedFocusSessions <= fimVisto.current) return
+    fimVisto.current = completedFocusSessions
+    if (currentTask) setFim('acabou')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [completedFocusSessions])
+
   useEffect(() =>
   {
     if (completedFocusSessions <= lastAwarded.current) return
@@ -187,10 +208,70 @@ export default function FocoScreen()
     start(Math.max(1, Math.round(display / 60)), 'focus', currentTask?.id ?? null)
   }
 
+  const passo = currentTask ? passoAtual(currentTask.checklist) : null
+
+  // encerra o foco (o tempo feito conta para aprender o seu ritmo) e sai
+  const sair = () =>
+  {
+    reset(prefs.pomodoro_focus)
+    void cancelFocusEnd()
+    router.back()
+  }
+
+  const concluir = () =>
+  {
+    setFim(null)
+    if (currentTask && currentTask.status !== 'done')
+    {
+      useFocusStore.getState().flush()
+      void toggleTaskDone(currentTask.id, isGuest)
+    }
+    sair()
+  }
+
+  const proximoPasso = () =>
+  {
+    if (!currentTask) return
+    const r = avancarPasso(currentTask.checklist)
+    if (!r.feitoId) return
+    void toggleTaskCheck(currentTask.id, r.feitoId, true, isGuest)
+    // último passo fecha a tarefa: o foco dela acaba aqui
+    if (!r.proximo) sair()
+  }
+
+  const maisDez = () =>
+  {
+    setFim(null)
+    extend(MAIS_MINUTOS_FOCO)
+    void scheduleFocusEnd(useFocusStore.getState().remainingSec, currentTask?.titulo ?? null)
+  }
+
+  const encerrar = () =>
+  {
+    if (running) pause()
+    setFim('encerrar')
+  }
+
+  const fecharAdiar = () =>
+  {
+    const antes = adiando
+    setAdiando(null)
+    if (!antes) return
+    const agora = useDataStore.getState().tasks.find((t) => t.id === antes.task.id)
+    if (agora && agora.dataVencimento !== antes.data) sair()
+  }
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }} edges={['top', 'bottom']}>
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 20 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingBottom: 40,
+          gap: 20,
+          width: '100%',
+          maxWidth: 560,
+          alignSelf: 'center',
+        }}
         showsVerticalScrollIndicator={false}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -198,77 +279,74 @@ export default function FocoScreen()
           <View style={{ flex: 1 }} />
         </View>
 
+        <View style={{ gap: 6 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={currentTask ? `Abrir ${currentTask.titulo}` : undefined}
+            disabled={!currentTask}
+            onPress={() =>
+            {
+              if (currentTask) router.push(`/task/${currentTask.id}`)
+            }}
+            style={{ minHeight: 44, justifyContent: 'center' }}
+          >
+            <Text variant="section" numberOfLines={2}>
+              {currentTask?.titulo ?? 'Nenhuma tarefa. Capture uma'}
+            </Text>
+          </Pressable>
+          {currentTask ? (
+            <Text variant="body" color={colors.inkMuted} numberOfLines={3} accessibilityLiveRegion="polite">
+              {passo
+                ? `Agora: ${passo.texto}`
+                : `Comece por: ${textoDoPasso(currentTask.titulo, currentTask.checklist).toLowerCase()}.`}
+            </Text>
+          ) : null}
+        </View>
+
         <ExecuteTimerFace
+          title=""
           remainingSec={display}
           durationSec={durationSec || prefs.pomodoro_focus * 60}
           running={running}
           onToggle={onToggle}
         />
 
-        <Pressable
-          onPress={() =>
-          {
-            if (currentTask) router.push(`/task/${currentTask.id}`)
-          }}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12,
-            minHeight: 52,
-            paddingVertical: 8,
-          }}
-        >
-          <View
-            style={{
-              width: 28,
-              height: 28,
-              borderRadius: 999,
-              borderWidth: 2,
-              borderColor: colors.axel,
-            }}
-          />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text variant="caption" muted>
-              Tarefa atual
-            </Text>
-            <Text variant="bodyStrong" numberOfLines={1}>
-              {currentTask?.titulo ?? 'Nenhuma tarefa. Capture uma'}
-            </Text>
-          </View>
-          {currentTask ? (
-            <PressableScale
-              accessibilityLabel="Concluir tarefa"
-              onPress={() =>
-              {
-                // o tempo feito até aqui conta para aprender o seu ritmo
-                useFocusStore.getState().flush()
-                void toggleTaskDone(currentTask.id, isGuest)
-              }}
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 12,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: colors.axelMuted,
-              }}
-            >
-              <Icon name="checkmark" size={20} color={colors.axel} />
-            </PressableScale>
-          ) : null}
-        </Pressable>
-
         {currentTask ? (
-          <Text variant="body" muted>
-            Comece por: {firstTinyStep(currentTask.titulo, currentTask.checklist).toLowerCase()}.
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+            {passo ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={proximoPasso}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, opacity: pressed ? 0.6 : 1 })}
+              >
+                <Icon name="checkmark" size={18} color={colors.brandInk} weight="regular" />
+                <Text variant="label" color={colors.brandInk}>Próximo passo</Text>
+              </Pressable>
+            ) : <View />}
+            <Pressable
+              accessibilityRole="button"
+              onPress={encerrar}
+              style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+            >
+              <Text variant="label" color={colors.inkMuted}>Encerrar</Text>
+            </Pressable>
+          </View>
         ) : null}
 
         {milestone ? (
           <Pressable
             onPress={() => setMilestone(null)}
             accessibilityRole="alert"
-            style={{ padding: 12, borderRadius: 14, backgroundColor: colors.axelMuted, flexDirection: 'row', gap: 8, alignItems: 'center' }}
+            style={{
+              minHeight: 44,
+              paddingVertical: 8,
+              flexDirection: 'row',
+              gap: 8,
+              alignItems: 'center',
+              borderTopWidth: 1,
+              borderBottomWidth: 1,
+              borderColor: colors.hairline,
+            }}
           >
             <Icon name={milestone === 'hiperfoco' ? 'cafe-outline' : 'time-outline'} size={18} color={colors.axel} />
             <Text variant="body" style={{ flex: 1, fontSize: 14 }}>{TIMER_MILESTONE_COPY[milestone]}</Text>
@@ -276,51 +354,83 @@ export default function FocoScreen()
           </Pressable>
         ) : null}
 
-        {milestone === 'hiperfoco' || bodyOpen ? (
-          <BodyCheckRow />
-        ) : (
-          <Pressable accessibilityRole="button" onPress={() => setBodyOpen(true)} style={{ minHeight: 44, justifyContent: 'center' }}>
-            <Text variant="body">Checar o corpo</Text>
-          </Pressable>
-        )}
+        {milestone === 'hiperfoco' ? <BodyCheckRow /> : null}
 
-        <SilentFocusRow friends={friends} compact />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: maisOpen }}
+          onPress={() => setMaisOpen(!maisOpen)}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start' }}
+        >
+          <Text variant="label" color={colors.inkMuted}>Mais</Text>
+          <Icon name={maisOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.inkMuted} />
+        </Pressable>
 
-        {phase === 'focus' && durationSec > 0 ? (
-          <Text variant="bodyStrong" accessibilityLiveRegion="polite">
-            Restam {formatMinutesPt(Math.ceil(remainingSec / 60))} · já foram {formatMinutesPt(Math.floor(elapsedSec / 60))}
-          </Text>
+        {maisOpen ? (
+          <View style={{ gap: 20 }}>
+            {phase === 'focus' && durationSec > 0 ? (
+              <Text variant="bodyStrong" accessibilityLiveRegion="polite" style={{ fontVariant: ['tabular-nums'] }}>
+                Restam {formatMinutesPt(Math.ceil(remainingSec / 60))} · já foram {formatMinutesPt(Math.floor(elapsedSec / 60))}
+              </Text>
+            ) : null}
+
+            {upcoming ? (
+              <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+                Depois disso: {upcoming.titulo} às {Math.floor(upcoming.inicio / 60)}:{String(upcoming.inicio % 60).padStart(2, '0')}
+                {upcoming.fixed ? ' (horário marcado)' : ''}
+              </Text>
+            ) : null}
+
+            {milestone === 'hiperfoco' ? null : bodyOpen ? (
+              <BodyCheckRow />
+            ) : (
+              <Pressable accessibilityRole="button" onPress={() => setBodyOpen(true)} style={{ minHeight: 44, justifyContent: 'center' }}>
+                <Text variant="body">Checar o corpo</Text>
+              </Pressable>
+            )}
+
+            <SilentFocusRow friends={friends} compact />
+
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {taskMinutes && !PRESETS.includes(taskMinutes) ? (
+                <Chip
+                  label={`Tempo da tarefa · ${formatMinutesPt(taskMinutes)}`}
+                  active={goalMin === taskMinutes && (running || phase !== 'idle')}
+                  onPress={() => reset(taskMinutes)}
+                />
+              ) : null}
+              {PRESETS.map((mins) => (
+                <Chip
+                  key={mins}
+                  label={`${mins}m`}
+                  active={goalMin === mins && (running || phase !== 'idle')}
+                  onPress={() => reset(mins)}
+                />
+              ))}
+            </View>
+
+            <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+              {cycles} ciclo{cycles === 1 ? '' : 's'} hoje. Pause no botão. O setor cobre o tempo já feito.
+            </Text>
+          </View>
         ) : null}
-
-        {upcoming ? (
-          <Text variant="caption" muted>
-            Depois disso: {upcoming.titulo} às {Math.floor(upcoming.inicio / 60)}:{String(upcoming.inicio % 60).padStart(2, '0')}
-            {upcoming.fixed ? ' (horário marcado)' : ''}
-          </Text>
-        ) : null}
-
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {taskMinutes && !PRESETS.includes(taskMinutes) ? (
-            <Chip
-              label={`Tempo da tarefa · ${formatMinutesPt(taskMinutes)}`}
-              active={goalMin === taskMinutes && (running || phase !== 'idle')}
-              onPress={() => reset(taskMinutes)}
-            />
-          ) : null}
-          {PRESETS.map((mins) => (
-            <Chip
-              key={mins}
-              label={`${mins}m`}
-              active={goalMin === mins && (running || phase !== 'idle')}
-              onPress={() => reset(mins)}
-            />
-          ))}
-        </View>
-
-        <Text variant="caption" muted>
-          {cycles} ciclo{cycles === 1 ? '' : 's'} hoje. Pause no botão. O setor cobre o tempo já feito.
-        </Text>
       </ScrollView>
+
+      <FocoFimSheet
+        visible={fim != null && currentTask != null}
+        titulo={currentTask?.titulo ?? ''}
+        acabou={fim === 'acabou'}
+        podeConcluir={currentTask?.status !== 'done'}
+        onConcluir={concluir}
+        onAdiar={() =>
+        {
+          setFim(null)
+          if (currentTask) setAdiando({ task: currentTask, data: currentTask.dataVencimento })
+        }}
+        onMais={maisDez}
+        onClose={() => setFim(null)}
+      />
+      <AdiarSheet task={adiando?.task ?? null} onClose={fecharAdiar} />
     </SafeAreaView>
   )
 }

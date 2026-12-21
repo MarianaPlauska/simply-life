@@ -46,6 +46,7 @@ import { usePlanLogStore } from '../../store/planLogStore'
 import { usePrefsStore } from '../../store/prefsStore'
 import { resolveAxelName } from '../../lib/axelName'
 import { syncMorningCheckInReminder } from '../../lib/pushNotifications'
+import { openFocusForTask } from '../../lib/openFocus'
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
@@ -566,6 +567,21 @@ export function InicioScreen()
                       {quando}
                     </Text>
                   ) : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Focar"
+                    onPress={() => openFocusForTask(router, task.id)}
+                    hitSlop={6}
+                    style={({ pressed }) => ({
+                      width: 40,
+                      height: 44,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      opacity: pressed ? 0.5 : 0.8,
+                    })}
+                  >
+                    <Icon name="play" weight="regular" size={18} color={colors.inkMuted} />
+                  </Pressable>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`Adiar ${task.titulo}`}

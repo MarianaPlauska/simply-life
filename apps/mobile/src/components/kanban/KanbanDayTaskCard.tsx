@@ -16,6 +16,7 @@ import { useDataStore } from '../../store/dataStore'
 import { useKanbanListsStore } from '../../store/kanbanListsStore'
 import { useTaskEvolveStore } from '../../store/taskEvolveStore'
 import { TaskWaitBadge } from './TaskWaitPanel'
+import { FocarBotao } from './FocarBotao'
 
 type Props = {
   task: MobileTask
@@ -97,6 +98,7 @@ export function KanbanDayTaskCard({ task, onToggle }: Props)
           ) : null}
           <TaskWaitBadge task={task} />
         </View>
+        {done ? null : <FocarBotao taskId={task.id} />}
         <PressableScale
           accessibilityRole='button'
           accessibilityLabel={later ? 'Tirar ver depois' : 'Ver depois'}
