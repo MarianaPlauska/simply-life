@@ -25,40 +25,33 @@ export function AuthField({
   ...rest
 }: Props)
 {
-  const { colors, radius } = useTheme()
+  const { colors } = useTheme()
   const [focused, setFocused] = useState(false)
 
   return (
     <View style={{ gap: compact ? 4 : 6 }}>
-      <Text
-        variant="label"
-        color={focused ? colors.axel : colors.inkMuted}
-        style={{ letterSpacing: 0.8, textTransform: 'uppercase', fontSize: 12 }}
-      >
+      <Text variant="label" color={colors.inkMuted}>
         {label}
       </Text>
       <View
         style={{
-          minHeight: compact ? 44 : 52,
-          borderRadius: radius.control,
-          backgroundColor: colors.fill,
-          borderWidth: 1.5,
-          borderColor: error
+          minHeight: 44,
+          borderBottomWidth: focused || error ? 2 : 1,
+          borderBottomColor: error
             ? colors.danger
             : focused
-              ? colors.axel
-              : colors.hairline,
+              ? colors.ink
+              : colors.hairlineStrong,
           flexDirection: 'row',
           alignItems: 'center',
-          paddingLeft: 14,
-          paddingRight: trailing ? 4 : 14,
+          paddingRight: trailing ? 0 : 4,
           gap: 10,
         }}
       >
         <Icon
           name={leadingIcon}
           size={18}
-          color={focused ? colors.axel : colors.inkMuted}
+          color={colors.inkMuted}
         />
         <TextInput
           placeholderTextColor={colors.inkFaint}
@@ -75,7 +68,7 @@ export function AuthField({
           style={[
             {
               flex: 1,
-              minHeight: compact ? 42 : 48,
+              minHeight: 42,
               fontSize: compact ? 15 : 16,
               fontFamily: 'Lexend_400Regular',
               color: colors.ink,

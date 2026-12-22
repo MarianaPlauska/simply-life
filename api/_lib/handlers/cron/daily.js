@@ -1,10 +1,8 @@
-// Cron diário único - Gmail + push de boletos (plano Hobby: 1×/dia)
+// Cron diário único da Vercel (plano Hobby: 1x/dia) - Gmail e demo.
+// Os avisos com hora (remédio, contas, tarefas, blocos, resumo) saem do tick, a cada 5 min.
 
 import gmailSync from './gmail-sync.js';
-import pushBills from './push-bills.js';
-import pushHealth from './push-health.js';
 import demoReset from './demo-reset.js';
-import weeklyDigest from './weekly-digest.js';
 
 function invokeHandler(handler, req)
 {
@@ -46,17 +44,11 @@ export default async function handler(req, res)
   }
 
   const gmail = await invokeHandler(gmailSync, req);
-  const push = await invokeHandler(pushBills, req);
-  const health = await invokeHandler(pushHealth, req);
   const demo = await invokeHandler(demoReset, req);
-  const digest = await invokeHandler(weeklyDigest, req);
 
   return res.status(200).json({
     status: 'ok',
     gmail: gmail.data,
-    push: push.data,
-    health: health.data,
     demo: demo.data,
-    digest: digest.data,
   });
 }

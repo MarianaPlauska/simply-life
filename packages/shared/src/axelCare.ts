@@ -67,7 +67,7 @@ export const MOOD_CARE_BY_LEVEL: Record<MoodLevel, string[]> = {
     'Que energia boa! Vamos fazer valer sem se esgotar.',
     'Obrigado por compartilhar. Isso ilumina o mapa do seu dia.',
     'Dia forte por dentro. Cuido para manter o ritmo sustentável.',
-    'Adorei saber. Registro feito. Vamos com calma e foco.',
+    'Registro feito.',
   ],
 }
 

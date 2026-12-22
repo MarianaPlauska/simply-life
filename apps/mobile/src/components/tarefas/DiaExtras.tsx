@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Pressable, TextInput } from 'react-native'
-import { Text } from '../../ui'
+import { Pressable, TextInput, View } from 'react-native'
+import { PrimaryButton, Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useFocusStore } from '../../store/focusStore'
 import { persistStorage } from '../../lib/persistStorage'
@@ -80,34 +80,61 @@ export function TimerToque({ taskId, minutes }: { taskId: string; minutes: numbe
 export function NotaDoDia({ dayIso }: { dayIso: string })
 {
   const { colors } = useTheme()
+  const [salvo, setSalvo] = useState('')
   const [value, setValue] = useState('')
+  const [acabouDeSalvar, setAcabouDeSalvar] = useState(false)
 
   useEffect(() =>
   {
-    setValue(lerNotas()[dayIso] ?? '')
+    const atual = lerNotas()[dayIso] ?? ''
+    setSalvo(atual)
+    setValue(atual)
+    setAcabouDeSalvar(false)
   }, [dayIso])
 
+  const mudou = value.trim() !== salvo.trim()
+
+  const salvar = () =>
+  {
+    const all = lerNotas()
+    if (value.trim()) all[dayIso] = value.trim()
+    else delete all[dayIso]
+    persistStorage.setItem(NOTAS, JSON.stringify(all))
+    setSalvo(value.trim())
+    setValue(value.trim())
+    setAcabouDeSalvar(true)
+  }
+
   return (
-    <TextInput
-      value={value}
-      onChangeText={(next) =>
-      {
-        setValue(next)
-        const all = lerNotas()
-        if (next.trim()) all[dayIso] = next
-        else delete all[dayIso]
-        persistStorage.setItem(NOTAS, JSON.stringify(all))
-      }}
-      placeholder="Nota deste dia"
-      placeholderTextColor={colors.inkFaint}
-      style={{
-        minHeight: 48,
-        borderRadius: 12,
-        paddingHorizontal: 14,
-        backgroundColor: colors.fill,
-        color: colors.ink,
-        fontSize: 16,
-      }}
-    />
+    <View style={{ gap: 8 }}>
+      <TextInput
+        value={value}
+        onChangeText={(next) =>
+        {
+          setValue(next)
+          setAcabouDeSalvar(false)
+        }}
+        placeholder="Nota deste dia"
+        placeholderTextColor={colors.inkFaint}
+        multiline
+        style={{
+          minHeight: 44,
+          paddingVertical: 10,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.hairlineStrong,
+          color: colors.ink,
+          fontSize: 16,
+        }}
+      />
+      {mudou ? (
+        <View style={{ alignSelf: 'flex-end' }}>
+          <PrimaryButton label="Salvar" size="sm" onPress={salvar} />
+        </View>
+      ) : acabouDeSalvar ? (
+        <Text variant="caption" color={colors.inkMuted} style={{ alignSelf: 'flex-end' }}>
+          Salvo
+        </Text>
+      ) : null}
+    </View>
   )
 }

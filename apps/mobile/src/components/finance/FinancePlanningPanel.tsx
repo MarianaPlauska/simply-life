@@ -188,7 +188,7 @@ export function FinancePlanningPanel()
 
         {monthOffset === 0 && alertRows.length > 0 && (
           <View style={{ gap: 4, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.hairline }}>
-            <Text variant="caption" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+            <Text variant="caption" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>
               Atenção
             </Text>
             {alertRows.slice(0, 3).map((r) =>

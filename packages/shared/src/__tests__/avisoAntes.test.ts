@@ -76,10 +76,28 @@ describe('sugerirAvisos', () =>
     expect(s.opcoes.find((o) => o.id === 'na-hora')?.at).toBe('2026-12-20T22:00')
   })
 
-  it('tarefa comum ou sem data não pergunta', () =>
+  it('sem data não pergunta', () =>
   {
-    expect(sugerirAvisos({ texto: 'comprar arroz amanhã', titulo: 'Comprar arroz', date: '2026-12-21', horaMinutos: null, ref: REF })).toBeNull()
     expect(sugerirAvisos({ texto: 'médico', titulo: 'Médico', date: null, horaMinutos: null, ref: REF })).toBeNull()
+  })
+
+  it('tarefa comum com data também pergunta', () =>
+  {
+    const semHora = sugerirAvisos({ texto: 'comprar arroz amanhã', titulo: 'Comprar arroz', date: '2026-12-21', horaMinutos: null, ref: REF })!
+    expect(semHora.categoria).toBe('tarefa')
+    expect(semHora.sugeridas).toEqual(['manha'])
+    expect(semHora.opcoes.find((o) => o.id === 'manha')?.at).toBe('2026-12-21T09:00')
+
+    const comHora = sugerirAvisos({ texto: 'pagar boleto amanhã 10h', titulo: 'Pagar boleto', date: '2026-12-21', horaMinutos: 10 * 60, ref: REF })!
+    expect(comHora.sugeridas).toEqual(['30min'])
+    expect(comHora.opcoes.map((o) => o.id)).toEqual(['vespera', 'manha', '2h', '1h', '30min', 'na-hora'])
+    expect(comHora.opcoes.find((o) => o.id === '30min')?.at).toBe('2026-12-21T09:30')
+  })
+
+  it('tarefa comum dispensada antes vem sem nada marcado', () =>
+  {
+    const s = sugerirAvisos({ texto: 'pagar boleto amanhã 10h', titulo: 'Pagar boleto', date: '2026-12-21', horaMinutos: 10 * 60, ref: REF, preferencias: { tarefa: [] } })!
+    expect(s.sugeridas).toEqual([])
   })
 
   it('a IA pode trocar a recomendação, e o hábito da pessoa vence a IA', () =>
@@ -113,13 +131,15 @@ describe('textoDoAviso', () =>
   it('diz quando é o compromisso', () =>
   {
     expect(textoDoAviso({ at: '2027-01-07T19:00', titulo: 'Médico', date: '2027-01-08', horaMinutos: null }))
-      .toEqual({ title: 'Médico', body: 'É amanhã' })
+      .toEqual({ title: 'Médico', body: 'É amanhã. Se precisar separar algo, hoje é um bom dia.' })
     expect(textoDoAviso({ at: '2027-01-07T19:00', titulo: 'Dentista', date: '2027-01-08', horaMinutos: 14 * 60 }).body)
-      .toBe('Amanhã às 14:00')
+      .toBe('Amanhã às 14:00. Se precisar separar algo, hoje é um bom dia.')
     expect(textoDoAviso({ at: '2027-01-08T12:00', titulo: 'Dentista', date: '2027-01-08', horaMinutos: 14 * 60 }).body)
-      .toBe('Hoje às 14:00, daqui a 2h')
+      .toBe('Hoje às 14:00, daqui a 2h. Só para você se organizar.')
+    expect(textoDoAviso({ at: '2027-01-08T13:30', titulo: 'Dentista', date: '2027-01-08', horaMinutos: 14 * 60 }).body)
+      .toBe('Hoje às 14:00, daqui a 30 min.')
     expect(textoDoAviso({ at: '2027-01-01T09:00', titulo: 'Voo', date: '2027-01-08', horaMinutos: null }).body)
-      .toBe('Sex, 8 jan, daqui a 7 dias')
+      .toBe('Sex, 8 jan, daqui a 7 dias. Fica anotado para você não carregar isso de cabeça.')
   })
 })
 

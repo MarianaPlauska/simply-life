@@ -99,11 +99,15 @@ export function billsForPushWindow(bills)
 export function formatBillPushPayload(bill)
 {
   const title = bill.daysUntil === 0
-    ? 'Uma conta vence hoje'
-    : `Uma conta em ${bill.daysUntil} dia(s)`;
+    ? `${bill.label} vence hoje`
+    : bill.daysUntil === 1
+      ? `${bill.label} vence amanhã`
+      : `${bill.label} vence em ${bill.daysUntil} dias`;
 
   const valor = bill.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-  const body = `${bill.label} - ${valor}. Quando fizer sentido, dá uma olhada.`;
+  const body = bill.daysUntil === 0
+    ? `${valor}. Se já pagou, toque em Feito e ela sai da lista.`
+    : `${valor}. Avisando antes para não pegar você de surpresa.`;
 
   return {
     title,

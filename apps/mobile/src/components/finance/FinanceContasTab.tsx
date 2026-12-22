@@ -554,7 +554,7 @@ export function FinanceContasTab({ subTab, onSubTabChange, onGoMovimentos, hideT
           >
             <Icon name="pricetag" size={20} weight="regular" color={colors.inkMuted} />
             <Text variant="body" style={{ flex: 1 }}>Categorias</Text>
-            <Text variant="caption" color={colors.axel}>Editar</Text>
+            <Text variant="caption" color={colors.brandInk}>Editar</Text>
             <Icon name="chevron-forward" size={16} color={colors.inkFaint} />
           </Pressable>
           <FinanceCategoriesSheet visible={catsOpen} onClose={() => setCatsOpen(false)} />

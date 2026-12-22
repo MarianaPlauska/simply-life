@@ -31,7 +31,6 @@ import {
   type HomeMetricId,
 } from '../src/lib/homeMetrics'
 import { SETUP_PRIORITY } from '../src/lib/setupOnboarding'
-import { supabaseConfigured } from '../src/lib/supabase'
 import { registerExpoPushAsync } from '../src/lib/pushRegister'
 import { scheduleCadenceAlerts } from '../src/lib/pushNotifications'
 import { acceptFriendCode, createFriendInviteLink } from '../src/lib/sync/friends'
@@ -104,15 +103,6 @@ const AXEL_NOME = [
   'E o nome guarda um sentido antigo: Axel vem de Absalão, "pai da paz".',
 ]
 
-const SUNFY_GUIDE:{ title: string; hint: string }[] = [
-  { title: 'Início', hint: 'Humor e o botão + para tirar o dia da cabeça.' },
-  { title: 'Tarefas', hint: 'A lista e o Meu Mundo, a sua semana em formato de planilha.' },
-  { title: 'Saúde', hint: 'Hoje, Cuidados e Diário. Água, comida, academia e remédios.' },
-  { title: 'Carteira', hint: 'Saldo, extrato, contas e para onde o dinheiro foi.' },
-  { title: 'Calendário', hint: 'O mês e a agenda, se você ligar.' },
-  { title: 'Mais', hint: 'Perfil, preferências e sair. Fechar só esconde o menu.' },
-]
-
 const MUNDO_INTRO: { title: string; hint: string }[] = [
   { title: 'Semana e dia', hint: 'Veja a semana em grade ou o dia em linha do tempo, com o tempo livre entre um bloco e outro.' },
   { title: 'Repete sozinho', hint: 'Todo dia, em certos dias da semana ou a cada 2 semanas. "academia seg qua sex 7h" já entende.' },
@@ -165,7 +155,7 @@ export default function SetupScreen()
   const [moduleOrder, setModuleOrder] = useState<DashboardPriority[]>(prefs.home_module_order ?? [])
   const [metrics, setMetrics] = useState<HomeMetricId[]>(() => normalizeHomeMetrics(prefs.home_metric_cards))
   const [pace, setPace] = useState<CarePace>(prefs.care_pace || 'balanced')
-  const [notifyCadence, setNotifyCadence] = useState<NotifyCadence>(prefs.notify_cadence || 'off')
+  const [notifyCadence, setNotifyCadence] = useState<NotifyCadence>(prefs.notify_cadence || 'once')
   const [adhdSupport, setAdhdSupport] = useState(Boolean(prefs.adhd_support))
   const [gamificationMode, setGamificationMode] = useState<GamificationMode>(prefs.gamification_mode || 'calm')
   const [cardFormOpen, setCardFormOpen] = useState(false)
@@ -213,15 +203,13 @@ export default function SetupScreen()
   const on = (id: AppModuleId) => isModuleOn(modules, id)
   const steps = useMemo<StepId[]>(() =>
   {
+    // AXEL se apresenta; agenda em planilha, convite e ordem da Início têm padrão e ficam para depois
     const list: StepId[] = ['welcome', 'name', 'axel', 'modules']
-    if (on('tasks') || on('routine')) list.push('tasks', 'mundo')
+    if (on('tasks') || on('routine')) list.push('tasks')
     if (on('water') || on('sleep') || on('food') || on('gym') || on('meds')) list.push('health')
     if (on('spend') || on('bills') || on('goals')) list.push('finance')
     if (on('cards')) list.push('cards')
-    list.push('rhythm')
-    // Círculo precisa de conta: convidado não vê este passo
-    if (!isGuest && supabaseConfigured) list.push('circle')
-    list.push('home', 'summary')
+    list.push('rhythm', 'summary')
     return list
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modules, isGuest])
@@ -559,8 +547,7 @@ export default function SetupScreen()
               </View>
             </OnbBlock>
             <Text variant="caption" muted>
-              O app organiza a rotina. Não substitui psicoterapia, psiquiatria nem diagnóstico. Em
-              sofrimento intenso, procure um profissional ou o CVV (188).
+              Não substitui atendimento de saúde. Em crise, ligue 188 (CVV).
             </Text>
           </OnbStep>
         ) : null}
@@ -612,14 +599,6 @@ export default function SetupScreen()
                 <View key={b.title} style={{ gap: 2, paddingVertical: 4 }}>
                   <Text variant="bodyStrong">{b.title}</Text>
                   <Text variant="caption" muted>{b.hint}</Text>
-                </View>
-              ))}
-            </OnbBlock>
-            <OnbBlock title="Onde fica cada coisa">
-              {SUNFY_GUIDE.map((item) => (
-                <View key={item.title} style={{ gap: 2, paddingVertical: 4 }}>
-                  <Text variant="bodyStrong">{item.title}</Text>
-                  <Text variant="caption" muted>{item.hint}</Text>
                 </View>
               ))}
             </OnbBlock>

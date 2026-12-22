@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import Constants from 'expo-constants'
 import { Icon } from '../../ui/Icon'
-import { Text, PrimaryButton, Card } from '../../ui'
+import { Text, PrimaryButton } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAuthStore } from '../../store/authStore'
 import { supabaseConfigured } from '../../lib/supabase'
@@ -30,10 +30,6 @@ export type AuthMode = 'login' | 'register'
 type Props = {
   mode: AuthMode
   onModeChange: (mode: AuthMode) => void
-  /** Exibe título/subtítulo dentro do formulário */
-  showHeading?: boolean
-  /** wave = form flat no sheet branco (login mobile ref) */
-  variant?: 'card' | 'wave'
   /** Ajusta espaçamento vertical para telas de notebook com menor altura */
   compact?: boolean
   maxWidth?: number
@@ -50,15 +46,12 @@ type FieldErrors = {
 export function LoginForm({
   mode,
   onModeChange,
-  showHeading = true,
-  variant = 'card',
   compact = false,
   maxWidth,
 }: Props)
 {
-  const { colors, space, elevation } = useTheme()
+  const { colors, space } = useTheme()
   const router = useRouter()
-  const isWave = variant === 'wave'
   const signIn = useAuthStore((s) => s.signIn)
   const signUp = useAuthStore((s) => s.signUp)
   const verifyEmailCode = useAuthStore((s) => s.verifyEmailCode)
@@ -218,7 +211,7 @@ export function LoginForm({
             setLoading(false)
           })()
         }}
-        style={{ width: '100%', borderRadius: 999 }}
+        style={{ width: '100%' }}
       />
       <Pressable
         onPress={() =>
@@ -279,7 +272,7 @@ export function LoginForm({
                 setLoading(false)
               })()
             }}
-            style={{ width: '100%', borderRadius: 999 }}
+            style={{ width: '100%' }}
           />
         </View>
       ) : null}
@@ -431,9 +424,8 @@ export function LoginForm({
             onPress={() => void onSubmit()}
             style={{
               width: '100%',
-              borderRadius: 999,
-              marginTop: compact ? 2 : space.sm,
-              minHeight: compact ? 44 : 50,
+              marginTop: compact ? 2 : space.xs,
+              minHeight: 48,
             }}
           />
 
@@ -462,8 +454,8 @@ export function LoginForm({
                   })()
                 }}
                 style={({ pressed }) => ({
-                  minHeight: compact ? 44 : 48,
-                  borderRadius: 999,
+                  minHeight: 48,
+                  borderRadius: 8,
                   borderWidth: 1,
                   borderColor: colors.hairlineStrong,
                   backgroundColor: pressed ? colors.fill : 'transparent',
@@ -484,69 +476,35 @@ export function LoginForm({
     </View>
   )
 
-  const resolvedMaxWidth = maxWidth ?? (isWave ? 560 : 480)
+  const link = (label: string, href: '/termos' | '/privacidade') => (
+    <Pressable onPress={() => router.push(href)} accessibilityRole="link" style={{ minHeight: 32, justifyContent: 'center' }}>
+      <Text variant="caption" color={colors.inkMuted} style={{ textDecorationLine: 'underline' }}>
+        {label}
+      </Text>
+    </Pressable>
+  )
 
   return (
     <View
       style={{
-        gap: compact ? space.sm : space.lg,
+        gap: space.lg,
         width: '100%',
-        maxWidth: resolvedMaxWidth,
+        maxWidth: maxWidth ?? 360,
         alignSelf: 'center',
       }}
     >
-      {showHeading ? (
-        <View style={{ gap: 2, marginBottom: compact ? 0 : space.xs }}>
-          <Text
-            variant="hero"
-            style={{
-              letterSpacing: -0.5,
-              fontSize: isWave ? 28 : compact ? 26 : 30,
-              lineHeight: isWave ? 34 : compact ? 32 : 36,
-            }}
-          >
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text
-              variant="body"
-              muted
-              style={compact ? { fontSize: 14, lineHeight: 20 } : undefined}
-            >
-              {subtitle}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
+      <View style={{ gap: 4 }}>
+        <Text variant="hero" style={{ fontSize: 26, lineHeight: 32, letterSpacing: -0.4 }}>
+          {title}
+        </Text>
+        {subtitle ? <Text variant="body" muted>{subtitle}</Text> : null}
+      </View>
 
-      {isWave ? (
-        fields
-      ) : (
-        <Card
-          tone="elevated"
-          style={{
-            gap: fieldGap,
-            paddingVertical: compact ? space.md : space.lg,
-            paddingHorizontal: compact ? space.md : space.lg,
-            ...elevation.card,
-          }}
-        >
-          {fields}
-        </Card>
-      )}
+      {fields}
 
-      <View style={{ gap: compact ? 2 : 6 }}>
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            alignItems: 'center',
-            gap: 6,
-            minHeight: compact ? 36 : 44,
-          }}
-        >
-          <Text variant="body" muted style={compact ? { fontSize: 14 } : undefined}>
+      <View style={{ gap: 4 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, minHeight: 44 }}>
+          <Text variant="body" muted>
             {mode === 'login' ? 'Não tem conta?' : 'Já tem conta?'}
           </Text>
           <Pressable
@@ -558,13 +516,9 @@ export function LoginForm({
               onModeChange(mode === 'login' ? 'register' : 'login')
             }}
             accessibilityRole="link"
-            style={{ minHeight: compact ? 36 : 44, justifyContent: 'center', paddingHorizontal: 4 }}
+            style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}
           >
-            <Text
-              variant="bodyStrong"
-              color={isWave ? colors.axel : colors.ink}
-              style={compact ? { fontSize: 14 } : undefined}
-            >
+            <Text variant="bodyStrong" color={colors.axel}>
               {mode === 'login' ? 'Cadastre-se' : 'Entrar'}
             </Text>
           </Pressable>
@@ -575,34 +529,24 @@ export function LoginForm({
             onPress={enterGuest}
             accessibilityRole="button"
             accessibilityLabel="Explorar sem conta"
-            style={{ minHeight: compact ? 34 : 44, alignItems: 'center', justifyContent: 'center' }}
+            style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
           >
             <Text variant="label" color={colors.inkMuted}>
-              Só quero explorar, sem conta
+              Explorar sem conta
             </Text>
           </Pressable>
         ) : null}
-
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center' }}>
-          <Text variant="caption" muted>
-            {mode === 'register' ? 'Ao criar a conta, você aceita os ' : ''}
-          </Text>
-          <Pressable onPress={() => router.push('/termos')} accessibilityRole="link" style={{ minHeight: 32, justifyContent: 'center' }}>
-            <Text variant="caption" color={colors.inkMuted} style={{ textDecorationLine: 'underline' }}>
-              {mode === 'register' ? 'Termos de uso' : 'Termos'}
-            </Text>
-          </Pressable>
-          <Text variant="caption" muted>{' e a '}</Text>
-          <Pressable onPress={() => router.push('/privacidade')} accessibilityRole="link" style={{ minHeight: 32, justifyContent: 'center' }}>
-            <Text variant="caption" color={colors.inkMuted} style={{ textDecorationLine: 'underline' }}>
-              Política de Privacidade
-            </Text>
-          </Pressable>
-        </View>
-        <Text variant="caption" muted style={{ textAlign: 'center', fontSize: 12 }}>
-          {`SunFy v${Constants.expoConfig?.version ?? '1.1.0'} · © ${new Date().getFullYear()} Mariana Plauska. Todos os direitos reservados.`}
-        </Text>
       </View>
+
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 6 }}>
+        {mode === 'register' ? <Text variant="caption" muted>Ao criar a conta, você aceita os</Text> : null}
+        {link('Termos', '/termos')}
+        <Text variant="caption" muted>e a</Text>
+        {link('Privacidade', '/privacidade')}
+      </View>
+      <Text variant="caption" muted style={{ textAlign: 'center', marginTop: -12 }}>
+        {`v${Constants.expoConfig?.version ?? '1.1.0'} · © ${new Date().getFullYear()} Mariana Plauska`}
+      </Text>
 
       <ForgotPasswordSheet
         visible={forgotOpen}

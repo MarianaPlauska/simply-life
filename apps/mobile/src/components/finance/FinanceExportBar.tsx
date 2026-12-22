@@ -89,14 +89,14 @@ export function FinanceExportBar({ txs, title }: Props)
             onPress={() => void run(kind)}
             style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.65 : 1 })}
           >
-            <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+            <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>
               {kind === 'pdf' ? 'Exportar PDF' : kind === 'xls' ? 'Excel' : 'CSV'}
             </Text>
           </Pressable>
         ))}
       </View>
       {msg ? (
-        <Text variant="caption" color={colors.axel}>
+        <Text variant="caption" color={colors.brandInk}>
           {msg}
         </Text>
       ) : null}

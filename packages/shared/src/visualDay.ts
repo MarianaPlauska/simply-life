@@ -309,7 +309,7 @@ export function transitionAlerts(day: VisualDay, warningsMin: number[], ref = ne
         blockId: b.id,
         title: `Em ${w} min: ${b.titulo}`,
         body: b.fixed
-          ? `Começa às ${hhmm(b.inicio)}${b.local ? ` · ${b.local}` : ''}. Dá tempo de terminar o que está fazendo com calma.`
+          ? `Começa às ${hhmm(b.inicio)}${b.local ? ` · ${b.local}` : ''}.`
           : `Às ${hhmm(b.inicio)} o plano sugere começar isso. Se não der, tudo bem.`,
       })
     }

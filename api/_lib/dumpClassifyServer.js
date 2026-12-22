@@ -11,7 +11,7 @@ const MAX_LINES = 20
 const MAX_LINE = 300
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/
 /** mesmos ids de AVISO_OPCAO_IDS (shared/avisoAntes.ts) */
-export const AVISO_IDS = ['semana', 'vespera', 'manha', '2h', '1h', 'na-hora']
+export const AVISO_IDS = ['semana', 'vespera', 'manha', '2h', '1h', '30min', 'na-hora']
 
 function buildSystemPrompt(ctx)
 {

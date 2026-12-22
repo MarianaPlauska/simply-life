@@ -29,7 +29,7 @@ export default function FinancaSecaoScreen()
   const [secao, setSecao] = useState(raw ?? 'conta')
   const contas = CONTAS_SUB_TABS.find((t) => t.id === secao)
   const analise = ANALISE_SUB_TABS.find((t) => t.id === secao)
-  const title = TITLES[secao] ?? contas?.label ?? analise?.label ?? 'Finanças'
+  const title = TITLES[secao] ?? contas?.label ?? analise?.label ?? 'Carteira'
 
   return (
     <Screen scroll tabBarInset={false}>

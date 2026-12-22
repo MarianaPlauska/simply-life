@@ -1,5 +1,4 @@
 export { Screen } from './Screen'
-export { AtmosphereWash } from './AtmosphereWash'
 export { Card } from './Card'
 export { Text } from './Text'
 export { SectionHeader } from './SectionHeader'

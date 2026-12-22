@@ -115,9 +115,9 @@ export function mensagemGentilDose(dose)
 {
   if (dose.status === 'janela')
   {
-    return `Já tomou ${dose.nome} (${dose.horario})? Um toque registra - sem julgamento.`;
+    return { title: `Hora de tomar ${dose.nome}`, body: `Dose das ${dose.horario}. Quando tomar, toque em Feito e fica registrado.` };
   }
-  return `Passou do horário de ${dose.nome} (${dose.horario}). Quando puder, registre aqui.`;
+  return { title: `${dose.nome}, dose das ${dose.horario}`, body: 'Passou um pouco do horário. Se já tomou, toque em Feito. Sem cobrança.' };
 }
 
 export function doseDeliveryKey(medicamentoId, horario, today)

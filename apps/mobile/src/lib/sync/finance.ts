@@ -83,18 +83,8 @@ export async function fetchDespesas(limit = 240): Promise<FinanceTx[]>
   return (data || []).map((r) => mapTx(r as Record<string, unknown>))
 }
 
-/** Parse rápido: "café 12,50" ou "12.5 uber" */
-export function parseExpenseQuick(text: string): { titulo: string; valor: number } | null
-{
-  const t = text.trim()
-  if (!t) return null
-  const m = t.match(/(\d+[.,]?\d*)/)
-  if (!m) return null
-  const valor = Number(m[1].replace(',', '.'))
-  if (!Number.isFinite(valor) || valor <= 0) return null
-  const titulo = t.replace(m[0], '').trim() || 'Gasto'
-  return { titulo, valor }
-}
+/** "café 12,50", "Mercado R$ 1.250,00": a leitura fica no shared, com teste */
+export { parseExpenseQuick } from '@simply-life/shared'
 
 export async function addDespesa(input: {
   titulo: string

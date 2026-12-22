@@ -42,7 +42,7 @@ export function OnbStep({
   reviewing,
 }: Props)
 {
-  const { colors, space, radius, mode } = useTheme()
+  const { colors, space, mode } = useTheme()
   const done = mode === 'dark' ? colors.brandInk : colors.brand
   const actionLabel = reviewing ? 'Voltar ao resumo' : nextLabel
 
@@ -50,21 +50,11 @@ export function OnbStep({
     <View style={{ gap: space.lg }}>
       <View style={{ gap: space.sm }}>
         <View
-          style={{ flexDirection: 'row', gap: 4 }}
+          style={{ height: 2, backgroundColor: colors.hairline }}
           accessibilityRole="progressbar"
           accessibilityValue={{ now: step + 1, min: 1, max: total }}
         >
-          {Array.from({ length: total }).map((_, i) => (
-            <View
-              key={i}
-              style={{
-                flex: 1,
-                height: 4,
-                borderRadius: radius.pill,
-                backgroundColor: i < step ? done : i === step ? colors.axelFill : colors.hairline,
-              }}
-            />
-          ))}
+          <View style={{ height: 2, width: `${Math.round(((step + 1) / total) * 100)}%`, backgroundColor: done }} />
         </View>
         <Text variant="caption" muted>
           {kicker ? `${kicker} · ` : ''}Passo {step + 1} de {total}
@@ -95,21 +85,12 @@ export function OnbStep({
   )
 }
 
-/** Título de bloco dentro de um passo (Lexend, nível "section"). */
+/** Bloco dentro de um passo: divisória fina em cima, sem caixa. */
 export function OnbBlock({ title, hint, children }: { title: string; hint?: string; children: ReactNode })
 {
   const { space, colors } = useTheme()
   return (
-    <View
-      style={{
-        gap: space.sm,
-        padding: space.md,
-        borderRadius: 20,
-        backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.hairline,
-      }}
-    >
+    <View style={{ gap: space.sm, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.hairline }}>
       <View style={{ gap: 2 }}>
         <Text variant="bodyStrong">{title}</Text>
         {hint ? (

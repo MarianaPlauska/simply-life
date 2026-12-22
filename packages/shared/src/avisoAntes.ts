@@ -10,9 +10,9 @@
 import { addDaysIso, localTodayIso } from './dates'
 import { foldText } from './taskPrompt'
 
-export type AvisoOpcaoId = 'semana' | 'vespera' | 'manha' | '2h' | '1h' | 'na-hora'
+export type AvisoOpcaoId = 'semana' | 'vespera' | 'manha' | '2h' | '1h' | '30min' | 'na-hora'
 
-export const AVISO_OPCAO_IDS: AvisoOpcaoId[] = ['semana', 'vespera', 'manha', '2h', '1h', 'na-hora']
+export const AVISO_OPCAO_IDS: AvisoOpcaoId[] = ['semana', 'vespera', 'manha', '2h', '1h', '30min', 'na-hora']
 
 export type AvisoCategoria =
   | 'saude'
@@ -23,6 +23,8 @@ export type AvisoCategoria =
   | 'trabalho'
   | 'compromisso'
   | 'lembrete'
+  /** tarefa comum com data ("pagar boleto amanhã 10h") */
+  | 'tarefa'
 
 export type AvisoOpcao = {
   id: AvisoOpcaoId
@@ -175,10 +177,11 @@ export function opcoesDeAviso(input: {
   {
     if (hora >= 2 * 60) add('2h', '2h antes', emMinutos(date, hora - 120))
     if (hora >= 60) add('1h', '1h antes', emMinutos(date, hora - 60))
-    if (categoria === 'lembrete' || input.pedido) add('na-hora', 'Na hora', emMinutos(date, hora))
+    if (categoria === 'tarefa' && hora >= 30) add('30min', '30 min antes', emMinutos(date, hora - 30))
+    if (categoria === 'lembrete' || categoria === 'tarefa' || input.pedido) add('na-hora', 'Na hora', emMinutos(date, hora))
   }
-  // lembrete sem hora: "me lembra amanhã de ligar pro banco" avisa de manhã, às 9h
-  if (categoria === 'lembrete' && hora == null)
+  // lembrete ou tarefa sem hora: "me lembra amanhã de ligar pro banco" avisa de manhã, às 9h
+  if ((categoria === 'lembrete' || categoria === 'tarefa') && hora == null)
   {
     const i = out.findIndex((o) => o.id === 'manha')
     const nove = emMinutos(date, 9 * 60)
@@ -222,11 +225,16 @@ const REGRAS: Record<AvisoCategoria, Regra> = {
     ids: (hora) => (hora ? ['na-hora'] : ['manha']),
     motivo: 'Você pediu para lembrar, então aviso no horário.',
   },
+  tarefa: {
+    ids: (hora) => (hora ? ['30min'] : ['manha']),
+    motivo: 'Um aviso perto da hora.',
+  },
 }
 
 /**
  * Pergunta de aviso para uma tarefa com data, ou nulo quando não cabe
- * (tarefa comum, sem data, ou o compromisso já está perto demais para avisar antes).
+ * (sem data, data passada, ou perto demais para avisar antes).
+ * Tarefa comum também pergunta: a pessoa decide se quer aviso.
  */
 export function sugerirAvisos(input: {
   /** a frase como a pessoa escreveu (para achar o tipo) */
@@ -243,8 +251,7 @@ export function sugerirAvisos(input: {
   if (!input.date || !isoParts(input.date)) return null
   const hoje = localTodayIso(ref)
   if (input.date < hoje) return null
-  const categoria = categoriaDoAviso(input.texto) ?? (input.ia && input.ia.ids.length > 0 ? 'compromisso' : null)
-  if (!categoria) return null
+  const categoria = categoriaDoAviso(input.texto) ?? (input.ia && input.ia.ids.length > 0 ? 'compromisso' : 'tarefa')
 
   const pedido = LEMBRETE_RE.test(foldText(input.texto).trim())
   const opcoes = opcoesDeAviso({ date: input.date, horaMinutos: input.horaMinutos, categoria, pedido, ref })
@@ -365,20 +372,20 @@ export function textoDoAviso(input: {
 {
   const aviso = dataDoAviso(input.at)
   const title = input.titulo.trim() ? nomeDoCompromisso(input.titulo) : 'Lembrete'
-  if (!aviso || !input.date) return { title, body: 'Lembrete do SunFy' }
+  if (!aviso || !input.date) return { title, body: 'Você pediu para lembrar disso agora.' }
   const ref = aviso
   const hora = input.horaMinutos != null ? horaTexto(input.horaMinutos) : null
   const dias = diasEntre(localTodayIso(ref), input.date)
   if (dias <= 0)
   {
-    if (hora == null) return { title, body: 'É hoje' }
+    if (hora == null) return { title, body: 'É para hoje. Quando der, um passo já conta.' }
     const falta = (input.horaMinutos ?? 0) - (aviso.getHours() * 60 + aviso.getMinutes())
-    if (falta <= 0) return { title, body: `Agora, ${hora}` }
-    if (falta < 60) return { title, body: `Hoje às ${hora}, daqui a ${falta} min` }
-    return { title, body: `Hoje às ${hora}, daqui a ${Math.round(falta / 60)}h` }
+    if (falta <= 0) return { title, body: `Chegou a hora, ${hora}. Se agora não der, dá para adiar.` }
+    if (falta < 60) return { title, body: `Hoje às ${hora}, daqui a ${falta} min.` }
+    return { title, body: `Hoje às ${hora}, daqui a ${Math.round(falta / 60)}h. Só para você se organizar.` }
   }
   const dia = rotuloDiaAviso(input.date, ref)
   const Dia = dia.charAt(0).toUpperCase() + dia.slice(1)
-  if (dias === 1) return { title, body: hora ? `${Dia} às ${hora}` : `É ${dia}` }
-  return { title, body: `${Dia}${hora ? ` às ${hora}` : ''}, daqui a ${dias} dias` }
+  if (dias === 1) return { title, body: `${hora ? `${Dia} às ${hora}` : `É ${dia}`}. Se precisar separar algo, hoje é um bom dia.` }
+  return { title, body: `${Dia}${hora ? ` às ${hora}` : ''}, daqui a ${dias} dias. Fica anotado para você não carregar isso de cabeça.` }
 }

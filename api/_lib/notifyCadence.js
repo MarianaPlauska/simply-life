@@ -1,5 +1,7 @@
 /** Preferência de teto de push guardada em user_workspace_prefs.prefs */
 
+import { horaEmSaoPaulo } from './fusoServidor.js'
+
 const BATCH_HOURS = [9, 15, 21]
 const ONCE_HOUR = 11
 const QUIET_START = 22
@@ -33,13 +35,13 @@ function isOnceWindowHour(hour)
 /** 22h–8h: sem humor nem boleto. Medicamento continua. */
 export function isQuietPushHour(now = new Date())
 {
-  return isQuietNotifyHour(now.getHours())
+  return isQuietNotifyHour(horaEmSaoPaulo(now))
 }
 
 export function canPushWellbeing(prefs, now = new Date())
 {
   const cadence = prefsNotifyCadence(prefs)
-  const hour = now.getHours()
+  const hour = horaEmSaoPaulo(now)
   if (cadence === 'off' || isQuietNotifyHour(hour)) return false
   if (cadence === 'batch3') return isBatchWindowHour(hour)
   if (cadence === 'once') return isOnceWindowHour(hour)

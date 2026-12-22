@@ -1,6 +1,6 @@
 import { formatBRL, monthIncomeTotal, type FinanceTx } from './finance'
 import { cashExpenseTotal, creditExpenseTotal } from './financeCash'
-import { localTodayIso } from './dates'
+import { addDaysIso, localTodayIso } from './dates'
 
 export interface CashAccount
 {
@@ -72,7 +72,7 @@ export interface FinanceGoal
 
 export function demoCashAccount(): CashAccount
 {
-  return { saldoInicial: 4200 }
+  return { saldoInicial: 1850 }
 }
 
 export function emptyCashAccount(): CashAccount
@@ -90,9 +90,10 @@ export function demoFinanceCards(): FinanceCard[]
   return [
     {
       id: 'c1',
-      nome: 'Cartão lilás',
+      nome: 'Cartão principal',
       limite: 8000,
       diaVencimento: 12,
+      diaFechamento: 5,
       status: 'ativo',
       bandeira: 'mastercard',
       tipoGradiente: 'purple',
@@ -102,9 +103,10 @@ export function demoFinanceCards(): FinanceCard[]
     },
     {
       id: 'c2',
-      nome: 'Cartão azul',
+      nome: 'Cartão da casa',
       limite: 3500,
       diaVencimento: 5,
+      diaFechamento: 27,
       status: 'ativo',
       bandeira: 'visa',
       tipoGradiente: 'ocean',
@@ -124,26 +126,27 @@ export function isDemoFinanceCard(card: Pick<FinanceCard, 'id'>): boolean
 export function demoContasFixas(): ContaFixa[]
 {
   return [
-    { id: 1, nome: 'Aluguel do quiosque', valor: 90, diaVencimento: 5, categoria: 'habitacao', ativa: true },
-    { id: 2, nome: 'Revista mensal', valor: 19, diaVencimento: 10, categoria: 'outros', ativa: true },
-    { id: 3, nome: 'Aula de origami', valor: 33, diaVencimento: 15, categoria: 'saude', ativa: true },
+    { id: 1, nome: 'Aluguel', valor: 1450, diaVencimento: 5, categoria: 'habitacao', ativa: true },
+    { id: 2, nome: 'Internet', valor: 99.9, diaVencimento: 10, categoria: 'habitacao', ativa: true },
+    { id: 3, nome: 'Academia', valor: 119, diaVencimento: 15, categoria: 'saude', ativa: true },
   ]
 }
 
 export function demoContasAPagar(): ContaAPagar[]
 {
+  const hoje = localTodayIso()
   return [
-    { id: 1, titulo: 'Luz do galpão', valor: 47, vencimento: '2026-09-05', status: 'aberta' },
-    { id: 2, titulo: 'Fatura do cartão lilás', valor: 86, vencimento: '2026-09-12', status: 'aberta' },
-    { id: 3, titulo: 'Taxa do clube de xadrez', valor: 25, vencimento: '2026-08-28', status: 'paga' },
+    { id: 1, titulo: 'Conta de luz', valor: 187.4, vencimento: addDaysIso(hoje, 1), status: 'aberta' },
+    { id: 2, titulo: 'Fatura do cartão principal', valor: 1240, vencimento: addDaysIso(hoje, 5), status: 'aberta' },
+    { id: 3, titulo: 'Condomínio', valor: 520, vencimento: addDaysIso(hoje, -3), status: 'paga' },
   ]
 }
 
 export function demoFinanceGoals(): FinanceGoal[]
 {
   return [
-    { id: 1, titulo: 'Estante de quadrinhos', meta: 400, atual: 80 },
-    { id: 2, titulo: 'Viagem de barco', meta: 260, atual: 40 },
+    { id: 1, titulo: 'Reserva de emergência', meta: 10000, atual: 3200 },
+    { id: 2, titulo: 'Viagem de férias', meta: 4000, atual: 1150 },
   ]
 }
 

@@ -409,6 +409,9 @@ export function EloResumo()
   const gold = useGamificationStore((s) => s.gold)
   const { level } = gamificationLevel(totalXp)
 
+  // conta nova: três zeros não dizem nada; a faixa aparece quando houver o que mostrar
+  if (elo.atual === 0 && totalXp === 0 && gold === 0) return null
+
   const celulas: { label: string; valor: string; href: string; icone: 'elo' | 'nivel' | 'premios' }[] = [
     { label: 'Elo', valor: `${elo.atual} ${elo.atual === 1 ? 'dia' : 'dias'}`, href: '/ofensiva', icone: 'elo' },
     { label: 'Nível', valor: String(level), href: '/desbloqueios', icone: 'nivel' },

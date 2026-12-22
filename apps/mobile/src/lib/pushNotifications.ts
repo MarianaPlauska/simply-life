@@ -23,6 +23,7 @@ export type NativePushResponse = {
   notificationId: string
   taskId: string | null
   avisoAt: string | null
+  medId: number | null
 }
 
 export function addNativePushResponseListener(
@@ -137,10 +138,35 @@ export type TaskAviso = {
   avisoAt?: string
 }
 
-/** Web: sem notificação local; o aviso fica guardado na tarefa e o celular agenda. */
+/** Web: sem notificação local; o aviso fica na tarefa e o servidor manda por push. Inscreve o navegador. */
+/** Site: o adiar do remédio fica com o push do servidor */
+export async function adiarRemedio(_input: { medId: number; nome: string; minutos: number }): Promise<Date | null>
+{
+  return null
+}
+
+export async function cancelarRemedioAdiado(_medId: number): Promise<void>
+{
+}
+
 export async function ensureAvisoPermission(): Promise<boolean>
 {
+  const { registerExpoPushAsync } = await import('./pushRegister')
+  const res = await registerExpoPushAsync(true)
+  return res.ok
+}
+
+export async function testarAvisoEmUmMinuto(): Promise<boolean>
+{
   return false
+}
+
+export type AvisosAgendados = { permissao: string; total: number; tarefas: number; blocos: number; ritmo: number }
+
+export async function contarAvisosAgendados(): Promise<AvisosAgendados>
+{
+  const permissao = typeof Notification !== 'undefined' ? Notification.permission : 'denied'
+  return { permissao: permissao === 'default' ? 'undetermined' : permissao, total: 0, tarefas: 0, blocos: 0, ritmo: 0 }
 }
 
 export async function syncTaskAvisos(_items: TaskAviso[]): Promise<void>

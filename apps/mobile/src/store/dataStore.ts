@@ -1086,7 +1086,9 @@ export const useDataStore = create<DataState>((set, get) => ({
           horaMinutos: item.horaMinutos,
           preferencias: await lerPreferenciasAviso(),
         })
-        const avisos = aviso ? aviso.opcoes.filter((o) => aviso.sugeridas.includes(o.id)).map((o) => o.at) : []
+        // tarefa comum sem hora dita ("comprar arroz") não ganha aviso sozinha: só quem tem horário
+        const avisos = aviso && !(aviso.categoria === 'tarefa' && item.horaMinutos == null)
+          ? aviso.opcoes.filter((o) => aviso.sugeridas.includes(o.id)).map((o) => o.at) : []
         const notas = [lembrete ? DUMP_REMINDER_TAG : '', ...marcasDeAviso(avisos)].filter(Boolean).join('\n')
         await get().addTask(titulo, isGuest, notas || undefined, {
           // sem data dita, a tarefa entra em hoje (como o Dump sempre fez), e o Axel encaixa no dia

@@ -1,6 +1,6 @@
 /**
  * Projeção do fim do mês (Etapa 2): "vai sobrar ~R$ X no dia 30" e
- * "quanto dá para gastar por dia, com calma". Um número, com a conta aberta ao tocar.
+ * "quanto dá para gastar por dia". Um número, com a conta aberta ao tocar.
  *
  * sobra = saldo de hoje
  *       − contas fixas que ainda vencem e não foram pagas
@@ -203,16 +203,16 @@ export function futureCommitments(txs: FinanceTx[], ref = new Date(), months = 6
     .map(([ym, v]) => ({ ym, total: round2(v.total), itens: v.itens }))
 }
 
-/** Frase calma para o número da projeção (nunca "estourou"). */
+/** Frase do número da projeção: o que fazer com ele (nunca "estourou"). */
 export function projectionMessage(p: MonthProjection, fmt: (n: number) => string): string
 {
   if (p.tom === 'apertado')
   {
-    return `Pelo ritmo de agora, faltariam ${fmt(Math.abs(p.sobra))} para fechar o mês. Dá para ajustar com calma: veja o que ainda vence.`
+    return `No ritmo de agora, faltam ${fmt(Math.abs(p.sobra))} para fechar o mês. Veja o que ainda vence.`
   }
   if (p.tom === 'atencao')
   {
     return `Deve sobrar pouco (${fmt(p.sobra)}). Até o dia ${p.fimDoMes.slice(8, 10)}, uns ${fmt(p.porDia)} por dia deixam o mês fechado.`
   }
-  return `Deve sobrar ${fmt(p.sobra)} no fim do mês. Dá para gastar uns ${fmt(p.porDia)} por dia, com calma.`
+  return `Até o dia ${p.fimDoMes.slice(8, 10)}, dá para gastar uns ${fmt(p.porDia)} por dia.`
 }

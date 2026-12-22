@@ -283,7 +283,7 @@ export function TaskPromptComposer({ state, onChange, organizeRef }: Props)
       <Field
         tone="sand"
         label="Descreva do seu jeito"
-        placeholder="Ex: confirmar a aula de origami até sexta, custa uns 90, e buscar a encomenda quando der"
+        placeholder="Ex: pagar a luz até sexta, uns 180, e buscar a encomenda quando der"
         multiline
         value={state.prompt}
         onChangeText={(prompt) => onChange({ ...state, prompt })}

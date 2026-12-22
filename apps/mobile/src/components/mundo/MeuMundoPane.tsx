@@ -6,7 +6,9 @@ import {
   formatDayPt,
   resumoDia,
   mondayOfIso,
+  monthNamePt,
   todayIso,
+  ymSomar,
   type Bloco,
 } from '@simply-life/shared'
 import { useRouter } from 'expo-router'
@@ -17,6 +19,7 @@ import { useDataStore } from '../../store/dataStore'
 import { useWorkspace } from '../../layout/useWorkspace'
 import { MundoWeekGrid } from './MundoWeekGrid'
 import { MundoDayTimeline } from './MundoDayTimeline'
+import { MundoMonthGrid, gradeDoMes } from './MundoMonthGrid'
 import { MundoBlocoSheet } from './MundoBlocoSheet'
 import { MundoRotinaCard, MundoRotinaImportCard } from './MundoRotinaCard'
 import { useMundoEvents } from '../../hooks/useMundoEvents'
@@ -24,14 +27,14 @@ import { useAgendaActions } from '../../hooks/useAgendaActions'
 import { useAjeitarAgenda } from '../../hooks/useAjeitarAgenda'
 import { ROUTES } from '../../lib/routes'
 
-type View_ = 'semana' | 'dia'
+type View_ = 'semana' | 'dia' | 'mes'
 
 function shortDay(iso: string): string
 {
   return `${Number(iso.slice(8))}/${iso.slice(5, 7)}`
 }
 
-/** Meu Mundo: a semana em grade (planilha) e o dia em linha do tempo, sobre os mesmos blocos. */
+/** Meu Mundo: o mês em grade, a semana em grade (planilha) e o dia em linha do tempo, sobre os mesmos blocos. */
 export function MeuMundoPane({ initialDia }: { initialDia?: string })
 {
   const { colors, space } = useTheme()
@@ -77,13 +80,19 @@ export function MeuMundoPane({ initialDia }: { initialDia?: string })
   }, [initialDia])
 
   const monday = mondayOfIso(dia)
-  const from = view === 'semana' ? monday : dia
-  const to = view === 'semana' ? addDaysIso(monday, 6) : dia
+  const grade = gradeDoMes(dia)
+  const from = view === 'mes' ? grade.from : view === 'semana' ? monday : dia
+  const to = view === 'mes' ? grade.to : view === 'semana' ? addDaysIso(monday, 6) : dia
   // a agenda é uma só: blocos e tarefas com data juntos
   const ocorrencias = useMemo(() => agendaDoPeriodo(blocos, marcas, tasks ?? [], from, to), [blocos, marcas, tasks, from, to])
 
   const step = view === 'semana' ? 7 : 1
-  const label = view === 'semana' ? `${shortDay(monday)} a ${shortDay(addDaysIso(monday, 6))}` : formatDayPt(dia)
+  const nomeMes = monthNamePt(dia.slice(0, 7))
+  const label = view === 'mes'
+    ? `${nomeMes.charAt(0).toUpperCase()}${nomeMes.slice(1)} de ${dia.slice(0, 4)}`
+    : view === 'semana' ? `${shortDay(monday)} a ${shortDay(addDaysIso(monday, 6))}` : formatDayPt(dia)
+  // no mês as setas andam de mês em mês, sempre para o dia 1
+  const andar = (dir: -1 | 1) => setDia(view === 'mes' ? `${ymSomar(dia.slice(0, 7), dir)}-01` : addDaysIso(dia, dir * step))
   const resumoAlvo = view === 'dia' ? dia : todayIso()
   const doAlvo = useMemo(
     () => agendaDoPeriodo(blocos, marcas, tasks ?? [], resumoAlvo, resumoAlvo).filter((o) => o.status !== 'feito'),
@@ -107,6 +116,7 @@ export function MeuMundoPane({ initialDia }: { initialDia?: string })
         <View style={{ flex: 1 }}>
           <PillTabs
             tabs={[
+              { id: 'mes', label: 'Mês' },
               { id: 'semana', label: 'Semana' },
               { id: 'dia', label: 'Dia' },
             ]}
@@ -125,11 +135,11 @@ export function MeuMundoPane({ initialDia }: { initialDia?: string })
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <PressableScale accessibilityLabel="Anterior" hitSlop={10} onPress={() => setDia(addDaysIso(dia, -step))}>
+        <PressableScale accessibilityLabel="Anterior" hitSlop={10} onPress={() => andar(-1)}>
           <Icon name="chevron-back" size={22} color={colors.inkMuted} />
         </PressableScale>
         <Text variant="bodyStrong" style={{ flex: 1, textAlign: 'center' }}>{label}</Text>
-        <PressableScale accessibilityLabel="Próximo" hitSlop={10} onPress={() => setDia(addDaysIso(dia, step))}>
+        <PressableScale accessibilityLabel="Próximo" hitSlop={10} onPress={() => andar(1)}>
           <Icon name="chevron-forward" size={22} color={colors.inkMuted} />
         </PressableScale>
       </View>
@@ -176,7 +186,18 @@ export function MeuMundoPane({ initialDia }: { initialDia?: string })
         />
       ) : null}
 
-      {view === 'semana' ? (
+      {view === 'mes' ? (
+        <MundoMonthGrid
+          diaDoMes={dia}
+          ocorrencias={ocorrencias}
+          events={events}
+          onPressDay={(d) =>
+          {
+            setDia(d)
+            setView('dia')
+          }}
+        />
+      ) : view === 'semana' ? (
         <MundoWeekGrid
           monday={monday}
           ocorrencias={ocorrencias}

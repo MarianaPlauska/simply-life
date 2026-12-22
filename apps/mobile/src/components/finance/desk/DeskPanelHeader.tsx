@@ -4,7 +4,7 @@ import { useTheme } from '../../../theme/ThemeProvider'
 import { WebHoverable } from '../../dashboard/web/WebHoverable'
 import { webStyle } from '../../dashboard/web/webStyle'
 
-/** Título de bloco no computador: nome à esquerda, link (coral) à direita. */
+/** Título de bloco no computador: nome à esquerda, link (petróleo) à direita. */
 export function DeskPanelHeader({
   title,
   subtitle,
@@ -30,7 +30,7 @@ export function DeskPanelHeader({
           accessibilityLabel={actionLabel}
           style={(hovered) => webStyle({ paddingVertical: 4, cursor: 'pointer', opacity: hovered ? 0.8 : 1 })}
         >
-          <Text variant="caption" style={{ color: colors.axel, fontFamily: 'Lexend_500Medium' }}>
+          <Text variant="caption" style={{ color: colors.brandInk, fontFamily: 'Lexend_500Medium' }}>
             {actionLabel}
           </Text>
         </WebHoverable>

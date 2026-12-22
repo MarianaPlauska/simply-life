@@ -171,7 +171,7 @@ export function MonthProjectionCard()
               }}
               style={{ minHeight: 44, justifyContent: 'center' }}
             >
-              <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+              <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>
                 {paying === v.fixaId ? 'Salvando...' : 'Já paguei'}
               </Text>
             </Pressable>
@@ -211,7 +211,7 @@ export function MonthProjectionCard()
                     }}
                     style={{ minHeight: 44, justifyContent: 'center' }}
                   >
-                    <Text variant="caption" color={colors.axel}>
+                    <Text variant="caption" color={colors.brandInk}>
                       {paying === fixa.id ? '...' : 'Paguei'}
                     </Text>
                   </Pressable>

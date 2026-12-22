@@ -12,7 +12,6 @@ import { COMPONENT_SPEC } from '@simply-life/ui-tokens'
 import { useTheme } from '../theme/ThemeProvider'
 import { useWorkspace } from '../layout/useWorkspace'
 import { tabBarScreenPadding } from './chrome'
-import { AtmosphereWash } from './AtmosphereWash'
 
 type ScreenProps = ViewProps & {
   scroll?: boolean
@@ -102,7 +101,6 @@ export function Screen({
   {
     return (
       <View style={frame}>
-        <AtmosphereWash />
       {backdrop}
         <SafeAreaView style={[styles.flex, { backgroundColor: 'transparent' }]} edges={['top']}>
           {header ? (
@@ -126,7 +124,6 @@ export function Screen({
 
   return (
     <View style={frame}>
-      <AtmosphereWash />
       {backdrop}
       <SafeAreaView style={[styles.flex, { backgroundColor: 'transparent' }]} edges={['top']}>
         {header ? (

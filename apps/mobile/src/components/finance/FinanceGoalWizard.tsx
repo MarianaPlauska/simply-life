@@ -32,8 +32,8 @@ export function FinanceGoalWizard({ collapsed = false }: { collapsed?: boolean }
           opacity: pressed ? 0.65 : 1,
         })}
       >
-        <Icon name="add" size={16} weight="regular" color={colors.axel} />
-        <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+        <Icon name="add" size={16} weight="regular" color={colors.brandInk} />
+        <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>
           Nova meta
         </Text>
       </Pressable>
@@ -72,7 +72,7 @@ export function FinanceGoalWizard({ collapsed = false }: { collapsed?: boolean }
         <PrimaryButton label="Cancelar" variant="link" onPress={() => { setOpen(false); setMsg('') }} />
       ) : null}
       {msg ? (
-        <Text variant="caption" color={colors.axel}>
+        <Text variant="caption" color={colors.brandInk}>
           {msg}
         </Text>
       ) : null}

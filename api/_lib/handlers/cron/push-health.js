@@ -6,10 +6,10 @@ import { isPushSnoozed } from '../../pushSnooze.js';
 import { sendPushToSubscriptions } from '../../sendPushFanout.js';
 import {
   buildDosesHoje,
-  proximaDosePendente,
   mensagemGentilDose,
   doseDeliveryKey,
 } from '../../medicamentosScheduleServer.js';
+import { relogioDeSaoPaulo } from '../../fusoServidor.js';
 
 function localTodayIso(now = new Date())
 {
@@ -27,12 +27,18 @@ function diasEntre(hoje, alvo)
 }
 
 const CONSULTA_PUSH_DIAS = [7, 3, 1, 0];
+/** dose que passou há mais que isso não vira aviso (ex.: primeira rodada depois do deploy) */
+const DOSE_ATRASO_MAX_MIN = 120;
+/** aviso de consulta só de dia */
+const CONSULTA_DAS = 9;
+const CONSULTA_ATE = 21;
 
 function mensagemConsultaPush(nome, consulta, dias)
 {
-  if (dias === 0) return `Consulta hoje para renovar ${nome}.`;
-  if (dias === 1) return `Amanhã: consulta para renovar ${nome}.`;
-  return `Em ${dias} dias (${consulta}): renovar receita de ${nome}.`;
+  if (dias === 0) return `É hoje, para renovar a receita de ${nome}. Leve a receita antiga, se tiver.`;
+  if (dias === 1) return `É amanhã, para renovar a receita de ${nome}. Vale separar a receita antiga hoje.`;
+  const data = `${String(consulta).slice(8, 10)}/${String(consulta).slice(5, 7)}`;
+  return `Dia ${data}, daqui a ${dias} dias, para renovar a receita de ${nome}. Dá tempo de se organizar.`;
 }
 
 export default async function handler(req, res)
@@ -75,7 +81,11 @@ export default async function handler(req, res)
   }
 
   const now = new Date();
-  const today = localTodayIso(now);
+  // o agendador roda a cada 5 min: horário das doses e "hoje" no calendário de São Paulo
+  const local = relogioDeSaoPaulo(now);
+  const today = localTodayIso(local);
+  const nowMin = local.getHours() * 60 + local.getMinutes();
+  const consultaNaHora = local.getHours() >= CONSULTA_DAS && local.getHours() < CONSULTA_ATE;
   const summary = [];
 
   for (const [userId, userSubs] of byUser.entries())
@@ -93,17 +103,17 @@ export default async function handler(req, res)
       ]);
 
       const medDeliveredSet = new Set((medDelivered || []).map((d) => d.dose_key));
-      const doses = buildDosesHoje(medicamentos || [], tomadas || [], now);
-      const pendente = proximaDosePendente(doses);
+      const doses = buildDosesHoje(medicamentos || [], tomadas || [], local);
+      // cada dose que chegou na hora e não foi tomada vai uma vez (remédio ignora o silêncio da noite)
+      const vencidas = doses.filter((d) => d.status !== 'tomado' && d.minutos <= nowMin && nowMin - d.minutos <= DOSE_ATRASO_MAX_MIN);
 
-      if (pendente)
+      for (const pendente of vencidas)
       {
         const doseKey = doseDeliveryKey(pendente.medicamentoId, pendente.horario, today);
         if (!medDeliveredSet.has(doseKey) && !(await isPushSnoozed(supabase, userId, doseKey, now)))
         {
           const payload = enrichPushPayload({
-            title: 'AXEL · Medicamento',
-            body: mensagemGentilDose(pendente),
+            ...mensagemGentilDose(pendente),
             url: '/saude#medicamentos',
             tag: `med-${doseKey}`,
           }, {
@@ -127,7 +137,7 @@ export default async function handler(req, res)
         }
       }
 
-      for (const med of medicamentos || [])
+      for (const med of consultaNaHora ? medicamentos || [] : [])
       {
         const cfg = typeof med.config === 'object' && med.config !== null ? med.config : {};
         const consulta = cfg.consulta_renovacao;
@@ -140,7 +150,7 @@ export default async function handler(req, res)
         if (medDeliveredSet.has(consultaKey)) continue;
 
         const payload = {
-          title: 'AXEL · Consulta médica',
+          title: dias === 0 ? 'Sua consulta é hoje' : dias === 1 ? 'Sua consulta é amanhã' : 'Consulta chegando',
           body: mensagemConsultaPush(med.nome, consulta, dias),
           url: '/kanban',
           tag: consultaKey,

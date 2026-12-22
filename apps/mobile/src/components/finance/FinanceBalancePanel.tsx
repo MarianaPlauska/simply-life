@@ -66,7 +66,9 @@ export function FinanceBalancePanel()
     : runway.tone === 'negativo'
       ? 'O saldo passou do zero.'
       : runway.days != null
-        ? `Ritmo para ${runway.days} dia${runway.days === 1 ? '' : 's'}.`
+        ? runway.days > 90
+          ? 'No ritmo deste mês, o saldo cobre mais de 3 meses.'
+          : `No ritmo deste mês, o saldo dura uns ${runway.days} dia${runway.days === 1 ? '' : 's'}.`
         : 'Sem gastos no mês ainda.'
 
   const openSheet = () =>
@@ -130,7 +132,7 @@ export function FinanceBalancePanel()
           opacity: hovered ? 0.75 : 1,
         })}
       >
-        <Text variant="caption" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+        <Text variant="caption" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>
           Ajustar
         </Text>
     </WebHoverable>
@@ -155,9 +157,11 @@ export function FinanceBalancePanel()
         </Text>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <Text variant="caption" color={tint} style={{ fontFamily: 'Lexend_500Medium' }}>
-            {BALANCE_TONE_LABEL[runway.tone]}
-          </Text>
+          {runway.tone !== 'tranquilo' && !noData ? (
+            <Text variant="caption" color={tint} style={{ fontFamily: 'Lexend_500Medium' }}>
+              {BALANCE_TONE_LABEL[runway.tone]}
+            </Text>
+          ) : null}
           <Text variant="caption" muted style={{ flexShrink: 1 }}>
             {detail}
           </Text>

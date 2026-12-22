@@ -37,7 +37,7 @@ describe('cadenceNotices', () =>
 
   it('manha, tarde e noite com o que a pessoa tem', () =>
   {
-    expect(avisoManha('2026-11-10', input)).toBe('Hoje: 3 coisas. Começa com Academia às 7h.')
+    expect(avisoManha('2026-11-10', input)).toBe('Hoje: 3 coisas. Começa com Academia às 7h. Uma de cada vez.')
     expect(avisoTarde('2026-11-10', input)).toBe('Ficaram 2 para hoje: Ligar mãe às 18h e Mercado. Se não couber, tudo bem.')
     expect(avisoNoite('2026-11-11', input)).toBe('Amanhã: 1 coisa, livre das 15h às 17h. Quer dar uma olhada?')
     expect(avisoManha('2026-11-12', input)).toBeNull()

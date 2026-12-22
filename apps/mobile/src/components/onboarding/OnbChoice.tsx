@@ -15,12 +15,12 @@ type Props = {
 }
 
 /**
- * Bloco de escolha das boas-vindas e de Preferências.
- * Selecionado: contorno em tinta da marca (petróleo no claro, menta no escuro), sem coral (coral é só ação).
+ * Opção das boas-vindas e de Preferências: uma linha com divisória, sem caixa.
+ * Selecionada: ícone e marca em tinta da marca (petróleo no claro, menta no escuro), sem coral.
  */
 export function OnbChoice({ title, hint, icon, selected, onPress, kind = 'checkbox', half }: Props)
 {
-  const { colors, space, radius, mode } = useTheme()
+  const { colors, mode } = useTheme()
   const accent = mode === 'dark' ? colors.brandInk : colors.brand
   return (
     <PressableScale
@@ -32,32 +32,16 @@ export function OnbChoice({ title, hint, icon, selected, onPress, kind = 'checkb
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        minHeight: 64,
-        paddingVertical: 12,
-        paddingHorizontal: space.md,
-        borderRadius: radius.control,
-        backgroundColor: selected ? colors.brandMuted : colors.fill,
-        borderWidth: 1,
-        borderColor: selected ? accent : colors.hairline,
+        minHeight: 56,
+        paddingVertical: 10,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.hairline,
         ...(half ? { flexBasis: '46%', flexGrow: 1 } : null),
       }}
     >
-      {icon ? (
-        <View
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 12,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: selected ? colors.surface : colors.canvas,
-          }}
-        >
-          <Icon name={icon} size={18} color={selected ? accent : colors.inkMuted} />
-        </View>
-      ) : null}
+      {icon ? <Icon name={icon} size={20} color={selected ? accent : colors.inkMuted} /> : null}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text variant="bodyStrong">{title}</Text>
+        <Text variant={selected ? 'bodyStrong' : 'body'}>{title}</Text>
         {hint ? (
           <Text variant="caption" muted>
             {hint}
@@ -65,7 +49,7 @@ export function OnbChoice({ title, hint, icon, selected, onPress, kind = 'checkb
         ) : null}
       </View>
       <Icon
-        name={selected ? 'checkmark-circle' : 'ellipse-outline'}
+        name={kind === 'radio' ? (selected ? 'checkmark-circle' : 'ellipse-outline') : selected ? 'checkbox' : 'square-outline'}
         size={22}
         color={selected ? accent : colors.inkFaint}
       />

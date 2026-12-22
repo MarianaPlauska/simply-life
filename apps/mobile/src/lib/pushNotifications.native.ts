@@ -23,6 +23,28 @@ function withAlertChannel(trigger: Notifications.NotificationTriggerInput): Noti
   return { ...trigger, channelId: ALERT_CHANNEL } as Notifications.NotificationTriggerInput
 }
 
+let canalPronto: Promise<void> | null = null
+
+/** Agenda com o canal já criado (no Android, aviso num canal que não existe some sem erro) e deixa a falha no log. */
+async function agendar(req: Notifications.NotificationRequestInput): Promise<string | null>
+{
+  canalPronto ??= setNativeAndroidChannel().catch((e) =>
+  {
+    canalPronto = null
+    console.warn('[avisos] canal', e)
+  })
+  await canalPronto
+  try
+  {
+    return await Notifications.scheduleNotificationAsync(req)
+  }
+  catch (e)
+  {
+    console.warn('[avisos] agendar', req.identifier ?? '', e)
+    return null
+  }
+}
+
 export type NativePushResponse = {
   actionIdentifier: string
   url: string | null
@@ -33,6 +55,8 @@ export type NativePushResponse = {
   taskId: string | null
   /** "YYYY-MM-DDTHH:MM" do aviso de tarefa que tocou */
   avisoAt: string | null
+  /** remédio adiado pela tela de Saúde (aviso local) */
+  medId: number | null
 }
 
 function toResponse(response: Notifications.NotificationResponse): NativePushResponse
@@ -47,6 +71,7 @@ function toResponse(response: Notifications.NotificationResponse): NativePushRes
     notificationId: response.notification.request.identifier,
     taskId: str(data.taskId),
     avisoAt: str(data.avisoAt),
+    medId: typeof data.medId === 'number' ? data.medId : null,
   }
 }
 
@@ -163,7 +188,7 @@ export async function sendTestAlert(): Promise<boolean>
   const granted = await requestNativePushPermission()
   if (!granted) return false
   await setNativeAndroidChannel()
-  await Notifications.scheduleNotificationAsync({
+  await agendar({
     content: {
       title: 'SunFy',
       body: 'Aviso de teste. Ícone e texto, como qualquer app.',
@@ -176,6 +201,37 @@ export async function sendTestAlert(): Promise<boolean>
     }),
   })
   return true
+}
+
+const TESTE_ID = 'sunfy-teste-1min'
+
+/** Teste pelo mesmo caminho dos avisos reais: agendado para daqui a 1 minuto, com a tela apagada vale. */
+export async function testarAvisoEmUmMinuto(): Promise<boolean>
+{
+  const granted = await requestNativePushPermission()
+  if (!granted) return false
+  const id = await agendar({
+    identifier: TESTE_ID,
+    content: { title: 'SunFy', body: 'Teste de aviso: se chegou na hora, os avisos estão funcionando.', sound: 'default' },
+    trigger: withAlertChannel({ type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(Date.now() + 60000) }),
+  })
+  return id != null
+}
+
+export type AvisosAgendados = { permissao: string; total: number; tarefas: number; blocos: number; ritmo: number }
+
+export async function contarAvisosAgendados(): Promise<AvisosAgendados>
+{
+  const { status } = await Notifications.getPermissionsAsync()
+  const all = await Notifications.getAllScheduledNotificationsAsync().catch(() => [])
+  const com = (prefixos: string[]) => all.filter((n) => prefixos.some((p) => n.identifier.startsWith(p))).length
+  return {
+    permissao: status,
+    total: all.length,
+    tarefas: com(['sunfy-aviso-', 'axel-lembrete-']),
+    blocos: com(['mundo-bloco-', 'axel-trans-']),
+    ritmo: com(['axel-cadence-']),
+  }
 }
 
 export async function getNativeExpoPushToken(projectId?: string): Promise<string>
@@ -234,15 +290,15 @@ export async function syncMorningCheckInReminder(missing: { sleep: boolean; mood
   at.setSeconds(0, 0)
   at.setHours(8, 30, 0, 0)
   if (at.getTime() <= Date.now() + 30000) at.setDate(at.getDate() + 1)
-  const body = missing.sleep && missing.mood
-    ? 'Falta o sono e o humor.'
+  const { title, body } = missing.sleep && missing.mood
+    ? { title: 'Bom dia. Como foi a noite?', body: 'Anote o sono e como você acordou. Leva uns segundos e ajuda a entender seus dias.' }
     : missing.sleep
-      ? 'Falta o sono.'
-      : 'Falta o humor.'
-  await Notifications.scheduleNotificationAsync({
+      ? { title: 'Bom dia. Quanto você dormiu?', body: 'Anote o sono de hoje. Leva uns segundos.' }
+      : { title: 'Como você está hoje?', body: 'Um toque registra o humor. Não tem resposta certa.' }
+  await agendar({
     identifier: CHECKIN_ID,
     content: {
-      title: 'SunFy',
+      title,
       body,
       sound: 'default',
       data: { url: '/(tabs)/saude' },
@@ -257,10 +313,10 @@ export async function scheduleEveningPlanReminder(hour: number, minute: number):
   const granted = await requestNativePushPermission()
   if (!granted) return false
   await Notifications.cancelScheduledNotificationAsync(EVENING_ID).catch(() => undefined)
-  await Notifications.scheduleNotificationAsync({
+  await agendar({
     identifier: EVENING_ID,
     content: {
-      title: 'Planejar amanhã, com calma',
+      title: 'Planejar amanhã',
       body: 'Uns 3 minutos para o Axel deixar o seu amanhã do tamanho certo.',
       data: { url: '/planejar-amanha' },
     },
@@ -285,7 +341,7 @@ export async function scheduleMorningFirstStep(when: Date, firstStep: string): P
   const granted = await requestNativePushPermission()
   if (!granted) return
   await Notifications.cancelScheduledNotificationAsync(MORNING_ID).catch(() => undefined)
-  await Notifications.scheduleNotificationAsync({
+  await agendar({
     identifier: MORNING_ID,
     content: {
       title: 'Seu primeiro passo de hoje',
@@ -305,7 +361,7 @@ export async function scheduleFocusEnd(seconds: number, taskTitle: string | null
   if (seconds < 5) return
   const perm = await Notifications.getPermissionsAsync()
   if (!perm.granted) return
-  await Notifications.scheduleNotificationAsync({
+  await agendar({
     identifier: FOCUS_END_ID,
     content: {
       title: 'O tempo do foco acabou',
@@ -341,7 +397,7 @@ export async function scheduleTransitionAlerts(alerts: { at: Date; title: string
   for (const a of alerts)
   {
     if (a.at.getTime() <= now + 30000) continue
-    await Notifications.scheduleNotificationAsync({
+    await agendar({
       identifier: `${TRANSITION_PREFIX}${i}`,
       content: { title: a.title, body: a.body, data: { url: '/' } },
       trigger: withAlertChannel({ type: Notifications.SchedulableTriggerInputTypes.DATE, date: a.at }),
@@ -360,7 +416,7 @@ export async function showStickyPlan(title: string, body: string): Promise<void>
   const perm = await Notifications.getPermissionsAsync()
   if (!perm.granted) return
   lastStickyTitle = title
-  await Notifications.scheduleNotificationAsync({
+  await agendar({
     identifier: STICKY_ID,
     content: {
       title,
@@ -406,7 +462,7 @@ export async function scheduleTaskReminder(input: {
   if (!granted) return false
   const identifier = `${TASK_REMINDER_PREFIX}${input.id}`
   await Notifications.cancelScheduledNotificationAsync(identifier).catch(() => undefined)
-  await Notifications.scheduleNotificationAsync({
+  await agendar({
     identifier,
     content: {
       title: input.title,
@@ -449,7 +505,7 @@ export async function scheduleBlocoReminders(items: BlocoReminder[]): Promise<vo
   if (!granted) return
   for (const i of upcoming)
   {
-    await Notifications.scheduleNotificationAsync({
+    await agendar({
       identifier: `${BLOCO_PREFIX}${i.key}`,
       content: { title: i.title, body: i.body, sound: 'default', data: { url: i.url } },
       trigger: withAlertChannel({ type: Notifications.SchedulableTriggerInputTypes.DATE, date: i.at }),
@@ -480,7 +536,7 @@ export async function scheduleCadenceAlerts(cadence: NotifyCadence, notices: Cad
   for (const n of notices)
   {
     if (n.at.getTime() <= Date.now() + 30000) continue
-    await Notifications.scheduleNotificationAsync({
+    await agendar({
       identifier: `${CADENCE_PREFIX}${n.key}`,
       content: {
         title: n.title,
@@ -492,6 +548,31 @@ export async function scheduleCadenceAlerts(cadence: NotifyCadence, notices: Cad
       trigger: withAlertChannel({ type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at }),
     }).catch(() => undefined)
   }
+}
+
+/** Remédio adiado pela tela de Saúde: um aviso local daqui a alguns minutos, com Feito e Adiar. */
+export async function adiarRemedio(input: { medId: number; nome: string; minutos: number }): Promise<Date | null>
+{
+  const granted = await requestNativePushPermission()
+  if (!granted) return null
+  const at = new Date(Date.now() + input.minutos * 60000)
+  const id = await agendar({
+    identifier: `med-adiado-${input.medId}`,
+    content: {
+      title: `Hora de tomar ${input.nome}`,
+      body: `Você adiou ${input.minutos} min. Quando tomar, toque em Feito.`,
+      sound: 'default',
+      categoryIdentifier: MED_CATEGORY,
+      data: { url: '/(tabs)/saude', medId: input.medId },
+    },
+    trigger: withAlertChannel({ type: Notifications.SchedulableTriggerInputTypes.DATE, date: at }),
+  })
+  return id ? at : null
+}
+
+export async function cancelarRemedioAdiado(medId: number): Promise<void>
+{
+  await Notifications.cancelScheduledNotificationAsync(`med-adiado-${medId}`).catch(() => undefined)
 }
 
 const AVISO_PREFIX = 'sunfy-aviso-'
@@ -555,7 +636,7 @@ export async function syncTaskAvisos(items: TaskAviso[]): Promise<void>
   for (const [identifier, i] of desejados)
   {
     if (existentes.has(identifier)) continue
-    await Notifications.scheduleNotificationAsync({
+    await agendar({
       identifier,
       content: {
         title: i.title,

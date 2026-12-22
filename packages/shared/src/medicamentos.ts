@@ -35,9 +35,9 @@ export type MedRefillAlert = {
 export function demoMedicamentos(): Medicamento[]
 {
   return [
-    { id: 1, nome: 'Xarope de exemplo', horario: '09:40', tomado: true },
-    { id: 2, nome: 'Comprimido modelo', horario: '14:20', tomado: false },
-    { id: 3, nome: 'Spray de demonstração', horario: '19:05', tomado: false },
+    { id: 1, nome: 'Vitamina D', horario: '08:00', tomado: true },
+    { id: 2, nome: 'Losartana 50 mg', horario: '08:00', tomado: true },
+    { id: 3, nome: 'Magnésio', horario: '21:00', tomado: false },
   ]
 }
 

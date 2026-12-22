@@ -68,7 +68,7 @@ O que aconteceu num dia fica em `public.bloco_marcas`: feito, pulado, ou hora di
 
 RLS: só o dono (`user_id = auth.uid()`), e a sessão precisa passar no 2FA (`mfa_session_ok`, migration 075). Não existe rota de API que crie bloco. Quem grava é o app logado, em `apps/mobile/src/lib/sync/blocos.ts` (`upsertBloco`).
 
-Avisos de bloco: o app pede aviso local. No site e no iPhone, um cron no Supabase chama `POST` não, `GET` em `/api/cron/push-blocos` a cada 5 minutos (`supabase/snippets/agendar_avisos_meu_mundo.sql`). O segredo é `CRON_SECRET` da Vercel, no header `Authorization: Bearer …`. A tabela `bloco_avisos_enviados` só evita repetir o push. Ela não cria compromisso.
+Avisos de bloco: o app pede aviso local. No site e no iPhone, um cron no Supabase chama `POST` não, `GET` em `/api/cron/tick` a cada 5 minutos (`supabase/snippets/agendar_avisos.sql`), que também manda tarefas, remédio, contas e resumo. O segredo é `CRON_SECRET` da Vercel, no header `Authorization: Bearer …`. A tabela `bloco_avisos_enviados` só evita repetir o push. Ela não cria compromisso.
 
 ---
 
@@ -243,7 +243,7 @@ A e B são "enviar para o Sunfy". C é "o Sunfy olhar o outro calendário".
 | Gravar prazo com hora | `apps/mobile/src/lib/sync/tasks.ts` (`dueComHora`, `parseHoraMinutos`) |
 | Tipo da tarefa no app | `packages/shared/src/tasks.ts` |
 | Schema do bloco | `supabase/migrations/083_meu_mundo.sql` |
-| Avisos do bloco | `supabase/migrations/084_meu_mundo_avisos.sql`, `api/_lib/handlers/cron/push-blocos.js`, `supabase/snippets/agendar_avisos_meu_mundo.sql` |
+| Avisos do bloco | `supabase/migrations/084_meu_mundo_avisos.sql`, `api/_lib/handlers/cron/push-blocos.js`, `supabase/snippets/agendar_avisos.sql` |
 | Duração da tarefa | `supabase/migrations/082_pendencias_banco.sql` |
 | Dedup `external_ref` | `supabase/migrations/044_tarefa_horizon_override.sql` |
 | Insert da tarefa vinda de fora | `api/_lib/insertTriagedTask.js` |

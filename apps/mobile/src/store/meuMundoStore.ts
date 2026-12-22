@@ -78,8 +78,10 @@ function reminders(blocos: Bloco[], marcas: BlocoMarca[]): BlocoReminder[]
       out.push({
         key: `${o.bloco.id}-${o.dia}-a`,
         at: new Date(start.getTime() - o.bloco.avisoMinutos * 60000),
-        title: o.bloco.avisoMinutos === 0 ? `Agora: ${o.bloco.titulo}` : `Daqui a ${o.bloco.avisoMinutos} min: ${o.bloco.titulo}`,
-        body: o.inicio != null ? minutesToLabel(o.inicio) : '',
+        title: o.bloco.avisoMinutos === 0 ? `${o.bloco.titulo} começa agora` : `${o.bloco.titulo} em ${o.bloco.avisoMinutos} min`,
+        body: o.bloco.avisoMinutos === 0
+          ? `Até ${minutesToLabel((o.fim ?? o.inicio) % 1440)}. Se agora não der, dá para encaixar depois.`
+          : `Das ${minutesToLabel(o.inicio)} às ${minutesToLabel((o.fim ?? o.inicio) % 1440)}. Dá tempo de fechar o que está fazendo.`,
         url,
       })
     }

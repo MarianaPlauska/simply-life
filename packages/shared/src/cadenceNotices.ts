@@ -22,9 +22,8 @@ export type CadenceInput = {
 
 type Item = { titulo: string; inicio: number | null }
 
-const GENERIC_WEEK = 'Sua semana está organizada no SunFy. Abra quando fizer sentido.'
+const GENERIC_WEEK = 'Uma semana nova começou. Quando quiser, dá uma olhada no que vem e escolha o que importa.'
 const BATCH_DAYS = 5
-const TITLE = 'SunFy'
 
 function at(dia: string, hour: number): Date
 {
@@ -56,7 +55,7 @@ export function avisoManha(dia: string, input: CadenceInput): string | null
   const itens = itensDoDia(dia, input)
   if (!itens.length) return null
   const first = itens[0]
-  return `Hoje: ${coisas(itens.length)}. ${first.inicio != null ? `Começa com ${first.titulo} às ${horaCurtaPt(first.inicio)}.` : `A primeira é ${first.titulo}.`}`
+  return `Hoje: ${coisas(itens.length)}. ${first.inicio != null ? `Começa com ${first.titulo} às ${horaCurtaPt(first.inicio)}.` : `A primeira é ${first.titulo}.`} Uma de cada vez.`
 }
 
 /** 15h: o que ainda está pela frente; sem nada, a descoberta da carta (se houver). */
@@ -116,17 +115,17 @@ export function avisoSemana(segunda: string, input: CadenceInput): string | null
 /** O primeiro horário do dia que ainda vai chegar e tem algo real. Os outros ficam quietos. */
 function primeiroAvisoDoDia(dia: string, input: CadenceInput, soon: number): CadenceNotice | null
 {
-  const slots: { h: number; body: string | null; url: string }[] = [
-    { h: 9, body: avisoManha(dia, input), url: '/' },
-    { h: 15, body: avisoTarde(dia, input), url: '/' },
-    { h: 21, body: avisoNoite(addDaysIso(dia, 1), input), url: '/planejar-amanha' },
+  const slots: { h: number; title: string; body: string | null; url: string }[] = [
+    { h: 9, title: 'Bom dia. Seu dia de hoje', body: avisoManha(dia, input), url: '/' },
+    { h: 15, title: 'Como está a tarde?', body: avisoTarde(dia, input), url: '/' },
+    { h: 21, title: 'Uma olhada no amanhã', body: avisoNoite(addDaysIso(dia, 1), input), url: '/planejar-amanha' },
   ]
   for (const s of slots)
   {
     if (!s.body) continue
     const when = at(dia, s.h)
     if (when.getTime() <= soon) continue
-    return { key: `${dia}-${s.h}`, at: when, title: TITLE, body: s.body, url: s.url }
+    return { key: `${dia}-${s.h}`, at: when, title: s.title, body: s.body, url: s.url }
   }
   return null
 }

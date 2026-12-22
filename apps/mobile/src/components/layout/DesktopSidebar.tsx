@@ -125,7 +125,7 @@ export function DesktopSidebar()
             <View style={{ flex: 1 }}>
               <SunFyWordmark
                 color={CREAM}
-                style={{ fontFamily: 'Fraunces_500Medium', fontSize: 16, lineHeight: 20, letterSpacing: -0.2 }}
+                style={{ fontSize: 18, lineHeight: 22, letterSpacing: -0.3 }}
               />
             </View>
           ) : null}

@@ -36,9 +36,10 @@ import {
   type AppModuleGroup,
   type AppModuleId,
 } from '../src/lib/appModules'
-import { registerExpoPushAsync, unregisterExpoPushAsync } from '../src/lib/pushRegister'
+import { registerExpoPushAsync } from '../src/lib/pushRegister'
 import { scheduleCadenceAlerts } from '../src/lib/pushNotifications'
-import { sendTestAlert } from '../src/lib/pushNotifications'
+import { AvisosDiagnostico } from '../src/components/settings/AvisosDiagnostico'
+import { AvisoPadraoTarefa } from '../src/components/settings/AvisoPadraoTarefa'
 import { ModulePicker } from '../src/components/onboarding/ModulePicker'
 import { OnbBlock } from '../src/components/onboarding/OnbStep'
 import { OnbChoice } from '../src/components/onboarding/OnbChoice'
@@ -347,6 +348,12 @@ export default function PreferenciasScreen()
 
         {tab === 'alertas' && (
           <View style={{ gap: space.md }}>
+            <OnbBlock title="Este aparelho">
+              <AvisosDiagnostico />
+            </OnbBlock>
+            <OnbBlock title="Aviso padrão das tarefas" hint="Já vem marcado quando a tarefa tem hora. Dá para trocar em cada uma.">
+              <AvisoPadraoTarefa />
+            </OnbBlock>
             <OnbBlock
               title="Ritmo dos alertas"
               hint="Avisos demais aumentam tensão. Silêncio das 22h às 8h; três leituras por dia: 9h, 15h e 21h."
@@ -357,22 +364,22 @@ export default function PreferenciasScreen()
                   kind="radio"
                   title={opt.label}
                   hint={opt.hint}
-                  selected={(prefs.notify_cadence || 'off') === opt.id}
+                  selected={(prefs.notify_cadence || 'once') === opt.id}
                   onPress={() =>
                   {
                     const next = opt.id as NotifyCadence
                     const where = Platform.OS === 'web' ? 'neste navegador' : 'no celular'
-                    // web: pedir permissão já, ainda dentro do toque (o Safari exige)
-                    const action = next === 'off' ? unregisterExpoPushAsync() : registerExpoPushAsync(true)
                     void patch({ notify_cadence: next })
-                    void Promise.resolve(action).then((res) =>
+                    // desligar o ritmo não desliga o push: remédio, tarefa e bloco continuam chegando
+                    if (next === 'off')
                     {
-                      if (next === 'off')
-                      {
-                        void scheduleCadenceAlerts('off')
-                        setPushMsg(`Alertas ${where} desligados.`)
-                        return
-                      }
+                      void scheduleCadenceAlerts('off')
+                      setPushMsg(`Resumos ${where} desligados. Remédio e avisos de tarefa continuam.`)
+                      return
+                    }
+                    // web: pedir permissão já, ainda dentro do toque (o Safari exige)
+                    void registerExpoPushAsync(true).then((res) =>
+                    {
                       const r = res as { ok: boolean; error?: string }
                       if (r.ok) void scheduleCadenceAlerts(next)
                       setPushMsg(r.ok
@@ -383,24 +390,6 @@ export default function PreferenciasScreen()
                 />
               ))}
               {pushMsg ? <Text variant="caption">{pushMsg}</Text> : null}
-              <PrimaryButton
-                label="Testar aviso agora"
-                variant="secondary"
-                onPress={() =>
-                {
-                  if (Platform.OS === 'web')
-                  {
-                    setPushMsg('Aviso de verdade só chega no app instalado no celular.')
-                    return
-                  }
-                  void sendTestAlert().then((ok) =>
-                  {
-                    setPushMsg(ok
-                      ? 'Notificação enviada, com ícone e texto. Se o Não perturbe estiver ligado, use o botão abaixo e ative o SunFy.'
-                      : 'O celular ainda não autorizou avisos. Toque em abrir ajustes e permita notificações.')
-                  })
-                }}
-              />
               {Platform.OS === 'android' ? (
                 <PrimaryButton
                   label="Deixar passar no Não perturbe"

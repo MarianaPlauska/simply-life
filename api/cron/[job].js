@@ -7,6 +7,8 @@ import pushBlocos from '../_lib/handlers/cron/push-blocos.js';
 import daily from '../_lib/handlers/cron/daily.js';
 import demoReset from '../_lib/handlers/cron/demo-reset.js';
 import weeklyDigest from '../_lib/handlers/cron/weekly-digest.js';
+import pushTarefas from '../_lib/handlers/cron/push-tarefas.js';
+import tick from '../_lib/handlers/cron/tick.js';
 
 const ROUTES = {
   daily,
@@ -14,6 +16,8 @@ const ROUTES = {
   'push-bills': pushBills,
   'push-health': pushHealth,
   'push-blocos': pushBlocos,
+  'push-tarefas': pushTarefas,
+  tick,
   'demo-reset': demoReset,
   'weekly-digest': weeklyDigest,
 };

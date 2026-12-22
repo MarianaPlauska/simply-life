@@ -127,7 +127,7 @@ export function HealthStartForm({ value, onChange, enabled, showMeds = true }: P
           ))}
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-end' }}>
             <View style={{ flex: 2 }}>
-              <Field label="Nome" value={medName} onChangeText={setMedName} placeholder="Xarope de exemplo" />
+              <Field label="Nome" value={medName} onChangeText={setMedName} placeholder="Vitamina D" />
             </View>
             <View style={{ flex: 1 }}>
               <MedTimeField label="Horário" value={medTime} onChange={setMedTime} />

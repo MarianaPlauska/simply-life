@@ -11,6 +11,7 @@ import { HealthTodayTab } from '../../src/components/health/HealthTodayTab'
 import { HealthCuidadosTab } from '../../src/components/health/HealthCuidadosTab'
 import { HealthDiaryTab } from '../../src/components/health/HealthDiaryTab'
 import { HealthApoioTab } from '../../src/components/health/HealthApoioTab'
+import { RemediosDeHoje } from '../../src/components/health/RemediosDeHoje'
 import {
   type HealthSection,
   type CuidadosTab,
@@ -88,6 +89,9 @@ export default function SaudeScreen()
       <TabShell>
         {/* Título fixo "Saúde": a aba interna já diz Diário/Hoje/Cuidados/Apoio. */}
         <ScreenIntro title="Saúde" right={<HeaderPlus kind="note" />} />
+
+        {/* remédio é o que não pode esperar: fica acima das abas, em qualquer uma */}
+        {modules.on('meds') ? <RemediosDeHoje /> : null}
 
         {desk ? null : (
           <SubNavTabs

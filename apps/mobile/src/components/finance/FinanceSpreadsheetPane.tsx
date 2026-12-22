@@ -87,7 +87,7 @@ export function FinanceSpreadsheetPane()
       ) : null}
       <PrimaryButton label="Incluir na planilha" onPress={() => void addRow()} />
       {msg ? (
-        <Text variant="caption" color={colors.axel}>
+        <Text variant="caption" color={colors.brandInk}>
           {msg}
         </Text>
       ) : null}

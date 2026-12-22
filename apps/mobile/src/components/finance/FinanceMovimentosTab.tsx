@@ -99,8 +99,8 @@ export function FinanceMovimentosTab({ subTab, onSubTabChange, summary }: Props)
             opacity: pressed ? 0.65 : 1,
           })}
         >
-          <Icon name="remove" size={16} weight="regular" color={colors.axel} />
-          <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+          <Icon name="remove" size={16} weight="regular" color={colors.brandInk} />
+          <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>
             Gasto
           </Text>
         </Pressable>
@@ -372,8 +372,8 @@ function FinanceMovimentosDesk({
             opacity: pressed ? 0.65 : 1,
           })}
         >
-          <Icon name="remove" size={16} weight="regular" color={colors.axel} />
-          <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+          <Icon name="remove" size={16} weight="regular" color={colors.brandInk} />
+          <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>
             Gasto
           </Text>
         </Pressable>

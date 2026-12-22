@@ -11,6 +11,7 @@ import { sendPushToSubscriptions } from '../../sendPushFanout.js';
 import { enrichPushPayload } from '../../pushActionPayload.js';
 import { isPushSnoozed } from '../../pushSnooze.js';
 import { prefsNotifyCadence, canPushFinance } from '../../notifyCadence.js';
+import { relogioDeSaoPaulo } from '../../fusoServidor.js';
 
 export default async function handler(req, res)
 {
@@ -51,7 +52,9 @@ export default async function handler(req, res)
     byUser.get(row.user_id).push(row);
   }
 
-  const reference = new Date();
+  const now = new Date();
+  // datas de vencimento e chave do mês no calendário de São Paulo; janela de horário pelo instante real
+  const reference = relogioDeSaoPaulo(now);
   const summary = [];
 
   for (const [userId, userSubs] of byUser.entries())
@@ -64,7 +67,7 @@ export default async function handler(req, res)
         .eq('user_id', userId)
         .maybeSingle();
       const cadence = prefsNotifyCadence(prefsRow?.prefs);
-      if (cadence === 'off' || !canPushFinance(prefsRow?.prefs, reference))
+      if (cadence === 'off' || !canPushFinance(prefsRow?.prefs, now))
       {
         summary.push({
           user_id: userId,
@@ -101,7 +104,7 @@ export default async function handler(req, res)
           continue;
         }
 
-        if (await isPushSnoozed(supabase, userId, key, reference))
+        if (await isPushSnoozed(supabase, userId, key, now))
         {
           skipped += 1;
           continue;

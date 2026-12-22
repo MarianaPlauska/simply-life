@@ -201,7 +201,7 @@ export function FinanceCardDetailSheet({
                       backgroundColor: colors.elevated,
                     }}
                   >
-                    <Icon name={a.icon} size={20} color={colors.axel} />
+                    <Icon name={a.icon} size={20} color={colors.brandInk} />
                   </View>
                   <Text variant="micro" muted style={{ fontWeight: '600' }}>
                     {a.label}

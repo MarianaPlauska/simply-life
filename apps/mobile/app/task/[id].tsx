@@ -28,6 +28,7 @@ import { TaskClockCard, TaskWaitPanel } from '../../src/components/kanban/TaskWa
 import { openFocusForTask } from '../../src/lib/openFocus'
 import { ContextoDoItem } from '../../src/components/tarefas/ContextoDoItem'
 import { PassosInline } from '../../src/components/tarefas/PassosInline'
+import { TaskAvisoLinha } from '../../src/components/tarefas/TaskAvisoLinha'
 
 type DetailTab = 'analise' | 'status' | 'detalhes' | 'anotacoes' | 'espera'
 
@@ -294,6 +295,7 @@ export default function TaskDetailScreen()
               }}
             >
               <TaskDetailEditor task={task} isGuest={isGuest} parte="propriedades" />
+              <TaskAvisoLinha task={task} />
               <View style={{ marginTop: 'auto' }}>{excluir}</View>
             </View>
           </View>
@@ -304,6 +306,7 @@ export default function TaskDetailScreen()
             {subtarefas}
             <ContextoDoItem anotacao={task.anotacao} />
             <TaskDetailEditor task={task} isGuest={isGuest} />
+            <TaskAvisoLinha task={task} />
             {excluir}
           </View>
         ) : null}

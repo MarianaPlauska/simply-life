@@ -30,6 +30,7 @@ import { HomeWeatherChip } from '../dashboard/HomeWeatherChip'
 import { CircleCornerButton } from '../social/CircleCornerButton'
 import { MoodFaceRow } from '../MoodFace'
 import { LadoDoDia } from './LadoDoDia'
+import { HojeDinheiroSaude } from './HojeDinheiroSaude'
 import { PassosInline } from '../tarefas/PassosInline'
 import { AguaRapida, AxelLinha, EloResumo, PlanoDaNoite } from './InicioExtras'
 import { AdiarSheet } from './AdiarSheet'
@@ -152,7 +153,6 @@ export function InicioScreen()
   const refreshAll = useDataStore((s) => s.refreshAll)
   const toggleTaskDone = useDataStore((s) => s.toggleTaskDone)
   const patchTask = useDataStore((s) => s.patchTask)
-  const removeTask = useDataStore((s) => s.removeTask)
   const addTask = useDataStore((s) => s.addTask)
   const addHumor = useDataStore((s) => s.addHumor)
   const sleepHours = useBodyWeekStore((s) => s.sleepHours)
@@ -166,9 +166,10 @@ export function InicioScreen()
   const phoneEvents = useMeuMundoStore((s) => s.phoneEvents) ?? []
   const prefs = usePrefsStore((s) => s.prefs)
   const hydratePrefs = usePrefsStore((s) => s.hydrate)
-  const { layout } = useWorkspace()
-  const duas = layout.colunasInicio === 2
-  // tablet em retrato: uma coluna, com semana e nota abaixo do Elo para não sobrar meia tela vazia
+  const { layout, width } = useWorkspace()
+  // DESIGN.md: 720 ou mais de largura útil (sem a barra fechada de 76) já abre as duas colunas, também em retrato
+  const duas = layout.colunasInicio === 2 || (layout.classe === 'tablet' && width - 76 >= 720)
+  // abaixo disso, semana e nota ficam abaixo do Elo para não sobrar meia tela vazia
   const resumoAbaixo = !duas && layout.classe !== 'compact'
   const [passosDe, setPassosDe] = useState<string | null>(null)
   const [adiando, setAdiando] = useState<MobileTask | null>(null)
@@ -201,14 +202,6 @@ export function InicioScreen()
       if (compraTimer.current) clearTimeout(compraTimer.current)
     }
   }, [])
-
-  const excluirDireto = (task: MobileTask) =>
-  {
-    if (undoTimer.current) clearTimeout(undoTimer.current)
-    void removeTask(task.id, isGuest)
-    setExcluida(task)
-    undoTimer.current = setTimeout(() => setExcluida(null), 6000)
-  }
 
   const desfazerExclusao = () =>
   {
@@ -434,21 +427,6 @@ export function InicioScreen()
                     >
                       <Icon name="arrow-redo-outline" size={18} color={colors.inkMuted} />
                     </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Excluir ${task.titulo}`}
-                      onPress={() => excluirDireto(task)}
-                      hitSlop={6}
-                      style={({ pressed }) => ({
-                        width: 36,
-                        height: 44,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        opacity: pressed ? 0.5 : 0.7,
-                      })}
-                    >
-                      <Icon name="trash" size={16} color={colors.inkFaint} />
-                    </Pressable>
                   </View>
                 )
               })}
@@ -588,51 +566,23 @@ export function InicioScreen()
                       {quando}
                     </Text>
                   ) : null}
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Focar"
-                    onPress={() => openFocusForTask(router, task.id)}
-                    hitSlop={6}
-                    style={({ pressed }) => ({
-                      width: 40,
-                      height: 44,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      opacity: pressed ? 0.5 : 0.8,
-                    })}
-                  >
-                    <Icon name="play" weight="regular" size={18} color={colors.inkMuted} />
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Adiar ${task.titulo}`}
-                    onPress={() => setAdiando(task)}
-                    hitSlop={6}
-                    style={({ pressed }) => ({
-                      width: 40,
-                      height: 44,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      opacity: pressed ? 0.5 : 0.8,
-                    })}
-                  >
-                    <Icon name="arrow-redo-outline" size={18} color={colors.inkMuted} />
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Excluir ${task.titulo}`}
-                    onPress={() => excluirDireto(task)}
-                    hitSlop={6}
-                    style={({ pressed }) => ({
-                      width: 36,
-                      height: 44,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      opacity: pressed ? 0.5 : 0.7,
-                    })}
-                  >
-                    <Icon name="trash" size={16} color={colors.inkFaint} />
-                  </Pressable>
+                  {meta.durationMin ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Focar em ${task.titulo}`}
+                      onPress={() => openFocusForTask(router, task.id)}
+                      hitSlop={6}
+                      style={({ pressed }) => ({
+                        width: 40,
+                        height: 44,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        opacity: pressed ? 0.5 : 0.8,
+                      })}
+                    >
+                      <Icon name="play" weight="regular" size={18} color={colors.inkMuted} />
+                    </Pressable>
+                  ) : null}
                 </View>
                 {abertos ? <PassosInline task={task} recuo={48} /> : null}
                 </View>
@@ -788,7 +738,7 @@ export function InicioScreen()
                         opacity: salvandoHumor ? 0.5 : pressed ? 0.7 : 1,
                       })}
                     >
-                      <Text variant="label" color={colors.axel}>
+                      <Text variant="label" color={colors.brandInk}>
                         {salvandoHumor ? 'Salvando...' : 'Salvar'}
                       </Text>
                     </Pressable>
@@ -802,6 +752,7 @@ export function InicioScreen()
               ) : null}
             </View>
           ) : null}
+          <HojeDinheiroSaude hoje={hoje} />
           <AguaRapida />
           <EloResumo />
           {resumoAbaixo ? <LadoDoDia tasks={tasks} humores={humor.map((h) => h.humor)} hoje={hoje} compacto /> : null}

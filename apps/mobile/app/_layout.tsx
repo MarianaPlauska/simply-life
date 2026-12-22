@@ -60,7 +60,7 @@ function RootNavigator()
   const markOpen = useActivityStore((s) => s.markOpen)
   usePushBootstrap()
   useOfflineSync()
-  const notifyCadence = usePrefsStore((s) => s.prefs.notify_cadence)
+  const notifyCadence = usePrefsStore((s) => s.prefs.notify_cadence) || 'once'
   // fundo da navegação (atrás das telas e na troca entre elas) nas cores do app, não no cinza padrão
   const navTheme = useMemo(() =>
   {

@@ -106,7 +106,7 @@ export function FinanceCardEditSheet({
             }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Icon name="card-outline" size={20} color={colors.axel} />
+              <Icon name="card-outline" size={20} color={colors.brandInk} />
               <Text variant="section" style={{ flex: 1 }}>
                 {isCreate ? 'Novo cartão' : 'Personalizar cartão'}
               </Text>

@@ -106,7 +106,7 @@ export function FinanceCsvPanel()
         />
         <PrimaryButton label="Importar" loading={busy} onPress={() => void importCsv()} />
         {msg ? (
-          <Text variant="caption" color={colors.axel}>
+          <Text variant="caption" color={colors.brandInk}>
             {msg}
           </Text>
         ) : null}

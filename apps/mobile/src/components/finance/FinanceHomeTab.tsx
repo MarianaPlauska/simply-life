@@ -27,6 +27,7 @@ import { FinanceCardLedgerSheet } from './FinanceCardLedgerSheet'
 import { FinanceTxEditSheet } from './FinanceTxEditSheet'
 import { MonthProjectionCard, SalaryConfirmCard } from './FinanceForecastCards'
 import { FinanceBalancePanel } from './FinanceBalancePanel'
+import { FinanceMes } from './FinanceMes'
 import { useWebDesk } from '../dashboard/web/webBox'
 import { useFinanceDeskGrid } from './desk/deskLayout'
 import { DeskPanelHeader } from './desk/DeskPanelHeader'
@@ -40,7 +41,7 @@ type Props = {
 }
 
 /**
- * Início da Carteira: saldo plano + últimos lançamentos sem cards.
+ * Início da Carteira: saldo, o mês (a pagar e por categoria) e os últimos lançamentos.
  * Cartões abre ao tocar em Cartões.
  */
 export function FinanceHomeTab({
@@ -248,8 +249,8 @@ export function FinanceHomeTab({
           onPress={() => openCapture('expense', null, { studio: true })}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
         >
-          <Icon name="remove" size={16} weight="regular" color={colors.axel} />
-          <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+          <Icon name="remove" size={16} weight="regular" color={colors.brandInk} />
+          <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>
             Gasto
           </Text>
         </PressableScale>
@@ -343,8 +344,8 @@ export function FinanceHomeTab({
               onPress={() => openCapture('expense', null, { studio: true })}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40, opacity: pressed ? 0.65 : 1 })}
             >
-              <Icon name="remove" size={16} weight="regular" color={colors.axel} />
-              <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>Gasto</Text>
+              <Icon name="remove" size={16} weight="regular" color={colors.brandInk} />
+              <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>Gasto</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -387,6 +388,9 @@ export function FinanceHomeTab({
           <View style={[deskGrid.span2, { paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.hairline }]}>
             <MonthProjectionCard />
           </View>
+          <View style={[deskGrid.span2, { paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.hairline }]}>
+            <FinanceMes />
+          </View>
           <View style={deskGrid.span2}>
             <DeskPanelHeader title="Últimos lançamentos" actionLabel="Ver extrato" onAction={onGoMovimentos} />
             {recentDesk.length === 0 ? (
@@ -409,6 +413,7 @@ export function FinanceHomeTab({
         <View style={{ flex: 1, minWidth: 0, maxWidth: 520, gap: space.md }}>
           {blocoSaldo}
           <SalaryConfirmCard />
+          <FinanceMes />
         </View>
         <View style={{ flex: 1, minWidth: 0, borderLeftWidth: 1, borderLeftColor: colors.hairline, paddingLeft: space.xl }}>
           {blocoTransacoes}
@@ -424,6 +429,7 @@ export function FinanceHomeTab({
       <View style={{ gap: space.md, width: '100%', maxWidth: isDesktop ? 560 : undefined }}>
         {blocoSaldo}
         <SalaryConfirmCard />
+        <FinanceMes />
         {blocoTransacoes}
       </View>
       {sheets}

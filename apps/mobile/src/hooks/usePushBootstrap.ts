@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 import { adiarParaAmanha, localTodayIso, type MobileTask } from '@simply-life/shared'
 import { useAuthStore } from '../store/authStore'
 import { useDataStore } from '../store/dataStore'
+import { useHealthExtrasStore } from '../store/healthExtrasStore'
 import { readDumpLocally } from '../lib/dumpCaptureApi'
 import { usePrefsStore } from '../store/prefsStore'
 import {
@@ -13,6 +14,7 @@ import {
 } from '../lib/pushRegister'
 import { mapPushUrlToRoute } from '../lib/pushDeepLink'
 import {
+  adiarRemedio,
   addNativePushResponseListener,
   clearLastNativePushResponse,
   confirmStickyNote,
@@ -23,6 +25,26 @@ import {
 } from '../lib/pushNotifications'
 
 const TAREFA_ACOES = new Set(['tarefa-feito', 'tarefa-adiar'])
+
+/** Feito / Adiar do aviso local de remédio (o do servidor vem com actionToken). */
+async function agirNoRemedio(payload: NativePushResponse): Promise<void>
+{
+  const medId = payload.medId
+  if (medId == null) return
+  const med = useDataStore.getState().medicamentos.find((m) => m.id === medId)
+  if (payload.actionIdentifier === 'done')
+  {
+    if (med && !med.tomado) await useDataStore.getState().toggleMedicamento(medId, useAuthStore.getState().isGuest)
+    // app aberto pela notificação: carrega o histórico antes de gravar, para não sobrescrever
+    await useHealthExtrasStore.getState().hydrate()
+    useHealthExtrasStore.getState().setMedDayStatus(medId, 'tomado')
+  }
+  else if (med)
+  {
+    await adiarRemedio({ medId, nome: med.nome, minutos: 30 })
+  }
+  await dismissNativeNotification(payload.notificationId)
+}
 /** a mesma resposta chega pelo listener e por getLast no início a frio: age uma vez só */
 const tratadas = new Set<string>()
 
@@ -147,6 +169,11 @@ export function usePushBootstrap(): void
         void useDataStore.getState().commitDumpItems(items, useAuthStore.getState().isGuest)
           .then(() => confirmStickyNote(text))
           .catch(() => undefined)
+        return
+      }
+      if (payload.medId != null && (payload.actionIdentifier === 'done' || payload.actionIdentifier === 'snooze'))
+      {
+        void agirNoRemedio(payload).catch(() => undefined).finally(() => clearLastNativePushResponse())
         return
       }
       if ((payload.actionIdentifier === 'done' || payload.actionIdentifier === 'snooze')

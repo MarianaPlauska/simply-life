@@ -3,10 +3,17 @@ import type { MobileTask } from './tasks'
 import type { FinanceTx } from './finance'
 import { todayIso, isoDaysAgo } from './dates'
 
-/** Dados de demo para UI mobile sem backend */
+/** Dados de demo para UI mobile sem backend: a semana de uma pessoa comum, sempre com datas de agora */
+const NOTAS_HUMOR: Record<number, string> = {
+  0: 'Caminhada depois do trabalho ajudou.',
+  3: 'Reunião longa, fiquei sem energia.',
+  6: 'Dormi mal, dia corrido.',
+  9: 'Almoço com a família.',
+}
+
 export function demoHumor(): HumorRegistro[]
 {
-  const moods = [5, 4, 3, 2, 1, 4, 5, 3, 2, 4, 5, 3, 4, 2, 5]
+  const moods = [4, 4, 3, 2, 3, 4, 2, 3, 4, 5, 4, 3, 4, 3, 4]
   return moods.map((humor, i) =>
   {
     const data = isoDaysAgo(i + 1)
@@ -14,7 +21,7 @@ export function demoHumor(): HumorRegistro[]
       id: i + 1,
       data,
       humor,
-      nota: i % 3 === 0 ? 'Registro de demo' : null,
+      nota: NOTAS_HUMOR[i] ?? null,
       created_at: `${data}T12:00:00.000Z`,
     }
   })
@@ -26,50 +33,50 @@ export function demoTasks(): MobileTask[]
   return [
     {
       id: 't1',
-      titulo: 'Regar a samambaia',
+      titulo: 'Academia',
       status: 'done',
       dataVencimento: today,
       horaMinutos: 7 * 60,
-      estimativaMinutos: 15,
+      estimativaMinutos: 60,
       progresso: 1,
-      checklist: [{ id: 'c1', texto: 'Encher o regador', feito: true }],
+      checklist: [],
       anotacao: '',
       prioridade: 2,
     },
     {
       id: 't1b',
-      titulo: 'Devolver o livro na biblioteca',
+      titulo: 'Ligar para o plano de saúde',
       status: 'todo',
       dataVencimento: isoDaysAgo(1),
-      horaMinutos: 17 * 60,
-      estimativaMinutos: 30,
+      horaMinutos: null,
+      estimativaMinutos: 15,
       progresso: 0,
       checklist: [],
-      anotacao: '',
+      anotacao: 'Pedir o reembolso da consulta',
       prioridade: 1,
     },
     {
       id: 't2',
-      titulo: 'Separar a correspondência',
-      status: 'doing',
+      titulo: 'Dentista',
+      status: 'todo',
       dataVencimento: today,
-      horaMinutos: 10 * 60,
-      estimativaMinutos: 45,
-      progresso: 0.4,
+      horaMinutos: 14 * 60,
+      estimativaMinutos: 60,
+      progresso: 0,
       checklist: [
-        { id: 'c2', texto: 'Abrir a caixa', feito: true },
-        { id: 'c3', texto: 'Guardar o que ficou', feito: false },
+        { id: 'c2', texto: 'Levar a carteirinha', feito: true },
+        { id: 'c3', texto: 'Pedir a nota fiscal', feito: false },
       ],
-      anotacao: 'Só o que chegou nesta semana',
+      anotacao: '',
       prioridade: 1,
     },
     {
       id: 't3',
-      titulo: 'Aula de origami',
+      titulo: 'Responder o e-mail da escola',
       status: 'todo',
       dataVencimento: today,
-      horaMinutos: 18 * 60,
-      estimativaMinutos: 50,
+      horaMinutos: null,
+      estimativaMinutos: 10,
       progresso: 0,
       checklist: [],
       anotacao: '',
@@ -77,15 +84,16 @@ export function demoTasks(): MobileTask[]
     },
     {
       id: 't4',
-      titulo: 'Anotar um sonho',
+      titulo: 'Mercado da semana',
       status: 'todo',
       dataVencimento: today,
-      horaMinutos: 21 * 60 + 30,
-      estimativaMinutos: 20,
+      horaMinutos: 18 * 60 + 30,
+      estimativaMinutos: 45,
       progresso: 0,
       checklist: [
-        { id: 'c4', texto: 'Uma frase', feito: false },
-        { id: 'c5', texto: 'Guardar o caderno', feito: false },
+        { id: 'c4', texto: 'Café', feito: false },
+        { id: 'c5', texto: 'Frutas', feito: false },
+        { id: 'c6', texto: 'Ração do gato', feito: false },
       ],
       anotacao: '',
       prioridade: 3,
@@ -97,18 +105,18 @@ export function demoFinance(): FinanceTx[]
 {
   const today = todayIso()
   return [
-    { id: 'f1', titulo: 'Mesada fictícia', valor: 640, categoria: 'outros', data: isoDaysAgo(5), tipo: 'receita' },
-    { id: 'f2', titulo: 'Aluguel do quiosque', valor: 90, categoria: 'habitacao', data: isoDaysAgo(3), tipo: 'despesa' },
-    { id: 'f3', titulo: 'Feira de mudas', valor: 27, categoria: 'alimentacao', data: isoDaysAgo(2), tipo: 'despesa' },
-    { id: 'f4', titulo: 'Barca', valor: 14, categoria: 'transporte', data: isoDaysAgo(1), tipo: 'despesa' },
-    { id: 'f5', titulo: 'Revista em quadrinhos', valor: 18, categoria: 'lazer', data: today, tipo: 'despesa' },
-    { id: 'f6', titulo: 'Tinta guache', valor: 11, categoria: 'saude', data: today, tipo: 'despesa' },
-    { id: 'f7', titulo: 'Aula de origami', valor: 33, categoria: 'educacao', data: isoDaysAgo(4), tipo: 'despesa' },
-    { id: 'f8', titulo: 'Caderno pautado', valor: 22, categoria: 'compras', data: isoDaysAgo(6), tipo: 'despesa' },
+    { id: 'f1', titulo: 'Salário', valor: 4800, categoria: 'outros', data: isoDaysAgo(6), tipo: 'receita' },
+    { id: 'f2', titulo: 'Aluguel', valor: 1450, categoria: 'habitacao', data: isoDaysAgo(5), tipo: 'despesa' },
+    { id: 'f3', titulo: 'Mercado', valor: 312.4, categoria: 'alimentacao', data: isoDaysAgo(3), tipo: 'despesa' },
+    { id: 'f4', titulo: 'Uber', valor: 23.9, categoria: 'transporte', data: isoDaysAgo(1), tipo: 'despesa' },
+    { id: 'f5', titulo: 'Padaria', valor: 18.5, categoria: 'alimentacao', data: today, tipo: 'despesa' },
+    { id: 'f6', titulo: 'Farmácia', valor: 48.7, categoria: 'saude', data: today, tipo: 'despesa' },
+    { id: 'f7', titulo: 'Curso de inglês', valor: 289, categoria: 'educacao', data: isoDaysAgo(4), tipo: 'despesa' },
+    { id: 'f8', titulo: 'Presente de aniversário', valor: 89.9, categoria: 'compras', data: isoDaysAgo(2), tipo: 'despesa' },
     {
       id: 'f9',
-      titulo: '[Cartão lilás] Assinatura de revista',
-      valor: 9,
+      titulo: '[Cartão principal] Streaming de música',
+      valor: 21.9,
       categoria: 'lazer',
       data: isoDaysAgo(2),
       tipo: 'despesa',
@@ -116,17 +124,17 @@ export function demoFinance(): FinanceTx[]
     },
     {
       id: 'f10',
-      titulo: '[Cartão lilás] Giz de cera',
-      valor: 6,
-      categoria: 'saude',
+      titulo: '[Cartão principal] Restaurante',
+      valor: 86,
+      categoria: 'alimentacao',
       data: isoDaysAgo(1),
       tipo: 'despesa',
       cardId: 'c1',
     },
     {
       id: 'f11',
-      titulo: '[Cartão azul] Passagem de barco',
-      valor: 40,
+      titulo: '[Cartão da casa] Gasolina',
+      valor: 180,
       categoria: 'transporte',
       data: isoDaysAgo(3),
       tipo: 'despesa',

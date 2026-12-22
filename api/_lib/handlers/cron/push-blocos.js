@@ -91,8 +91,10 @@ export function dueAlerts(blocos, marcas, now)
         candidates.push({
           at: inicio - b.aviso_minutos,
           kind: 'a',
-          title: b.aviso_minutos === 0 ? `Agora: ${b.titulo}` : `Daqui a ${b.aviso_minutos} min: ${b.titulo}`,
-          body: `${hhmm(inicio)} às ${hhmm(fim % 1440)}`,
+          title: b.aviso_minutos === 0 ? `${b.titulo} começa agora` : `${b.titulo} em ${b.aviso_minutos} min`,
+          body: b.aviso_minutos === 0
+            ? `Até ${hhmm(fim % 1440)}. Se agora não der, dá para encaixar depois.`
+            : `Das ${hhmm(inicio)} às ${hhmm(fim % 1440)}. Dá tempo de fechar o que está fazendo.`,
         });
       }
       if (b.aviso_fim)

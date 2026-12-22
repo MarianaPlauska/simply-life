@@ -38,7 +38,7 @@ export type EntradaLida = {
   linkKind: 'link' | 'image' | null
   chips: EntradaChip[]
   /** Quando avisar antes do compromisso, sugerido pela IA no "Organizar texto" (ver avisoAntes.ts). */
-  avisoIa?: { ids: ('semana' | 'vespera' | 'manha' | '2h' | '1h' | 'na-hora')[]; motivo?: string }
+  avisoIa?: { ids: ('semana' | 'vespera' | 'manha' | '2h' | '1h' | '30min' | 'na-hora')[]; motivo?: string }
 }
 
 const WEEK_ORDER = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const

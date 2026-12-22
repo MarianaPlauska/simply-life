@@ -196,8 +196,8 @@ export function FinanceCardsHub({
             onPress={() => setCreateOpen(true)}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40, opacity: pressed ? 0.65 : 1 })}
           >
-            <Icon name="add" size={16} weight="regular" color={colors.axel} />
-            <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>Novo cartão</Text>
+            <Icon name="add" size={16} weight="regular" color={colors.brandInk} />
+            <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>Novo cartão</Text>
           </Pressable>
         </View>
 
@@ -329,8 +329,8 @@ export function FinanceCardsHub({
             opacity: pressed ? 0.65 : 1,
           })}
         >
-          <Icon name="add" size={16} weight="regular" color={colors.axel} />
-          <Text variant="label" color={colors.axel} style={{ fontFamily: 'Lexend_500Medium' }}>
+          <Icon name="add" size={16} weight="regular" color={colors.brandInk} />
+          <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>
             Novo cartão
           </Text>
         </Pressable>

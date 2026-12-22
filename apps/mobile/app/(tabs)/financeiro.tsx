@@ -103,7 +103,7 @@ export default function FinanceiroScreen()
         {!(tab === 'inicio' && cardsFocus) && (
           // computador: o título repete o nome da barra lateral; "Carteira" fica só na sub aba
           <ScreenIntro
-            title={desk ? 'Finanças' : 'Carteira'}
+            title="Carteira"
             right={<HeaderPlus kind="expense" />}
           />
         )}

@@ -87,7 +87,7 @@ export function WebTopNav()
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
         <BrandMark size={28} />
-        <SunFyWordmark color={cream} style={{ fontFamily: 'Fraunces_500Medium', fontSize: 19, lineHeight: 26, letterSpacing: -0.2 }} />
+        <SunFyWordmark color={cream} style={{ fontSize: 20, lineHeight: 24, letterSpacing: -0.3 }} />
       </View>
 
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 0 }}>
@@ -202,7 +202,7 @@ type NavItemProps = {
   onPick: (c: SidebarChild) => void
 }
 
-/** Item do topo em pílula; com subitens, abre um suspenso ao passar o mouse (ou na seta, pelo teclado). */
+/** Item do topo: o ativo ganha o traço coral embaixo, sem pílula; com subitens, abre um suspenso ao passar o mouse (ou na seta, pelo teclado). */
 function NavItem({ label, icon, active, cream, creamSoft, items, isOpen, onOpenChange, isChildOn, countOf, onPress, onPick }: NavItemProps)
 {
   const { colors } = useTheme()
@@ -243,8 +243,8 @@ function NavItem({ label, icon, active, cream, creamSoft, items, isOpen, onOpenC
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          borderRadius: 999,
-          backgroundColor: active ? `${colors.onBrand}1F` : isOpen ? `${colors.onBrand}12` : 'transparent',
+          borderBottomWidth: 2,
+          borderBottomColor: active ? colors.axelFill : 'transparent',
         }}
       >
         <WebHoverable
@@ -257,12 +257,11 @@ function NavItem({ label, icon, active, cream, creamSoft, items, isOpen, onOpenC
             height: 38,
             paddingLeft: 14,
             paddingRight: hasMenu ? 4 : 14,
-            borderRadius: 999,
-            backgroundColor: hovered && !active && !hasMenu ? `${colors.onBrand}12` : 'transparent',
+            opacity: hovered && !active ? 0.85 : 1,
             cursor: 'pointer',
           })}
         >
-          <Icon name={icon} size={17} color={active ? colors.axel : creamSoft} />
+          <Icon name={icon} size={17} color={active ? cream : creamSoft} />
           <Text
             numberOfLines={1}
             style={{ fontSize: 14, lineHeight: 20, fontFamily: active ? 'Lexend_600SemiBold' : 'Lexend_500Medium', color: active ? cream : creamSoft }}
@@ -310,13 +309,13 @@ function NavItem({ label, icon, active, cream, creamSoft, items, isOpen, onOpenC
                     gap: 12,
                     minHeight: 38,
                     paddingHorizontal: 14,
-                    backgroundColor: on ? colors.axelMuted : hovered ? colors.surface : 'transparent',
+                    backgroundColor: on ? colors.fill : hovered ? colors.surface : 'transparent',
                     cursor: 'pointer',
                   })}
                 >
                   <Text
                     numberOfLines={1}
-                    style={{ flex: 1, fontSize: 14, lineHeight: 20, fontFamily: on ? 'Lexend_600SemiBold' : 'Lexend_400Regular', color: on ? colors.axel : colors.ink }}
+                    style={{ flex: 1, fontSize: 14, lineHeight: 20, fontFamily: on ? 'Lexend_600SemiBold' : 'Lexend_400Regular', color: colors.ink }}
                   >
                     {c.label}
                   </Text>

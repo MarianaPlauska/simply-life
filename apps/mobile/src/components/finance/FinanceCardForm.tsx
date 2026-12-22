@@ -254,8 +254,8 @@ export function FinanceCardForm({ value: d, onChange, base, previewWidth = 300 }
         onPress={() => setMore((v) => !v)}
         style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}
       >
-        <Icon name={more ? 'chevron-up' : 'chevron-down'} size={16} color={colors.axel} />
-        <Text variant="label" color={colors.axel}>
+        <Icon name={more ? 'chevron-up' : 'chevron-down'} size={16} color={colors.brandInk} />
+        <Text variant="label" color={colors.brandInk}>
           {more ? 'Menos detalhes' : 'Banco, endereço e CEP (opcional)'}
         </Text>
       </Pressable>
