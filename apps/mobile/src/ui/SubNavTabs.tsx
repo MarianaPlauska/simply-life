@@ -64,7 +64,7 @@ export function SubNavTabs<T extends string>({
               accessibilityState={{ selected: active }}
               style={{
                 flex: 1,
-                minHeight: 40,
+                minHeight: 44,
                 borderRadius: 999,
                 alignItems: 'center',
                 justifyContent: 'center',

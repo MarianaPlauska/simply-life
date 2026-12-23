@@ -238,12 +238,13 @@ export function DesktopSidebar()
                     alignItems: 'center',
                     justifyContent: collapsed ? 'center' : 'flex-start',
                     gap: 10,
-                    minHeight: active ? 36 : 40,
-                    paddingVertical: active ? 6 : 8,
+                    minHeight: 44,
+                    paddingVertical: 8,
                     paddingLeft: collapsed ? 0 : 12,
                     paddingRight: collapsed ? 0 : 14,
-                    borderTopLeftRadius: active ? (collapsed ? 999 : 999) : 0,
-                    borderBottomLeftRadius: active ? 999 : 0,
+                    // o arco do encaixe acompanha o raio: um raio fixo não corta o ícone na borda
+                    borderTopLeftRadius: active ? (collapsed ? 999 : 12) : 0,
+                    borderBottomLeftRadius: active ? (collapsed ? 999 : 12) : 0,
                     borderTopRightRadius: collapsed && active ? 999 : 0,
                     borderBottomRightRadius: collapsed && active ? 999 : 0,
                     backgroundColor: active
@@ -251,8 +252,6 @@ export function DesktopSidebar()
                       : pressed
                         ? pressedBg
                         : 'transparent',
-                    borderLeftWidth: active && !collapsed ? 3 : 0,
-                    borderLeftColor: active ? ORANGE : 'transparent',
                   })}
                 >
                   <Icon

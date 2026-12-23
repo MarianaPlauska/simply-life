@@ -410,7 +410,8 @@ export function FinanceHomeTab({
   {
     return (
       <View style={{ flexDirection: 'row', gap: space.xl, alignItems: 'stretch', width: '100%' }}>
-        <View style={{ flex: 1, minWidth: 0, maxWidth: 520, gap: space.md }}>
+        {/* metades iguais: a divisória fica no meio e a lista de lançamentos não espreme o título */}
+        <View style={{ flex: 1, minWidth: 0, gap: space.md }}>
           {blocoSaldo}
           <SalaryConfirmCard />
           <FinanceMes />
