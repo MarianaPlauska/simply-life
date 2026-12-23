@@ -22,7 +22,7 @@ Rotas são as de `apps/mobile/app`. Componentes ficam em `apps/mobile/src/compon
 | Saúde | `/(tabs)/saude` | `app/(tabs)/saude.tsx` |
 | Carteira | `/(tabs)/financeiro` | `app/(tabs)/financeiro.tsx` |
 
-Celular: barra inferior com as quatro abas e o `+` no meio, entre Tarefas e Saúde (`TabBarWithFab.tsx`). Tablet e computador: barra lateral (`layout/DesktopSidebar.tsx`). No navegador do computador, o topo é `layout/WebTopNav.tsx`.
+Celular: barra inferior com as quatro abas e o `+` no meio, entre Tarefas e Saúde (`TabBarWithFab.tsx`). Tablet e computador: barra lateral (`layout/DesktopSidebar.tsx`). Abaixo das abas, a barra lateral tem as ferramentas do celular sempre à vista, com 44px de toque: Nova entrada (o mesmo + da aba aberta), Despejar (abre a `NovaEntradaSheet` no Dump), Diário e Buscar (`GlobalSearchModal`, também em Ctrl/Cmd+K no navegador). No navegador do computador, o topo é `layout/WebTopNav.tsx`.
 
 ---
 

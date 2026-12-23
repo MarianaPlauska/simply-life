@@ -11,6 +11,8 @@ import { useTheme } from '../../theme/ThemeProvider'
 import { useWorkspace } from '../../layout/useWorkspace'
 import { useCaptureStore, captureForTab } from '../../store/captureStore'
 import { useAuthStore } from '../../store/authStore'
+import { useGlobalSearchStore } from '../../store/globalSearchStore'
+import { ROUTES } from '../../lib/routes'
 import { usePrefsStore } from '../../store/prefsStore'
 import { resolveAxelName } from '../../lib/axelName'
 
@@ -24,6 +26,14 @@ const NAV = [
 export const DESKTOP_SIDEBAR_WIDTH = 256
 export const DESKTOP_SIDEBAR_COLLAPSED = 76
 const NOTCH = 14
+
+type ToolId = 'nova' | 'dump' | 'diario' | 'busca'
+const TOOLS: { id: ToolId; label: string; icon: keyof typeof Icon.glyphMap }[] = [
+  { id: 'nova', label: 'Nova entrada', icon: 'add' },
+  { id: 'dump', label: 'Despejar', icon: 'document-text-outline' },
+  { id: 'diario', label: 'Diário', icon: 'book-outline' },
+  { id: 'busca', label: 'Buscar', icon: 'search' },
+]
 
 /**
  * Sidebar colapsável. Expandida: labels. Colapsada: ícones + tooltip.
@@ -43,6 +53,7 @@ export function DesktopSidebar()
           : true
   const pathname = usePathname()
   const openCapture = useCaptureStore((s) => s.openCapture)
+  const openSearch = useGlobalSearchStore((s) => s.openSearch)
   const email = useAuthStore((s) => s.sessionEmail)
   const isAdmin = useAuthStore((s) => s.isAdmin)
   const isGuest = useAuthStore((s) => s.isGuest)
@@ -70,8 +81,6 @@ export function DesktopSidebar()
   const pressedBg = `${colors.navInk}1A`
   const divider = `${colors.navInk}29`
   const avatarBg = `${colors.navInk}29`
-  const ctaBg = colors.axelFill
-  const ctaFg = colors.axelOnFill
 
   const isActive = (item: (typeof NAV)[0]) =>
   {
@@ -80,6 +89,16 @@ export function DesktopSidebar()
       return pathname === '/' || pathname === '/(tabs)' || pathname.endsWith('/index')
     }
     return pathname.includes(item.match)
+  }
+
+  const runTool = (id: ToolId) =>
+  {
+    if (id === 'busca') return openSearch()
+    if (id === 'diario') return router.push(ROUTES.diario as never)
+    if (id === 'dump') return openCapture('dump', null, { studio: false })
+    // o mesmo que o + da barra do celular abre nesta aba
+    const aba = captureForTab(pathname)
+    openCapture(aba.kind, null, { studio: aba.studio })
   }
 
   const toggleCollapsed = () =>
@@ -281,41 +300,40 @@ export function DesktopSidebar()
           })}
         </View>
 
-        {/* no tablet nativo o + fica no cabeçalho de cada aba */}
-        {Platform.OS === 'web' ? (
-        <Pressable
-          onPress={() =>
-          {
-            // a mesma folha do + do cabeçalho
-            openCapture(captureForTab(pathname).kind === 'expense' ? 'expense' : 'task', null, { studio: false })
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Nova entrada"
-          {...(Platform.OS === 'web' ? { title: 'Nova entrada' } : null)}
-          style={({ pressed }) => ({
-            marginTop: space.sm,
-            marginRight: collapsed ? 0 : 12,
-            marginHorizontal: collapsed ? 10 : undefined,
-            minHeight: 40,
-            borderRadius: 999,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: ctaBg,
-            borderWidth: 1,
-            borderColor: divider,
-            opacity: pressed ? 0.9 : 1,
-            paddingHorizontal: collapsed ? 0 : 12,
-          })}
-        >
-          {collapsed ? (
-            <Icon name="add" size={20} color={ctaFg} />
-          ) : (
-            <Text variant="label" style={{ color: ctaFg, fontSize: 12, fontWeight: '700' }}>
-              Nova entrada
-            </Text>
-          )}
-        </Pressable>
-        ) : null}
+        {/* ferramentas: as mesmas do celular (+ da barra, Dump, Diário e busca), sempre à vista no tablet */}
+        <View style={{ gap: 4, alignItems: collapsed ? 'center' : 'stretch', paddingTop: space.sm, marginRight: collapsed ? 0 : 12, borderTopWidth: 1, borderTopColor: divider }}>
+          {TOOLS.map((tool) => (
+            <Pressable
+              key={tool.id}
+              onPress={() => runTool(tool.id)}
+              accessibilityRole="button"
+              accessibilityLabel={tool.label}
+              {...(Platform.OS === 'web' ? { title: tool.id === 'busca' ? 'Buscar (Ctrl+K)' : tool.label } : null)}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: collapsed ? 'center' : 'flex-start',
+                gap: 10,
+                minHeight: 44,
+                width: collapsed ? 48 : undefined,
+                paddingLeft: collapsed ? 0 : 12,
+                paddingRight: collapsed ? 0 : 2,
+                borderRadius: 12,
+                backgroundColor: pressed ? pressedBg : 'transparent',
+              })}
+            >
+              <Icon name={tool.icon} size={18} color={tool.id === 'nova' ? ORANGE : inkOnBrand} />
+              {!collapsed ? (
+                <Text variant="label" style={{ flex: 1, color: inkOnBrand, fontSize: 13, fontWeight: '500' }}>
+                  {tool.label}
+                </Text>
+              ) : null}
+              {!collapsed && tool.id === 'busca' && Platform.OS === 'web' ? (
+                <Text variant="micro" style={{ color: inkMutedOnBrand, fontVariant: ['tabular-nums'] }}>Ctrl K</Text>
+              ) : null}
+            </Pressable>
+          ))}
+        </View>
       </View>
 
       <Pressable

@@ -21,6 +21,7 @@ export const ROUTES = {
 
   agenda: '/agenda',
   anotacoes: '/anotacoes',
+  diario: '/anotacoes',
   apoio: '/apoio',
   axelHistorico: '/axel/historico',
   calmBoxBreathing: '/calm/box-breathing',
