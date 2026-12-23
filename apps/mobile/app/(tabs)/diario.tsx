@@ -8,6 +8,7 @@ import { ScreenIntro } from '../../src/components/dashboard/ScreenIntro'
 import { DiarioPane } from '../../src/components/diario/DiarioPane'
 import { ChecklistsPane } from '../../src/components/diario/ChecklistsPane'
 import { AnotacoesPane } from '../../src/components/diario/AnotacoesPane'
+import { ExtrairDoDiario } from '../../src/components/diario/ExtrairDoDiario'
 import { useNotesStore } from '../../src/store/notesStore'
 
 type Visao = 'diario' | 'checklists' | 'anotacoes'
@@ -45,7 +46,7 @@ export default function DiarioScreen()
         <ScreenIntro title="Diário" />
         <SubNavTabs variant="line" tabs={VISOES} value={visao} onChange={setVisao} />
         <View style={{ marginTop: space.xs }}>
-          {visao === 'diario' ? <DiarioPane /> : null}
+          {visao === 'diario' ? <DiarioPane acoesDoEditor={(dia, texto) => <ExtrairDoDiario dia={dia} texto={texto} />} /> : null}
           {visao === 'checklists' ? <ChecklistsPane inicialId={notaId} /> : null}
           {visao === 'anotacoes' ? <AnotacoesPane inicialId={notaId} /> : null}
         </View>

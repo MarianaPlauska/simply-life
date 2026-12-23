@@ -39,6 +39,7 @@ Aba própria, separada da Início (nada do Diário aparece na Início). Três vi
 | Anotações: fixar, seções Fixadas e Outras, busca local, Salvar | `diario/AnotacoesPane.tsx`, `shared/notasBusca.ts` | Aba (Diário) |
 | Sem internet: anotações e listas ficam no aparelho (`sunfy-notes-cache-v1`) e sobem quando a conexão volta; criada sem conexão ganha id negativo até subir | `store/notesStore.ts` | Aba (Diário) |
 | Busca global abre a lista em Checklists e a nota em Anotações | `shared/globalSearch.ts` | Menu (Buscar) |
+| Extrair tarefas e gastos (IA opcional, só ao tocar): manda o texto do dia e só a contagem de tarefas abertas por data (`cargaDoKanban`, sem títulos); a folha de revisão deixa marcar, desmarcar, editar título, data, descrição e valor antes de gravar em Tarefas e Carteira. Sem conta, sem internet ou sem IA: aviso curto, nada muda | `diario/ExtrairDoDiario.tsx`, `diario/TriagemSheet.tsx`, `lib/diarioTriagemApi.ts`, `shared/diarioTriagem.ts` (validação: centavos inteiros positivos, datas ISO, descarte de item malformado), `POST /api/axel/diario-extrair` (`api/_lib/diarioTriagemServer.js`, Groq e Gemini como no Dump) | Aba (Diário) |
 
 A tela antiga `/anotacoes` (com o humor de hoje) continua existindo pelo menu Conta da Início.
 

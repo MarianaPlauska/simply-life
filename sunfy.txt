@@ -62,7 +62,7 @@ O SunFy deve parecer um app móvel nativo feito à mão por um time de design s�
   - **Dump:** quebra automaticamente por `\n`, `. ` e `; ` sem apagar números ou URLs.
   - **Webhook externo (`POST /api/webhooks/ingest`):** 100% determinístico em `api/_lib/entradaExterna.js` e `api/_lib/projectTag.js`, sem importar nem chamar Groq, Gemini, OpenAI ou Anthropic.
   - **AXEL:** falas curtas baseadas em regras determinísticas reais da conta (`axelFala.ts`).
-- **Única exceção permitida:** o botão textual minúsculo e discreto `Organizar texto` dentro do `Dump`, que **nunca roda automaticamente** e **nunca** pode ter efeito visual de IA (sem brilho, sem gradiente, sem ícone de estrelinha/sparkle).
+- **Exceções permitidas (só estas duas):** o botão textual minúsculo e discreto `Organizar texto` dentro do `Dump` e a ação de texto `Extrair tarefas e gastos` no editor da aba `Diário`. As duas **nunca rodam automaticamente** (nem ao digitar, salvar ou abrir a tela), **nunca** gravam sem revisão e confirmação da pessoa e **nunca** podem ter efeito visual de IA (sem brilho, sem gradiente, sem ícone de estrelinha/sparkle). Sem internet ou sem IA no servidor, aparece um aviso curto e o resto do Diário segue funcionando.
 
 ---
 
