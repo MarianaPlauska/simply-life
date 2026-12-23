@@ -118,6 +118,7 @@ export function DueBucketColumns({ tasks }: Props)
   const openCapture = useCaptureStore((s) => s.openCapture)
   const [kind, setKind] = useState<BoardKind>('prazo')
   const [moveId, setMoveId] = useState<string | null>(null)
+  const [areaW, setAreaW] = useState(0)
 
   const prazoGroups = useMemo(() => groupTasksByDueBucket(tasks), [tasks])
   const statusGroups = useMemo(
@@ -130,7 +131,9 @@ export function DueBucketColumns({ tasks }: Props)
     [tasks],
   )
   const groups = (kind === 'status' ? statusGroups : prazoGroups) as Group[]
-  const colW = Math.min(winW - 48, 340)
+  // tablet: as colunas dividem a largura toda (mín. 260); as que não couberem ficam na rolagem
+  const cabem = areaW > 0 ? Math.max(1, Math.min(groups.length, Math.floor((areaW + 12) / (260 + 12)))) : 1
+  const colW = areaW > 0 ? Math.floor((areaW - 12 * (cabem - 1)) / cabem) : Math.min(winW - 48, 340)
   const boardW = isMobile ? Math.min(Math.round(winW * 0.78), 300) : colW
   const pageW = boardW + 12
 
@@ -188,12 +191,13 @@ export function DueBucketColumns({ tasks }: Props)
       ) : (
         <ScrollView
           horizontal
+          onLayout={(e) => setAreaW(Math.round(e.nativeEvent.layout.width))}
           nestedScrollEnabled
           decelerationRate="fast"
           snapToInterval={pageW}
           snapToAlignment="start"
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 12, paddingRight: 8 }}
+          contentContainerStyle={{ gap: 12, paddingRight: isMobile ? 8 : 0 }}
         >
           {groups.map((g) => (
             <BoardColumn

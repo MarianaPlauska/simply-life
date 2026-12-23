@@ -32,7 +32,7 @@ const DEFAULTS: Persisted = {
   plans: [],
   completions: [],
   worries: [],
-  reminder: { enabled: false, hour: 21, minute: 0 },
+  reminder: { enabled: false, hour: 20, minute: 0 },
   eveningDismissed: null,
   humorInicioDismissed: null,
 }

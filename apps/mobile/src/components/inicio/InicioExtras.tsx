@@ -323,7 +323,7 @@ export function AguaRapida()
   )
 }
 
-/** A partir da hora do lembrete da noite (21h por padrão): pergunta e leva ao roteiro de amanhã. */
+/** A partir das 20h (ou do lembrete da noite, se for antes): pergunta e leva ao roteiro de amanhã. */
 export function PlanoDaNoite({ tasks, hoje }: { tasks: MobileTask[]; hoje: string })
 {
   const { colors } = useTheme()
@@ -339,7 +339,7 @@ export function PlanoDaNoite({ tasks, hoje }: { tasks: MobileTask[]; hoje: strin
     void hydrate()
   }, [hydrate])
 
-  if (new Date().getHours() < hora) return null
+  if (new Date().getHours() < Math.min(hora, 20)) return null
   const amanha = addDaysIso(hoje, 1)
   const plano = plans.find((p) => p.date === amanha)
 
