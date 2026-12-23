@@ -21,6 +21,8 @@ import { useWebDesk } from '../dashboard/web/webBox'
 import { WebBoardColumns } from './web/WebBoardColumns'
 import { WebSegmented } from './web/WebListParts'
 import { LEX } from './web/kanbanWeb'
+import { DESKTOP_SIDEBAR_COLLAPSED } from '../layout/DesktopSidebar'
+import { DESKTOP_CONTENT_MAX, DESKTOP_PAD_H } from '../dashboard/TabShell'
 
 type Props = {
   tasks: MobileTask[]
@@ -107,7 +109,7 @@ function BoardColumn({
 export function DueBucketColumns({ tasks }: Props)
 {
   const { space, colors } = useTheme()
-  const { isMobile } = useWorkspace()
+  const { isMobile, showRail } = useWorkspace()
   // computador: alternador e colunas todas à vista; celular sem mudança
   const desk = useWebDesk()
   const { width: winW } = useWindowDimensions()
@@ -118,7 +120,7 @@ export function DueBucketColumns({ tasks }: Props)
   const openCapture = useCaptureStore((s) => s.openCapture)
   const [kind, setKind] = useState<BoardKind>('prazo')
   const [moveId, setMoveId] = useState<string | null>(null)
-  const [areaW, setAreaW] = useState(0)
+  const [medida, setMedida] = useState(0)
 
   const prazoGroups = useMemo(() => groupTasksByDueBucket(tasks), [tasks])
   const statusGroups = useMemo(
@@ -131,7 +133,10 @@ export function DueBucketColumns({ tasks }: Props)
     [tasks],
   )
   const groups = (kind === 'status' ? statusGroups : prazoGroups) as Group[]
-  // tablet: as colunas dividem a largura toda (mín. 260); as que não couberem ficam na rolagem
+  // tablet: as colunas dividem a largura útil ao lado da barra (mín. 260); as que não couberem ficam na rolagem.
+  // Antes da primeira medida, a conta sai da janela: largura - barra lateral - margens do TabShell.
+  const estimada = showRail ? Math.min(winW - DESKTOP_SIDEBAR_COLLAPSED, DESKTOP_CONTENT_MAX) - DESKTOP_PAD_H * 2 : 0
+  const areaW = medida || estimada
   const cabem = areaW > 0 ? Math.max(1, Math.min(groups.length, Math.floor((areaW + 12) / (260 + 12)))) : 1
   const colW = areaW > 0 ? Math.floor((areaW - 12 * (cabem - 1)) / cabem) : Math.min(winW - 48, 340)
   const boardW = isMobile ? Math.min(Math.round(winW * 0.78), 300) : colW
@@ -191,7 +196,7 @@ export function DueBucketColumns({ tasks }: Props)
       ) : (
         <ScrollView
           horizontal
-          onLayout={(e) => setAreaW(Math.round(e.nativeEvent.layout.width))}
+          onLayout={(e) => setMedida(Math.round(e.nativeEvent.layout.width))}
           nestedScrollEnabled
           decelerationRate="fast"
           snapToInterval={pageW}

@@ -105,7 +105,7 @@ Seletor de primeiro nível no celular e no tablet: **Dia**, **Kanban**, **Meu Mu
 | Subtarefas na criação | `+ Subtarefa` na aba Tarefa da folha do `+` (`captura/NovaEntradaSheet.tsx`). Enter cria a próxima linha | Folha do + |
 | Lista com detalhe ao lado | `TarefaPainel.tsx`, regra em `shared/screenLayout.ts` | Tablet deitado e computador |
 | Duas colunas na Carteira e na Saúde | `finance/FinanceHomeTab.tsx` (saldo, lançamentos), `health/diary/HealthDiaryStudio.tsx` (registro, padrões e histórico) | Tablet deitado. A tela gira em tempo real (`app.json` `orientation: default`) |
-| Kanban: colunas por prazo, status (A fazer, Fazendo, Feito) ou agenda | `kanban/DueBucketColumns.tsx`, `kanban/web/WebBoardColumns.tsx` | Aba (Kanban) |
+| Kanban: colunas por prazo, status (A fazer, Fazendo, Feito) ou agenda. No tablet as colunas dividem a largura útil ao lado da barra lateral (mín. 260 cada); só as que não cabem vão para a rolagem lateral | `kanban/DueBucketColumns.tsx`, `kanban/web/WebBoardColumns.tsx` | Aba (Kanban) |
 | Carga da agenda no Kanban | `kanban/reports/AgendaLoadPane.tsx`, `shared/workReports.ts` (`agendaLoad`) | Aba (Kanban, modo agenda) |
 | Mover de coluna ou de dia | `kanban/MoveStatusSheet.tsx`, `kanban/MoveTaskSheet.tsx` | Toque longo no Kanban |
 | Evoluir tarefa (passos, espera, timer, pessoas) | `kanban/TaskEvolveSheet.tsx`, `TaskWaitPanel.tsx`, `TaskTimerPanel.tsx`, `TaskPeopleEditor.tsx` | Toque no cartão do Kanban |
