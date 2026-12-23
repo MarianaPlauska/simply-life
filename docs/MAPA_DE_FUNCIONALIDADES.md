@@ -4,7 +4,7 @@ Inventário do que existe no código do SunFy e onde cada coisa aparece. Serve p
 
 Legenda da coluna "Visível":
 
-- **Aba**: está numa das quatro abas (Início, Tarefas, Saúde, Carteira).
+- **Aba**: está numa das cinco abas (Início, Tarefas, Saúde, Carteira, Diário).
 - **Menu**: abre pelo avatar da Início (menu Conta) ou pela barra lateral no computador.
 - **Dentro**: só se chega a partir de outra tela (link, botão ou aviso).
 - **Escondida**: o código existe, mas nenhuma tela leva até ela hoje.
@@ -21,8 +21,26 @@ Rotas são as de `apps/mobile/app`. Componentes ficam em `apps/mobile/src/compon
 | Tarefas | `/(tabs)/kanban` | `app/(tabs)/kanban.tsx` |
 | Saúde | `/(tabs)/saude` | `app/(tabs)/saude.tsx` |
 | Carteira | `/(tabs)/financeiro` | `app/(tabs)/financeiro.tsx` |
+| Diário | `/(tabs)/diario` | `app/(tabs)/diario.tsx` |
 
-Celular: barra inferior com as quatro abas e o `+` no meio, entre Tarefas e Saúde (`TabBarWithFab.tsx`). Tablet e computador: barra lateral (`layout/DesktopSidebar.tsx`). Abaixo das abas, a barra lateral tem as ferramentas do celular sempre à vista, com 44px de toque: Nova entrada (o mesmo + da aba aberta), Despejar (abre a `NovaEntradaSheet` no Dump), Diário e Buscar (`GlobalSearchModal`, também em Ctrl/Cmd+K no navegador). No navegador do computador, o topo é `layout/WebTopNav.tsx`.
+Celular: barra inferior com as cinco abas e o `+` no meio, entre Tarefas e Saúde (`TabBarWithFab.tsx`). Tablet e computador: barra lateral (`layout/DesktopSidebar.tsx`). Abaixo das abas, a barra lateral tem as ferramentas do celular sempre à vista, com 44px de toque: Nova entrada (o mesmo + da aba aberta), Despejar (abre a `NovaEntradaSheet` no Dump) e Buscar (`GlobalSearchModal`, também em Ctrl/Cmd+K no navegador). No navegador do computador, o topo é `layout/WebTopNav.tsx`.
+
+---
+
+## Diário
+
+Aba própria, separada da Início (nada do Diário aparece na Início). Três visões numa linha sublinhada (`SubNavTabs` `line`). Com 720 ou mais de largura útil (tablet deitado e computador), lista à esquerda e editor à direita, separados por divisória de 1px, com o editor em no máximo 680 de largura (`diario/DuasColunas.tsx`).
+
+| Função | Onde está no código | Visível |
+| --- | --- | --- |
+| Diário: um texto por dia, navegação por data, Salvar, dias anteriores | `diario/DiarioPane.tsx`, `lib/diarioLocal.ts` | Aba (Diário) |
+| O texto do dia é o mesmo da "Nota deste dia" em Tarefas > Dia, guardado só no aparelho (`sunfy-day-notes`) | `tarefas/DiaExtras.tsx` (`NotaDoDia`) | Aba (Diário e Tarefas) |
+| Checklists: listas marcáveis em texto `- [ ]`, progresso `2/5`, marcados descem, Desmarcar tudo para reutilizar, tirar item | `diario/ChecklistsPane.tsx`, `shared/checklistTexto.ts` | Aba (Diário) |
+| Anotações: fixar, seções Fixadas e Outras, busca local, Salvar | `diario/AnotacoesPane.tsx`, `shared/notasBusca.ts` | Aba (Diário) |
+| Sem internet: anotações e listas ficam no aparelho (`sunfy-notes-cache-v1`) e sobem quando a conexão volta; criada sem conexão ganha id negativo até subir | `store/notesStore.ts` | Aba (Diário) |
+| Busca global abre a lista em Checklists e a nota em Anotações | `shared/globalSearch.ts` | Menu (Buscar) |
+
+A tela antiga `/anotacoes` (com o humor de hoje) continua existindo pelo menu Conta da Início.
 
 ---
 

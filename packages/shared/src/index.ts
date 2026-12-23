@@ -110,6 +110,7 @@ export * from './globalSearch'
 
 export * from './focoSessao'
 export * from './notasBusca'
+export * from './checklistTexto'
 export * from './expenseQuick'
 export * from './mesDaCarteira'
 export * from './medHistorico'

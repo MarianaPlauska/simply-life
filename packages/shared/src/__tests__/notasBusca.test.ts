@@ -55,7 +55,7 @@ describe('busca global de notas', () =>
       ],
     })
     expect(hits.map((h) => h.id)).toEqual(['2', '1'])
-    expect(hits[0].route).toBe('/anotacoes?nota=2')
+    expect(hits[0].route).toBe('/diario?visao=anotacoes&nota=2')
     expect(hits[0].subtitle).toBe('Anotação fixada')
   })
 })

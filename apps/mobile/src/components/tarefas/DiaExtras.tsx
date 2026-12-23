@@ -3,30 +3,7 @@ import { Pressable, TextInput, View } from 'react-native'
 import { PrimaryButton, Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useFocusStore } from '../../store/focusStore'
-import { persistStorage } from '../../lib/persistStorage'
-
-const NOTAS = 'sunfy-day-notes'
-
-function lerNotas(): Record<string, string>
-{
-  try
-  {
-    const raw = persistStorage.getItem(NOTAS)
-    if (!raw) return {}
-    const parsed = JSON.parse(raw) as unknown
-    if (!parsed || typeof parsed !== 'object') return {}
-    const out: Record<string, string> = {}
-    for (const [key, value] of Object.entries(parsed))
-    {
-      if (typeof value === 'string') out[key] = value
-    }
-    return out
-  }
-  catch
-  {
-    return {}
-  }
-}
+import { lerDiario, salvarDiaNoDiario } from '../../lib/diarioLocal'
 
 function relogio(sec: number): string
 {
@@ -86,7 +63,7 @@ export function NotaDoDia({ dayIso }: { dayIso: string })
 
   useEffect(() =>
   {
-    const atual = lerNotas()[dayIso] ?? ''
+    const atual = lerDiario()[dayIso] ?? ''
     setSalvo(atual)
     setValue(atual)
     setAcabouDeSalvar(false)
@@ -96,10 +73,7 @@ export function NotaDoDia({ dayIso }: { dayIso: string })
 
   const salvar = () =>
   {
-    const all = lerNotas()
-    if (value.trim()) all[dayIso] = value.trim()
-    else delete all[dayIso]
-    persistStorage.setItem(NOTAS, JSON.stringify(all))
+    salvarDiaNoDiario(dayIso, value)
     setSalvo(value.trim())
     setValue(value.trim())
     setAcabouDeSalvar(true)

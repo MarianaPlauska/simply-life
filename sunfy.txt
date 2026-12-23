@@ -68,7 +68,7 @@ O SunFy deve parecer um app móvel nativo feito à mão por um time de design s�
 
 ## 4. RESPONSIVIDADE OBRIGATÓRIA (CELULAR + GALAXY TAB S10 16:10 + WEB)
 - Toda tela nova ou editada deve respeitar `packages/shared/src/screenLayout.ts`:
-  - **Celular (`390×844`):** barra inferior com 4 abas + `+` central contextual.
+  - **Celular (`390×844`):** barra inferior com 5 abas (Início, Tarefas, Saúde, Carteira, Diário) + `+` central contextual.
   - **Samsung Galaxy Tab S10 (proporção 16:10 — `2112×1320`, `2304×1440`, CSS `1152×720` / `1280×800` paisagem e `720×1152` / `800×1280` retrato):** barra lateral (`DesktopSidebar`), duas colunas equilibradas na Início, lista + detalhe lado a lado em Tarefas (`TarefaPainel`) quando largura útil `>= 800`, e folha do `+` centralizada (`maxWidth: 560`).
 - Nunca estique textos, inputs ou cards de ponta a ponta em tela larga.
 

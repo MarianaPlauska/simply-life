@@ -1,6 +1,6 @@
 import { supabase, supabaseConfigured } from '../supabase'
 
-export type AnotacaoTipo = 'diario' | 'lembrete' | 'lista'
+export type AnotacaoTipo = 'diario' | 'lembrete' | 'lista' | 'nota'
 
 export type Anotacao = {
   id: number
@@ -35,6 +35,7 @@ export async function insertAnotacao(tipo: AnotacaoTipo = 'diario'): Promise<Ano
     diario: { titulo: 'Diário', conteudo: '' },
     lembrete: { titulo: 'Lembrete', conteudo: '' },
     lista: { titulo: 'Lista', conteudo: '- [ ] \n- [ ] ' },
+    nota: { titulo: 'Anotação', conteudo: '' },
   }
   const base = defaults[tipo]
   const { data, error } = await supabase
@@ -45,6 +46,21 @@ export async function insertAnotacao(tipo: AnotacaoTipo = 'diario'): Promise<Ano
       conteudo: base.conteudo,
       categoria: tipo,
     })
+    .select()
+    .single()
+  if (error) throw error
+  return data as Anotacao
+}
+
+/** Grava no servidor uma anotação criada sem internet, já com o texto atual. */
+export async function insertAnotacaoCompleta(n: Pick<Anotacao, 'titulo' | 'conteudo' | 'categoria' | 'fixado'>): Promise<Anotacao | null>
+{
+  if (!supabaseConfigured) return null
+  const uid = (await supabase.auth.getUser()).data.user?.id
+  if (!uid) return null
+  const { data, error } = await supabase
+    .from('anotacoes')
+    .insert({ user_id: uid, titulo: n.titulo, conteudo: n.conteudo, categoria: n.categoria, fixado: n.fixado })
     .select()
     .single()
   if (error) throw error

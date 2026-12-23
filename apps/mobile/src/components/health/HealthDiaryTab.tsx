@@ -136,7 +136,7 @@ export function HealthDiaryTab()
     onNotaChange: setNota,
     onMood: (m: number) => void addHumor(m, nota.trim() || undefined, isGuest),
     onSaveNote: saveNote,
-    onOpenNotes: () => router.push('/anotacoes'),
+    onOpenNotes: () => router.push('/diario?visao=anotacoes' as never),
     onClearNote: clearNote,
     total,
     slices,
@@ -173,7 +173,7 @@ export function HealthDiaryTab()
         onNotaChange={setNota}
         onMood={(m) => void addHumor(m, nota.trim() || undefined, isGuest)}
         onSaveNote={saveNote}
-        onOpenNotes={() => router.push('/anotacoes')}
+        onOpenNotes={() => router.push('/diario?visao=anotacoes' as never)}
         onClearNote={clearNote}
         total={total}
         slices={slices}

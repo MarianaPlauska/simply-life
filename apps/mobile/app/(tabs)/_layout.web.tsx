@@ -67,6 +67,7 @@ export default function TabsLayoutWeb()
           <Tabs.Screen name="kanban" options={{ title: 'Tarefas' }} />
           <Tabs.Screen name="saude" options={{ title: 'Saúde' }} />
           <Tabs.Screen name="financeiro" options={{ title: 'Carteira' }} />
+          <Tabs.Screen name="diario" options={{ title: 'Diário' }} />
         </Tabs>
         {showRail ? null : <CalmQuickFab />}
         <BoardReplanToast />

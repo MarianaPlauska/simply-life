@@ -75,6 +75,7 @@ export function GlobalSearchModal()
       titulo: n.titulo,
       conteudo: n.conteudo,
       fixado: Boolean(n.fixado),
+      categoria: n.categoria,
     }))
     return searchEverything(query, { tasks, finance, notes, humor }, 20)
   }, [open, query, tasks, rawFinance, finExtras, noteItems, humor])

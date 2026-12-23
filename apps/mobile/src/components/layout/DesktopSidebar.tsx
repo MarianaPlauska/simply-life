@@ -12,7 +12,6 @@ import { useWorkspace } from '../../layout/useWorkspace'
 import { useCaptureStore, captureForTab } from '../../store/captureStore'
 import { useAuthStore } from '../../store/authStore'
 import { useGlobalSearchStore } from '../../store/globalSearchStore'
-import { ROUTES } from '../../lib/routes'
 import { usePrefsStore } from '../../store/prefsStore'
 import { resolveAxelName } from '../../lib/axelName'
 
@@ -21,17 +20,17 @@ const NAV = [
   { href: '/(tabs)/kanban', match: 'kanban', label: 'Tarefas', icon: 'list-outline' as const },
   { href: '/(tabs)/saude', match: 'saude', label: 'Saúde', icon: 'heart-outline' as const },
   { href: '/(tabs)/financeiro', match: 'financeiro', label: 'Carteira', icon: 'wallet-outline' as const },
+  { href: '/(tabs)/diario', match: 'diario', label: 'Diário', icon: 'book-outline' as const },
 ]
 
 export const DESKTOP_SIDEBAR_WIDTH = 256
 export const DESKTOP_SIDEBAR_COLLAPSED = 76
 const NOTCH = 14
 
-type ToolId = 'nova' | 'dump' | 'diario' | 'busca'
+type ToolId = 'nova' | 'dump' | 'busca'
 const TOOLS: { id: ToolId; label: string; icon: keyof typeof Icon.glyphMap }[] = [
   { id: 'nova', label: 'Nova entrada', icon: 'add' },
   { id: 'dump', label: 'Despejar', icon: 'document-text-outline' },
-  { id: 'diario', label: 'Diário', icon: 'book-outline' },
   { id: 'busca', label: 'Buscar', icon: 'search' },
 ]
 
@@ -94,7 +93,6 @@ export function DesktopSidebar()
   const runTool = (id: ToolId) =>
   {
     if (id === 'busca') return openSearch()
-    if (id === 'diario') return router.push(ROUTES.diario as never)
     if (id === 'dump') return openCapture('dump', null, { studio: false })
     // o mesmo que o + da barra do celular abre nesta aba
     const aba = captureForTab(pathname)

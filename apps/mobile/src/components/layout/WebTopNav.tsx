@@ -26,6 +26,7 @@ const NAV: { href: string; match: string; exact?: boolean; label: string; icon: 
   { href: '/(tabs)/kanban', match: 'kanban', label: 'Tarefas', icon: 'list-outline', area: 'kanban' },
   { href: '/(tabs)/saude', match: 'saude', label: 'Saúde', icon: 'heart-outline', area: 'saude' },
   { href: '/(tabs)/financeiro', match: 'financeiro', label: 'Carteira', icon: 'wallet-outline', area: 'financeiro' },
+  { href: '/(tabs)/diario', match: 'diario', label: 'Diário', icon: 'book-outline' },
 ]
 
 /**

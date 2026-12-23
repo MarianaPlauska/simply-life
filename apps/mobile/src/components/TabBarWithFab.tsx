@@ -14,6 +14,7 @@ const ICONS: Record<string, keyof typeof Icon.glyphMap> = {
   kanban: 'checkbox-outline',
   saude: 'heart-outline',
   financeiro: 'wallet-outline',
+  diario: 'book-outline',
 }
 
 const LABELS: Record<string, string> = {
@@ -21,6 +22,7 @@ const LABELS: Record<string, string> = {
   kanban: 'Tarefas',
   saude: 'Saúde',
   financeiro: 'Carteira',
+  diario: 'Diário',
 }
 
 const ROUTE_GROUP: Record<string, AppModuleGroup | undefined> = {

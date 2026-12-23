@@ -15,6 +15,8 @@ export type GlobalSearchNote = {
   conteudo: string
   updatedAt?: string | null
   fixado?: boolean
+  /** "lista" abre em Checklists; o resto em Anotações */
+  categoria?: string | null
 }
 
 export type GlobalSearchHit = {
@@ -110,7 +112,9 @@ export function searchEverything(
       id: note.id,
       title,
       subtitle: note.fixado ? 'Anotação fixada' : 'Anotação',
-      route: `/anotacoes?nota=${encodeURIComponent(note.id)}`,
+      route: note.categoria === 'lista'
+        ? `/diario?visao=checklists&nota=${encodeURIComponent(note.id)}`
+        : `/diario?visao=anotacoes&nota=${encodeURIComponent(note.id)}`,
       // fixada sobe na frente das outras com o mesmo texto
       score: note.fixado ? base + 5 : base,
     })
