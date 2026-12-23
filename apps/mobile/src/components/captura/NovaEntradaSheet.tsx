@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import
 {
   localTodayIso,
+  centavosDoValorDigitado,
   parseDespejo,
   parseEntrada,
   montarDespejo,
@@ -208,16 +209,7 @@ function rotuloTipoDump(tipo: TipoDump): string
 
 function centavosDeTexto(raw: string): number | null
 {
-  const trimmed = raw.trim().replace(/^r\$\s*/i, '')
-  if (!trimmed) return null
-  const normalized = trimmed.includes(',')
-    ? trimmed.replace(/\./g, '').replace(',', '.')
-    : trimmed
-  const limpo = normalized.replace(/[^\d.]/g, '')
-  if (!limpo) return null
-  const n = Number(limpo)
-  if (!Number.isFinite(n) || n <= 0) return null
-  return Math.round(n * 100)
+  return centavosDoValorDigitado(raw)
 }
 
 function horaParaMinutos(time: string | null): number | null

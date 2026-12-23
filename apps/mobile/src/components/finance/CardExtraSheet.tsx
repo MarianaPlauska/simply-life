@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable } from 'react-native'
 import { Modal } from '../../ui/Modal'
-import { cardUso, formatBRL, type FinanceCard } from '@simply-life/shared'
+import { cardUso, formatBRL, type FinanceCard, centavosDoValorDigitado } from '@simply-life/shared'
 import { Card, Text, PrimaryButton, Field } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useDataStore } from '../../store/dataStore'
@@ -41,7 +41,7 @@ export function CardExtraSheet({ card, visible, onClose }: Props)
 
   const adicionar = () =>
   {
-    const v = Number(valor.replace(/\./g, '').replace(',', '.'))
+    const v = (centavosDoValorDigitado(valor) ?? 0) / 100
     if (!Number.isFinite(v) || v <= 0)
     {
       setMsg('Informe um valor maior que zero.')

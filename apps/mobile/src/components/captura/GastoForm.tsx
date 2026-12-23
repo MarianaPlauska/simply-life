@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, ScrollView, TextInput, View } from 'react-native'
 import
 {
   BANK_ACCOUNT_TYPE_LABELS,
+  centavosDoValorDigitado,
   isoDaysFromNow,
   learnMerchantCategories,
   parseBankTextSnippet,
@@ -67,14 +68,8 @@ function reais(cents: number | null): string
   return `${reaisInt},${cent}`
 }
 
-function centavosDe(texto: string): number | null
-{
-  const limpo = texto.replace(/[^\d,]/g, '').replace(',', '.')
-  if (!limpo) return null
-  const n = Number(limpo)
-  if (!Number.isFinite(n) || n <= 0) return null
-  return Math.round(n * 100)
-}
+// antes tirava o ponto: "400.00" virava 40000,00
+const centavosDe = centavosDoValorDigitado
 
 type Props = {
   value: GastoRascunho
@@ -104,6 +99,8 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
   const [nomeNovo, setNomeNovo] = useState('')
   const [iconeNovo, setIconeNovo] = useState('circle')
   const [valorTexto, setValorTexto] = useState(reais(value.cents))
+  // valor digitado no campo de valor manda; a descrição só preenche o valor enquanto ele está vazio
+  const valorManual = useRef(value.cents != null)
   const [dividirValorTexto, setDividirValorTexto] = useState(reais(value.dividirValorCents))
   const removerCat = useCategoryMetaStore((s) => s.remove)
   const grade = ['home', 'wifi', 'shopping-cart', 'shopping-bag', 'utensils', 'car', 'heart', 'book-open', 'gift', 'zap', 'star', 'briefcase']
@@ -125,6 +122,7 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
     else if (value.cents == null && value.titulo === '' && value.nota === '' && valorTexto !== '')
     {
       setValorTexto('')
+      valorManual.current = false
     }
   }, [value.cents, value.titulo, value.nota])
 
@@ -195,6 +193,7 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
         onChangeText={(next) =>
         {
           setValorTexto(next)
+          valorManual.current = next.trim().length > 0
           patch({ cents: centavosDe(next) })
         }}
         placeholder="R$ 0,00 (opcional)"
@@ -215,18 +214,19 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
         value={value.titulo}
         onChangeText={(next) =>
         {
-          const lido = parseEntrada(next)
-          const titleClean = lido.amountCents != null ? lido.titulo : next
+          // com valor já digitado, a descrição fica como foi escrita ("sobrou 500 do salário" não troca o valor)
+          const lido = valorManual.current ? null : parseEntrada(next)
+          const titleClean = lido?.amountCents != null ? lido.titulo : next
           const isPixLike = next.length >= 12 && parseBankTextSnippet(next) != null
           const catPred = !isPixLike && value.categoria === 'outros' && titleClean.trim().length >= 3
             ? predictCategoryForTitle(titleClean, merchantMem, knownCats)
             : null
           patch({
             titulo: titleClean,
-            ...(lido.amountCents != null ? { cents: lido.amountCents } : {}),
+            ...(lido?.amountCents != null ? { cents: lido.amountCents } : {}),
             ...(catPred && catIds.includes(catPred) ? { categoria: catPred as FinanceCategory } : {}),
           })
-          if (lido.amountCents != null) setValorTexto(reais(lido.amountCents))
+          if (lido?.amountCents != null) setValorTexto(reais(lido.amountCents))
         }}
         placeholder="Ex.: Mercado, Internet ou cole um Pix"
         placeholderTextColor={colors.inkFaint}

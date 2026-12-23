@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseExpenseQuick } from '../expenseQuick'
+import { centavosDoValorDigitado, parseExpenseQuick } from '../expenseQuick'
 
 describe('parseExpenseQuick', () =>
 {
@@ -24,5 +24,31 @@ describe('parseExpenseQuick', () =>
   {
     expect(parseExpenseQuick('mercado')).toBeNull()
     expect(parseExpenseQuick('')).toBeNull()
+  })
+})
+
+describe('centavosDoValorDigitado', () =>
+{
+  it('ponto ou vírgula decimal dão o mesmo valor', () =>
+  {
+    expect(centavosDoValorDigitado('400.00')).toBe(40000)
+    expect(centavosDoValorDigitado('400,00')).toBe(40000)
+    expect(centavosDoValorDigitado('48.5')).toBe(4850)
+    expect(centavosDoValorDigitado('48,50')).toBe(4850)
+    expect(centavosDoValorDigitado('500')).toBe(50000)
+  })
+
+  it('milhar com ponto e com R$', () =>
+  {
+    expect(centavosDoValorDigitado('1.250,00')).toBe(125000)
+    expect(centavosDoValorDigitado('1.250')).toBe(125000)
+    expect(centavosDoValorDigitado('R$ 2.890,10')).toBe(289010)
+  })
+
+  it('vazio, zero ou texto não é valor', () =>
+  {
+    expect(centavosDoValorDigitado('')).toBeNull()
+    expect(centavosDoValorDigitado('0')).toBeNull()
+    expect(centavosDoValorDigitado('abc')).toBeNull()
   })
 })

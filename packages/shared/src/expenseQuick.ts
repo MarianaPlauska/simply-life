@@ -19,3 +19,15 @@ export function parseExpenseQuick(text: string): { titulo: string; valor: number
   const titulo = (t.slice(0, m.index) + t.slice((m.index ?? 0) + m[0].length)).replace(/\s+/g, ' ').trim() || 'Gasto'
   return { titulo, valor }
 }
+
+/**
+ * Campo de valor (teclado numérico): o Android manda ponto ou vírgula conforme o aparelho.
+ * "400.00", "400,00", "1.250,00", "R$ 48,5" → centavos inteiros. Nunca multiplica por 100 um ponto decimal.
+ */
+export function centavosDoValorDigitado(texto: string): number | null
+{
+  const limpo = (texto ?? '').replace(/r\$\s*/i, '').replace(/\s+/g, '').replace(/[^\d.,]/g, '')
+  if (!limpo) return null
+  const v = parseBrlNumber(limpo)
+  return v == null ? null : Math.round(v * 100)
+}

@@ -9,6 +9,7 @@ import {
   parseBlocoFala,
   type DumpItem,
   type DumpKind,
+  centavosDoValorDigitado,
 } from '@simply-life/shared'
 import { Text } from '../ui'
 import { Icon, type IconName } from '../ui/Icon'
@@ -101,14 +102,8 @@ function valorToText(v: number | null): string
 
 function textToValor(t: string): number | null
 {
-  const clean = t.replace(/[^\d,.]/g, '')
-  if (!clean) return null
-  // "1.234,56" ou "1234,56" ou "12.5"
-  const normalized = clean.includes(',')
-    ? clean.replace(/\./g, '').replace(',', '.')
-    : clean
-  const n = Number(normalized)
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null
+  const c = centavosDoValorDigitado(t)
+  return c == null ? null : c / 100
 }
 
 type MetaChipProps = {

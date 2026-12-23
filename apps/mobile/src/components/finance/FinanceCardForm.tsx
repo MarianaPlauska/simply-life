@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
-import type { FinanceCard, FinanceCardGradient } from '@simply-life/shared'
+import { centavosDoValorDigitado, type FinanceCard, type FinanceCardGradient } from '@simply-life/shared'
 import { Field, Icon, Text, Chip } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { CARD_SKINS, CARD_SKIN_ORDER, CreditCardVisual } from './CreditCardVisual'
@@ -61,7 +61,7 @@ export function cardDraftFrom(card: FinanceCard): CardDraft
 
 function parseMoney(v: string): number
 {
-  return Number(v.replace(/\./g, '').replace(',', '.'))
+  return (centavosDoValorDigitado(v) ?? 0) / 100
 }
 
 /** Mensagem do primeiro problema, ou null quando dá para salvar. */
