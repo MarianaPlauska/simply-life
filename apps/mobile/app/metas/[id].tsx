@@ -289,7 +289,7 @@ export default function MetaDetailScreen()
                   backgroundColor: colors.fill,
                   color: colors.ink,
                   paddingHorizontal: space.md,
-                  fontFamily: 'Lexend_500Medium',
+                  fontFamily: 'Roboto_500Medium',
                   fontSize: 19,
                 }}
               />

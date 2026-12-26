@@ -33,7 +33,7 @@ export default function InteligenciaScreen()
 
   return (
     <Screen scroll tabBarInset={false} refreshing={loading} onRefresh={() => void refresh()}>
-      <StackHeader title="Inteligência" subtitle="Inbox IA e radar de palavras" />
+      <StackHeader title="Inteligência" subtitle="Inbox e radar de palavras" />
       <View style={{ gap: space.lg }}>
         <Card tone="elevated" style={{ gap: space.sm }}>
           <Text variant="section">Radar</Text>

@@ -383,7 +383,7 @@ export function WebHomeHero({
       }}
     >
       <View style={{ gap: 2, minWidth: 0 }}>
-        <Text style={{ fontSize: 14, lineHeight: 42, fontFamily: 'Lexend_500Medium', color: creamSoft }}>{greet},</Text>
+        <Text style={{ fontSize: 14, lineHeight: 42, fontFamily: 'Roboto_500Medium', color: creamSoft }}>{greet},</Text>
         <Text numberOfLines={1} style={{ fontFamily: WEB_DISPLAY_FONT, fontSize: 32, lineHeight: 42, color: cream }}>
           {name}
         </Text>
@@ -402,7 +402,7 @@ export function WebHomeHero({
           }}
         >
           <Icon name="calendar-outline" size={15} color={creamSoft} />
-          <Text style={{ fontSize: 14, fontFamily: 'Lexend_500Medium', color: cream }}>{dateLabel}</Text>
+          <Text style={{ fontSize: 14, fontFamily: 'Roboto_500Medium', color: cream }}>{dateLabel}</Text>
         </View>
         <WebHoverable
           onPress={onMore}
@@ -419,7 +419,7 @@ export function WebHomeHero({
           })}
         >
           <Icon name="options-outline" size={15} color={colors.ink} />
-          <Text style={{ fontSize: 14, fontFamily: 'Lexend_600SemiBold', color: colors.ink }}>Mais</Text>
+          <Text style={{ fontSize: 14, fontFamily: 'Roboto_700Bold', color: colors.ink }}>Mais</Text>
         </WebHoverable>
       </View>
     </View>

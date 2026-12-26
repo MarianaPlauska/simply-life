@@ -12,14 +12,11 @@ import { useTheme } from '../../theme/ThemeProvider'
 import { useDataStore } from '../../store/dataStore'
 import { useMonthProjection } from './FinanceForecastCards'
 import { BudgetRuleCard } from './BudgetRuleCard'
-import { useWebDesk } from '../dashboard/web/webBox'
-import { useFinanceDeskGrid } from './desk/deskLayout'
+import { FinancePlanejarPane } from './FinancePlanejarPane'
 
 export function FinanceCoachCards()
 {
   const { space, colors } = useTheme()
-  const desk = useWebDesk()
-  const deskGrid = useFinanceDeskGrid()
   const txs = useDataStore((s) => s.finance)
   const cash = useDataStore((s) => s.cashAccount)
   const fixas = useDataStore((s) => s.contasFixas)
@@ -49,8 +46,10 @@ export function FinanceCoachCards()
         : 'Apertado'
 
   return (
-    <View style={desk ? deskGrid.grid : { gap: space.md }}>
-      <View style={{ gap: space.sm, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+    <View style={{ gap: space.lg }}>
+      <FinancePlanejarPane />
+
+      <View style={{ gap: space.sm, paddingTop: space.md, paddingBottom: space.md, borderTopWidth: 1, borderTopColor: colors.hairline, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
         <SectionHeader title="Leitura do mês" />
         {tips.length === 0 ? (
           <Text variant="body" muted>
@@ -77,7 +76,7 @@ export function FinanceCoachCards()
       <View style={{ gap: space.sm, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
           <Text variant="section">Fim do mês</Text>
-          <Text variant="caption" color={toneColor} style={{ fontFamily: 'Lexend_500Medium' }}>
+          <Text variant="caption" color={toneColor} style={{ fontFamily: 'Roboto_500Medium' }}>
             {toneLabel}
           </Text>
         </View>

@@ -138,7 +138,7 @@ export function FinanceSpreadsheetPane()
               }}
             >
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Lexend_500Medium' }}>
+                <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Roboto_500Medium' }}>
                   {normalizeFinanceTitle(t.titulo)}
                 </Text>
                 <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
@@ -148,7 +148,7 @@ export function FinanceSpreadsheetPane()
               <Text
                 variant="body"
                 color={t.valor <= 0 ? colors.inkMuted : isIncome ? colors.health : colors.ink}
-                style={{ fontFamily: 'Lexend_500Medium', fontVariant: ['tabular-nums'] }}
+                style={{ fontFamily: 'Roboto_500Medium', fontVariant: ['tabular-nums'] }}
               >
                 {valorTexto}
               </Text>

@@ -3,11 +3,11 @@ import { type TypeRole } from '@simply-life/ui-tokens'
 import { useTheme } from '../theme/ThemeProvider'
 
 /** Famílias nomeadas - sem fontWeight extra (quebra o face no RN/web) */
-const WEIGHT_TO_LEXEND: Record<string, string> = {
-  '400': 'Lexend_400Regular',
-  '500': 'Lexend_500Medium',
-  '600': 'Lexend_600SemiBold',
-  '700': 'Lexend_700Bold',
+const WEIGHT_TO_ROBOTO: Record<string, string> = {
+  '400': 'Roboto_400Regular',
+  '500': 'Roboto_500Medium',
+  '600': 'Roboto_700Bold',
+  '700': 'Roboto_700Bold',
 }
 
 type Props = Omit<TextProps, 'role'> & {
@@ -23,7 +23,7 @@ export function Text({ variant = 'body', muted, color, style, ...rest }: Props)
   const base: TextStyle = {
     fontSize: spec.size,
     lineHeight: spec.lineHeight,
-    fontFamily: WEIGHT_TO_LEXEND[String(spec.weight)] ?? 'Lexend_400Regular',
+    fontFamily: WEIGHT_TO_ROBOTO[String(spec.weight)] ?? 'Roboto_400Regular',
     ...(spec.letterSpacing != null ? { letterSpacing: spec.letterSpacing } : null),
     color: color ?? (muted ? colors.inkMuted : colors.ink),
     fontVariant: ['tabular-nums'],

@@ -184,7 +184,7 @@ export function MoodTrendChart({ days, span = 30 }: { days: DiaHumorAgregado[]; 
   const BOTTOM = desk ? 28 : 18
   const tick = desk ? 13 : 11
   const tickColor = desk ? colors.inkMuted : colors.featureMuted
-  const tickFont = desk ? 'Lexend_400Regular' : 'Lexend_500Medium'
+  const tickFont = desk ? 'Roboto_400Regular' : 'Roboto_500Medium'
   const plotW = Math.max(0, width - LEFT - RIGHT)
   const plotH = H - TOP - BOTTOM
   const y = (m: number) => TOP + ((5 - m) / 4) * plotH

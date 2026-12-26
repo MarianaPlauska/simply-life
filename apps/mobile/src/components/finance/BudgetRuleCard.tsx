@@ -106,7 +106,7 @@ export function BudgetRuleCard()
             <View key={b} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
               <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 5, backgroundColor: barColor[b] }} />
               <Text variant="caption" muted style={{ flex: 1, fontVariant: ['tabular-nums'] }}>
-                <Text variant="caption" style={{ fontFamily: 'Lexend_600SemiBold' }}>{BUDGET_BUCKET_LABEL[b]} {rule[b]}%.</Text> {BUDGET_BUCKET_HINT[b]}
+                <Text variant="caption" style={{ fontFamily: 'Roboto_700Bold' }}>{BUDGET_BUCKET_LABEL[b]} {rule[b]}%.</Text> {BUDGET_BUCKET_HINT[b]}
               </Text>
             </View>
           ))}

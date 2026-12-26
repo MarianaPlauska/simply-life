@@ -30,7 +30,7 @@ export function DeskPanelHeader({
           accessibilityLabel={actionLabel}
           style={(hovered) => webStyle({ paddingVertical: 4, cursor: 'pointer', opacity: hovered ? 0.8 : 1 })}
         >
-          <Text variant="caption" style={{ color: colors.brandInk, fontFamily: 'Lexend_500Medium' }}>
+          <Text variant="caption" style={{ color: colors.brandInk, fontFamily: 'Roboto_500Medium' }}>
             {actionLabel}
           </Text>
         </WebHoverable>

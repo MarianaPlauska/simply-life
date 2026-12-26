@@ -83,7 +83,7 @@ export function FinanceMovimentosTab({ subTab, onSubTabChange, summary }: Props)
           })}
         >
           <Icon name="add" size={16} weight="regular" color={colors.health} />
-          <Text variant="label" color={colors.health} style={{ fontFamily: 'Lexend_500Medium' }}>
+          <Text variant="label" color={colors.health} style={{ fontFamily: 'Roboto_500Medium' }}>
             Receita
           </Text>
         </Pressable>
@@ -100,7 +100,7 @@ export function FinanceMovimentosTab({ subTab, onSubTabChange, summary }: Props)
           })}
         >
           <Icon name="remove" size={16} weight="regular" color={colors.brandInk} />
-          <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>
+          <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Roboto_500Medium' }}>
             Gasto
           </Text>
         </Pressable>
@@ -149,7 +149,7 @@ export function FinanceMovimentosTab({ subTab, onSubTabChange, summary }: Props)
                   })}
                 >
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Lexend_500Medium' }}>
+                    <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Roboto_500Medium' }}>
                       {titulo}
                     </Text>
                     <Text variant="caption" muted numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>
@@ -159,7 +159,7 @@ export function FinanceMovimentosTab({ subTab, onSubTabChange, summary }: Props)
                   <Text
                     variant="body"
                     color={t.valor <= 0 ? colors.inkMuted : isIncome ? colors.health : colors.ink}
-                    style={{ fontFamily: 'Lexend_500Medium', fontVariant: ['tabular-nums'] }}
+                    style={{ fontFamily: 'Roboto_500Medium', fontVariant: ['tabular-nums'] }}
                   >
                     {valorTexto}
                   </Text>
@@ -304,7 +304,7 @@ function FinanceMovimentosDesk({
                       cursor: 'pointer',
                     })}
                   >
-                    <Text variant="caption" color={on ? colors.ink : colors.inkMuted} style={{ fontFamily: on ? 'Lexend_500Medium' : 'Lexend_400Regular' }}>
+                    <Text variant="caption" color={on ? colors.ink : colors.inkMuted} style={{ fontFamily: on ? 'Roboto_500Medium' : 'Roboto_400Regular' }}>
                       {f.label}
                     </Text>
                   </WebHoverable>
@@ -334,7 +334,7 @@ function FinanceMovimentosDesk({
                   flex: 1,
                   minWidth: 0,
                   fontSize: 15,
-                  fontFamily: 'Lexend_400Regular',
+                  fontFamily: 'Roboto_400Regular',
                   color: colors.ink,
                   outlineStyle: 'none',
                 }) as TextStyle}
@@ -356,7 +356,7 @@ function FinanceMovimentosDesk({
           })}
         >
           <Icon name="add" size={16} weight="regular" color={colors.health} />
-          <Text variant="label" color={colors.health} style={{ fontFamily: 'Lexend_500Medium' }}>
+          <Text variant="label" color={colors.health} style={{ fontFamily: 'Roboto_500Medium' }}>
             Receita
           </Text>
         </Pressable>
@@ -373,7 +373,7 @@ function FinanceMovimentosDesk({
           })}
         >
           <Icon name="remove" size={16} weight="regular" color={colors.brandInk} />
-          <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>
+          <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Roboto_500Medium' }}>
             Gasto
           </Text>
         </Pressable>

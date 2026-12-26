@@ -33,7 +33,7 @@ export function FinanceGoalWizard({ collapsed = false }: { collapsed?: boolean }
         })}
       >
         <Icon name="add" size={16} weight="regular" color={colors.brandInk} />
-        <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>
+        <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Roboto_500Medium' }}>
           Nova meta
         </Text>
       </Pressable>

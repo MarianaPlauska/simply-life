@@ -70,7 +70,7 @@ export function AuthField({
               flex: 1,
               minHeight: 42,
               fontSize: compact ? 15 : 16,
-              fontFamily: 'Lexend_400Regular',
+              fontFamily: 'Roboto_400Regular',
               color: colors.ink,
               // web: o preenchimento automático do navegador pinta o texto de preto
               WebkitTextFillColor: colors.ink,

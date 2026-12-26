@@ -172,7 +172,7 @@ export default function AnotacoesScreen()
                   flex: 1,
                   minHeight: 44,
                   color: colors.ink,
-                  fontFamily: 'Lexend_400Regular',
+                  fontFamily: 'Roboto_400Regular',
                   fontSize: 16,
                 }}
               />
@@ -234,7 +234,7 @@ export default function AnotacoesScreen()
                   flex: 1,
                   minHeight: 44,
                   color: colors.ink,
-                  fontFamily: 'Lexend_600SemiBold',
+                  fontFamily: 'Roboto_700Bold',
                   fontSize: 19,
                 }}
               />
@@ -262,7 +262,7 @@ export default function AnotacoesScreen()
                 minHeight: 160,
                 textAlignVertical: 'top',
                 color: colors.ink,
-                fontFamily: 'Lexend_400Regular',
+                fontFamily: 'Roboto_400Regular',
                 fontSize: 16,
                 borderRadius: radius.control,
                 backgroundColor: colors.surface,

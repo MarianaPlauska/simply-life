@@ -85,7 +85,7 @@ export function MundoMonthGrid({
                 })}
               >
                 <View style={{ alignSelf: largo ? 'flex-start' : 'center', borderBottomWidth: 2, borderBottomColor: ehHoje ? colors.axelFill : 'transparent' }}>
-                  <Text variant="caption" color={colors.ink} style={{ fontVariant: ['tabular-nums'], fontFamily: ehHoje ? 'Lexend_600SemiBold' : undefined }}>
+                  <Text variant="caption" color={colors.ink} style={{ fontVariant: ['tabular-nums'], fontFamily: ehHoje ? 'Roboto_700Bold' : undefined }}>
                     {Number(dia.slice(8))}
                   </Text>
                 </View>

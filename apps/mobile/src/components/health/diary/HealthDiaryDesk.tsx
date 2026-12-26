@@ -115,7 +115,7 @@ export function HealthDiaryDesk(props: Props)
             paddingVertical: 12,
             fontSize: 16,
             lineHeight: 24,
-            fontFamily: 'Lexend_400Regular',
+            fontFamily: 'Roboto_400Regular',
             color: colors.ink,
             backgroundColor: colors.canvas,
             borderWidth: 1,

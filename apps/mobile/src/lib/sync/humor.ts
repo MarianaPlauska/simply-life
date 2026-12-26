@@ -26,6 +26,19 @@ export async function fetchHumorMes(days = 90): Promise<HumorRegistro[]>
   return (data || []).map((r) => mapRow(r as Record<string, unknown>))
 }
 
+export async function fetchHumorAno(ano: number): Promise<HumorRegistro[]>
+{
+  const { data, error } = await supabase
+    .from('diario_humor')
+    .select('*')
+    .gte('data', `${ano}-01-01`)
+    .lte('data', `${ano}-12-31`)
+    .order('data', { ascending: true })
+
+  if (error) throw new Error(error.message)
+  return (data || []).map((r) => mapRow(r as Record<string, unknown>))
+}
+
 export async function registrarHumor(input: {
   humor: number
   nota?: string

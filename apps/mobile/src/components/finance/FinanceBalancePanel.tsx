@@ -132,7 +132,7 @@ export function FinanceBalancePanel()
           opacity: hovered ? 0.75 : 1,
         })}
       >
-        <Text variant="caption" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>
+        <Text variant="caption" color={colors.brandInk} style={{ fontFamily: 'Roboto_500Medium' }}>
           Ajustar
         </Text>
     </WebHoverable>
@@ -151,14 +151,14 @@ export function FinanceBalancePanel()
         <Text
           style={desk
             ? { fontFamily: WEB_DISPLAY_FONT, ...bigNumber, color: colors.ink, fontVariant: ['tabular-nums'] }
-            : { fontFamily: 'Lexend_600SemiBold', fontSize: 30, lineHeight: 36, color: colors.ink, fontVariant: ['tabular-nums'] }}
+            : { fontFamily: 'Roboto_700Bold', fontSize: 30, lineHeight: 36, color: colors.ink, fontVariant: ['tabular-nums'] }}
         >
           {noData ? 'Informe seu saldo' : formatBRL(pos.disponivel)}
         </Text>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           {runway.tone !== 'tranquilo' && !noData ? (
-            <Text variant="caption" color={tint} style={{ fontFamily: 'Lexend_500Medium' }}>
+            <Text variant="caption" color={tint} style={{ fontFamily: 'Roboto_500Medium' }}>
               {BALANCE_TONE_LABEL[runway.tone]}
             </Text>
           ) : null}
@@ -187,13 +187,13 @@ export function FinanceBalancePanel()
           >
             <View style={{ gap: 2 }}>
               <Text variant="caption" muted>Entrou no mês</Text>
-              <Text variant="body" color={colors.health} style={{ fontFamily: 'Lexend_500Medium', fontVariant: ['tabular-nums'] }}>
+              <Text variant="body" color={colors.health} style={{ fontFamily: 'Roboto_500Medium', fontVariant: ['tabular-nums'] }}>
                 {formatBRL(pos.receitas)}
               </Text>
             </View>
             <View style={{ gap: 2 }}>
               <Text variant="caption" muted>Saiu no mês</Text>
-              <Text variant="body" style={{ fontFamily: 'Lexend_500Medium', fontVariant: ['tabular-nums'] }}>
+              <Text variant="body" style={{ fontFamily: 'Roboto_500Medium', fontVariant: ['tabular-nums'] }}>
                 {formatBRL(pos.despesas)}
               </Text>
             </View>

@@ -522,7 +522,7 @@ export function weeklyReviewToHtml(r: WeeklyReview, opts?: { risks?: DeadlineRis
   }
   close()
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(title)}</title>
-<style>body{font-family:Lexend,system-ui,sans-serif;color:#1F2A2A;max-width:640px;margin:40px auto;padding:0 24px;line-height:1.5}
-h1{font-family:Fraunces,Georgia,serif;font-size:26px;color:#1F3A3D;margin:0 0 16px}h2{font-size:15px;color:#1F3A3D;margin:24px 0 8px}
+<style>body{font-family:Roboto,Arial,sans-serif;color:#1F2A2A;max-width:640px;margin:40px auto;padding:0 24px;line-height:1.5}
+h1{font-family:Roboto,Arial,sans-serif;font-weight:700;font-size:26px;color:#1F3A3D;margin:0 0 16px}h2{font-size:15px;color:#1F3A3D;margin:24px 0 8px}
 ul{margin:0;padding-left:20px}p{margin:4px 0}</style></head><body><h1>${esc(title)}</h1>${parts.join('')}</body></html>`
 }

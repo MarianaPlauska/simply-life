@@ -124,7 +124,7 @@ export function SelectChip({
       ) : null}
       <Text
         variant="label"
-        style={{ fontFamily: 'Lexend_600SemiBold', color: active ? colors.ink : colors.inkMuted }}
+        style={{ fontFamily: 'Roboto_700Bold', color: active ? colors.ink : colors.inkMuted }}
       >
         {label}
       </Text>

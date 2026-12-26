@@ -61,7 +61,7 @@ export function FinanceCategoryList({ rows, onPress }: { rows: CategorySpend[]; 
               <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>{row.pct}%</Text>
               <Text
                 variant="body"
-                style={{ fontSize: 16, lineHeight: 22, fontFamily: 'Lexend_500Medium', fontVariant: ['tabular-nums'], minWidth: 96, textAlign: 'right' }}
+                style={{ fontSize: 16, lineHeight: 22, fontFamily: 'Roboto_500Medium', fontVariant: ['tabular-nums'], minWidth: 96, textAlign: 'right' }}
               >
                 {formatBRL(row.total)}
               </Text>

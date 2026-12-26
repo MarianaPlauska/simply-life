@@ -83,6 +83,20 @@ export async function fetchDespesas(limit = 240): Promise<FinanceTx[]>
   return (data || []).map((r) => mapTx(r as Record<string, unknown>))
 }
 
+export async function fetchDespesasAno(ano: number): Promise<FinanceTx[]>
+{
+  const { data, error } = await supabase
+    .from('despesas')
+    .select('*')
+    .gte('data_gasto', `${ano}-01-01`)
+    .lte('data_gasto', `${ano}-12-31`)
+    .order('data_gasto', { ascending: false })
+    .limit(3000)
+
+  if (error) throw new Error(error.message)
+  return (data || []).map((r) => mapTx(r as Record<string, unknown>))
+}
+
 /** "café 12,50", "Mercado R$ 1.250,00": a leitura fica no shared, com teste */
 export { parseExpenseQuick } from '@simply-life/shared'
 

@@ -8,12 +8,12 @@ export function useRowHover(): string
   return mode === 'dark' ? colors.surface : colors.canvas
 }
 
-/** Lexend por peso (Text não aceita fontWeight: o peso vem da família). */
+/** Roboto por peso (Text não aceita fontWeight: o peso vem da família). */
 export const LEX = {
-  regular: { fontFamily: 'Lexend_400Regular' } as TextStyle,
-  medium: { fontFamily: 'Lexend_500Medium' } as TextStyle,
-  semibold: { fontFamily: 'Lexend_600SemiBold' } as TextStyle,
+  regular: { fontFamily: 'Roboto_400Regular' } as TextStyle,
+  medium: { fontFamily: 'Roboto_500Medium' } as TextStyle,
+  semibold: { fontFamily: 'Roboto_700Bold' } as TextStyle,
 }
 
 /** Rótulo de seção nas colunas do computador: 13px, sem caixa alta gritando. */
-export const SECTION_LABEL: TextStyle = { fontSize: 13, lineHeight: 18, fontFamily: 'Lexend_500Medium', letterSpacing: 0.2 }
+export const SECTION_LABEL: TextStyle = { fontSize: 13, lineHeight: 18, fontFamily: 'Roboto_500Medium', letterSpacing: 0.2 }

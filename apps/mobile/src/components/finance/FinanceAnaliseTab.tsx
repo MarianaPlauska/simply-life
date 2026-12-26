@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
+import { useRouter } from 'expo-router'
 import { formatBRL, parseBrlNumber } from '@simply-life/shared'
 import {
   Text,
@@ -39,6 +40,7 @@ type Props = {
 export function FinanceAnaliseTab({ subTab, onSubTabChange, hideTabs, onOpenSub }: Props)
 {
   const { colors, space, radius } = useTheme()
+  const router = useRouter()
   const goals = useDataStore((s) => s.financeGoals)
   const contributeFinanceGoal = useDataStore((s) => s.contributeFinanceGoal)
   const removeFinanceGoal = useDataStore((s) => s.removeFinanceGoal)
@@ -106,6 +108,27 @@ export function FinanceAnaliseTab({ subTab, onSubTabChange, hideTabs, onOpenSub 
             </Pressable>
           )
         })}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Seu ano"
+          onPress={() => router.push('/retrospectiva' as never)}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            minHeight: 56,
+            paddingVertical: 10,
+            borderTopWidth: 1,
+            borderTopColor: colors.hairline,
+            opacity: pressed ? 0.65 : 1,
+          })}
+        >
+          <Icon name="calendar-outline" size={20} weight="regular" color={colors.inkMuted} />
+          <Text variant="body" style={{ flex: 1 }}>
+            Seu ano
+          </Text>
+          <Icon name="chevron-forward" size={16} color={colors.inkFaint} />
+        </Pressable>
       </View>
     )
   }
@@ -122,6 +145,17 @@ export function FinanceAnaliseTab({ subTab, onSubTabChange, hideTabs, onOpenSub 
         />
       )}
 
+      {subTab === 'visao-geral' && (
+        <View style={{ alignSelf: 'flex-start' }}>
+          <PrimaryButton
+            label="Ver retrospectiva do ano"
+            variant="link"
+            size="sm"
+            icon="calendar-outline"
+            onPress={() => router.push('/retrospectiva' as never)}
+          />
+        </View>
+      )}
       {subTab === 'visao-geral' && <MonthProjectionCard />}
       {subTab === 'visao-geral' && <FinanceMonthReport />}
       {subTab === 'visao-geral' && <FoodSpendCard />}

@@ -62,7 +62,7 @@ export function LinhaDeLista({
       })}
     >
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Lexend_500Medium' }}>{titulo}</Text>
+        <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Roboto_500Medium' }}>{titulo}</Text>
         {apoio ? <Text variant="caption" muted numberOfLines={1}>{apoio}</Text> : null}
       </View>
       {direita}

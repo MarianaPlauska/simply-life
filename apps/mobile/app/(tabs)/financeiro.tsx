@@ -144,6 +144,20 @@ export default function FinanceiroScreen()
                 setCardsFocus(false)
                 setTab('analise')
               }}
+              onGoPlanejar={() =>
+              {
+                setCardsFocus(false)
+                if (desk)
+                {
+                  setTab('analise')
+                  setAnaliseSub('coach')
+                }
+                else
+                {
+                  openSub('coach')
+                }
+              }}
+              onGoRetrospectiva={() => router.push('/retrospectiva' as never)}
             />
           )}
           {/* KPIs planos no Extrato: duas colunas limpas sobre o fundo principal */}

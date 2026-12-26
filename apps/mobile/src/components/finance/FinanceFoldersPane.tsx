@@ -63,7 +63,7 @@ export function FinanceFoldersPane()
           })}
         >
           <Icon name="add" size={16} weight="regular" color={colors.brandInk} />
-          <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>
+          <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Roboto_500Medium' }}>
             Nova pasta
           </Text>
         </Pressable>
@@ -88,7 +88,7 @@ export function FinanceFoldersPane()
         >
           <Icon name="folder" size={20} weight="regular" color={colors.inkMuted} />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Lexend_500Medium' }}>
+            <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Roboto_500Medium' }}>
               {row.list.name}
             </Text>
             <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>

@@ -113,7 +113,7 @@ export function WebFoldersPane({ tasks }: { tasks: MobileTask[] })
     color: colors.ink,
     backgroundColor: colors.elevated,
     fontSize: 14,
-    fontFamily: 'Lexend_400Regular',
+    fontFamily: 'Roboto_400Regular',
   } as const
 
   const foldersBlock = (

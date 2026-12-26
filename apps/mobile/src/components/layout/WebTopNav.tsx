@@ -154,7 +154,7 @@ export function WebTopNav()
         })}
       >
         <Icon name="add" size={estreita ? 20 : 16} color={colors.axelOnFill} />
-        {estreita ? null : <Text style={{ fontSize: 14, fontFamily: 'Lexend_600SemiBold', color: colors.axelOnFill }}>Capturar</Text>}
+        {estreita ? null : <Text style={{ fontSize: 14, fontFamily: 'Roboto_700Bold', color: colors.axelOnFill }}>Capturar</Text>}
       </WebHoverable>
 
       <WebHoverable
@@ -172,13 +172,13 @@ export function WebTopNav()
             justifyContent: 'center',
           }}
         >
-          <Text style={{ fontFamily: 'Lexend_700Bold', color: cream, fontSize: 14 }}>{name.slice(0, 1).toUpperCase()}</Text>
+          <Text style={{ fontFamily: 'Roboto_700Bold', color: cream, fontSize: 14 }}>{name.slice(0, 1).toUpperCase()}</Text>
         </View>
         <View style={{ maxWidth: 140, display: estreita ? 'none' : 'flex' }}>
-          <Text numberOfLines={1} style={{ fontSize: 14, lineHeight: 20, fontFamily: 'Lexend_600SemiBold', color: cream }}>
+          <Text numberOfLines={1} style={{ fontSize: 14, lineHeight: 20, fontFamily: 'Roboto_700Bold', color: cream }}>
             {name}
           </Text>
-          <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, fontFamily: 'Lexend_500Medium', color: creamSoft }}>
+          <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, fontFamily: 'Roboto_500Medium', color: creamSoft }}>
             {isAdmin ? 'Admin' : 'Perfil'}
           </Text>
         </View>
@@ -265,7 +265,7 @@ function NavItem({ label, icon, active, cream, creamSoft, items, isOpen, onOpenC
           <Icon name={icon} size={17} color={active ? cream : creamSoft} />
           <Text
             numberOfLines={1}
-            style={{ fontSize: 14, lineHeight: 20, fontFamily: active ? 'Lexend_600SemiBold' : 'Lexend_500Medium', color: active ? cream : creamSoft }}
+            style={{ fontSize: 14, lineHeight: 20, fontFamily: active ? 'Roboto_700Bold' : 'Roboto_500Medium', color: active ? cream : creamSoft }}
           >
             {label}
           </Text>
@@ -316,7 +316,7 @@ function NavItem({ label, icon, active, cream, creamSoft, items, isOpen, onOpenC
                 >
                   <Text
                     numberOfLines={1}
-                    style={{ flex: 1, fontSize: 14, lineHeight: 20, fontFamily: on ? 'Lexend_600SemiBold' : 'Lexend_400Regular', color: colors.ink }}
+                    style={{ flex: 1, fontSize: 14, lineHeight: 20, fontFamily: on ? 'Roboto_700Bold' : 'Roboto_400Regular', color: colors.ink }}
                   >
                     {c.label}
                   </Text>

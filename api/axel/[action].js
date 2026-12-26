@@ -9,6 +9,7 @@ import estimateProtein from '../_lib/handlers/axel/estimate-protein.js';
 import estimateFoodKcal from '../_lib/handlers/axel/estimate-food-kcal.js';
 import processEvent from '../_lib/handlers/axel/process-event.js';
 import financeCoach from '../_lib/handlers/axel/finance-coach.js';
+import financePlan from '../_lib/handlers/axel/finance-plan.js';
 import financePurchaseCheck from '../_lib/handlers/axel/finance-purchase-check.js';
 import fetchNews from '../_lib/handlers/axel/fetch-news.js';
 import generateGreeting from '../_lib/handlers/axel/generate-greeting.js';
@@ -34,6 +35,7 @@ const ROUTES = {
   'estimate-food-kcal': estimateFoodKcal,
   'process-event': withUser(processEvent, { route: 'process-event', limit: 120 }),
   'finance-coach': withUser(financeCoach, { route: 'finance-coach', limit: 40 }),
+  'finance-plan': withUser(financePlan, { route: 'finance-plan', limit: 60 }),
   'finance-purchase-check': withUser(financePurchaseCheck, { route: 'finance-purchase-check', limit: 40 }),
   'fetch-news': withUser(fetchNews, { route: 'fetch-news', limit: 30, methods: 'GET, OPTIONS' }),
   'generate-greeting': withUser(generateGreeting, { route: 'generate-greeting', limit: 30 }),

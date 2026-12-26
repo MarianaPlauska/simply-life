@@ -376,9 +376,9 @@ export default function ConfiguracoesScreen()
         {tab === 'sistema' ? (
           <View style={{ gap: space.md }}>
             <SettingsToggleRow
-              icon="sparkles-outline"
-              title="Coach de IA"
-              subtitle="Sugestões do AXEL no dia a dia"
+              icon="options-outline"
+              title="Sugestões no dia a dia"
+              subtitle="Dicas curtas sobre tarefas e dinheiro"
               value={prefs.ai_coach_enabled}
               onValueChange={(next) => void patch({ ai_coach_enabled: next })}
             />

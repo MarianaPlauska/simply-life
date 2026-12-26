@@ -85,7 +85,7 @@ export function WorkoutStepper({ value, step, min = 0, max = 9999, decimals, lab
           width,
           textAlign: 'center',
           color: colors.ink,
-          fontFamily: 'Lexend_600SemiBold',
+          fontFamily: 'Roboto_700Bold',
           fontSize: type.bodyStrong.size,
           paddingVertical: 8,
         }}

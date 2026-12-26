@@ -43,7 +43,7 @@ export function PeriodFilter({ value, onChange }: Props)
             <Text
               variant="caption"
               color={active ? accents.selectFg : colors.inkMuted}
-              style={{ fontFamily: 'Lexend_600SemiBold' }}
+              style={{ fontFamily: 'Roboto_700Bold' }}
             >
               {p.label}
             </Text>

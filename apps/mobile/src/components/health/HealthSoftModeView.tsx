@@ -142,7 +142,7 @@ function SoftModeDesk({
       })}
     >
       <Icon name={icon} size={15} color={colors.ink} />
-      <Text style={{ fontSize: 14, fontFamily: 'Lexend_500Medium', color: colors.ink }}>{label}</Text>
+      <Text style={{ fontSize: 14, fontFamily: 'Roboto_500Medium', color: colors.ink }}>{label}</Text>
     </WebHoverable>
   )
 
@@ -185,7 +185,7 @@ function SoftModeDesk({
                       })}
                     >
                       <View style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: c }} />
-                      <Text style={{ fontSize: 14, fontFamily: on ? 'Lexend_600SemiBold' : 'Lexend_400Regular', color: colors.ink }}>{moodLabel(m)}</Text>
+                      <Text style={{ fontSize: 14, fontFamily: on ? 'Roboto_700Bold' : 'Roboto_400Regular', color: colors.ink }}>{moodLabel(m)}</Text>
                     </WebHoverable>
                   )
                 })}

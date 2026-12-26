@@ -198,7 +198,7 @@ function TxRow({
           fontSize: 16,
           lineHeight: 22,
           textAlign: 'right',
-          fontFamily: 'Lexend_500Medium',
+          fontFamily: 'Roboto_500Medium',
           fontVariant: ['tabular-nums'],
           color: tx.valor <= 0 ? colors.inkMuted : income ? colors.health : colors.ink,
         }}

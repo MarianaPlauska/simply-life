@@ -39,7 +39,7 @@ function SectionTitle({ title, action, onAction }: { title: string; action?: str
   const { colors } = useTheme()
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-      <Text style={{ fontFamily: 'Lexend_600SemiBold', fontSize: 16, lineHeight: 24, color: colors.ink }}>{title}</Text>
+      <Text style={{ fontFamily: 'Roboto_700Bold', fontSize: 16, lineHeight: 24, color: colors.ink }}>{title}</Text>
       {action ? (
         <WebHoverable onPress={onAction} accessibilityLabel={action} style={webStyle({ cursor: 'pointer' })}>
           {(hovered: boolean) => (
@@ -148,15 +148,15 @@ export function DashHero()
       }}
     >
       <View style={{ flex: 1, gap: 10, minWidth: 0, zIndex: 1 }}>
-        <Text style={{ fontSize: 13, fontFamily: 'Lexend_600SemiBold', color: creamSoft }}>Axel</Text>
+        <Text style={{ fontSize: 13, fontFamily: 'Roboto_700Bold', color: creamSoft }}>Axel</Text>
         <Text style={{ fontFamily: WEB_DISPLAY_FONT, fontSize: 28, lineHeight: 34, color: cream }}>{brief.headline}</Text>
-        <Text numberOfLines={2} style={{ fontSize: 14, lineHeight: 36, fontFamily: 'Lexend_400Regular', color: creamSoft, maxWidth: 520 }}>
+        <Text numberOfLines={2} style={{ fontSize: 14, lineHeight: 36, fontFamily: 'Roboto_400Regular', color: creamSoft, maxWidth: 520 }}>
           {brief.voice}
         </Text>
         {step ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: `${colors.onBrand}1A` }}>
             <Icon name="flag-outline" size={14} color={creamSoft} />
-            <Text numberOfLines={1} style={{ fontSize: 13, fontFamily: 'Lexend_500Medium', color: cream, flexShrink: 1 }}>{step}</Text>
+            <Text numberOfLines={1} style={{ fontSize: 13, fontFamily: 'Roboto_500Medium', color: cream, flexShrink: 1 }}>{step}</Text>
           </View>
         ) : null}
         <View style={{ flexDirection: 'row', gap: 12, paddingTop: 6 }}>
@@ -175,7 +175,7 @@ export function DashHero()
             })}
           >
             <Icon name="play" size={14} color={colors.ink} />
-            <Text style={{ fontSize: 14, fontFamily: 'Lexend_600SemiBold', color: colors.ink }}>Respirar um minuto</Text>
+            <Text style={{ fontSize: 14, fontFamily: 'Roboto_700Bold', color: colors.ink }}>Respirar um minuto</Text>
           </WebHoverable>
           <WebHoverable
             onPress={() => router.push('/(tabs)/kanban')}
@@ -191,7 +191,7 @@ export function DashHero()
               cursor: 'pointer',
             })}
           >
-            <Text style={{ fontSize: 14, fontFamily: 'Lexend_600SemiBold', color: cream }}>Ver tarefas</Text>
+            <Text style={{ fontSize: 14, fontFamily: 'Roboto_700Bold', color: cream }}>Ver tarefas</Text>
           </WebHoverable>
         </View>
       </View>
@@ -369,7 +369,7 @@ export function DashQuickActions()
             })}
           >
             <Icon name={a.icon} size={18} color={a.color} />
-            <Text numberOfLines={1} style={{ fontSize: 14, fontFamily: 'Lexend_600SemiBold', color: colors.ink, flexShrink: 1 }}>{a.label}</Text>
+            <Text numberOfLines={1} style={{ fontSize: 14, fontFamily: 'Roboto_700Bold', color: colors.ink, flexShrink: 1 }}>{a.label}</Text>
           </WebHoverable>
         ))}
       </View>

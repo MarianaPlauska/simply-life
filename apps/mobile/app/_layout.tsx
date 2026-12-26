@@ -7,8 +7,7 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
 import { StatusBar } from 'expo-status-bar'
 import * as SplashScreen from 'expo-splash-screen'
 import * as NavigationBar from 'expo-navigation-bar'
-import { useFonts, Lexend_400Regular, Lexend_500Medium, Lexend_600SemiBold, Lexend_700Bold } from '@expo-google-fonts/lexend'
-import { Fraunces_500Medium } from '@expo-google-fonts/fraunces'
+import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold } from '@expo-google-fonts/roboto'
 import { colorsFor } from '@simply-life/ui-tokens'
 import { ThemeProvider, useTheme } from '../src/theme/ThemeProvider'
 import { useAuthStore } from '../src/store/authStore'
@@ -225,6 +224,7 @@ function RootNavigator()
             <Stack.Screen name="tcc/gradual-exposure" />
             <Stack.Screen name="planejar-amanha" />
             <Stack.Screen name="semana" />
+            <Stack.Screen name="retrospectiva" />
             <Stack.Screen name="ritmo" />
             <Stack.Screen name="agenda" />
             <Stack.Screen name="meu-jeito" />
@@ -252,11 +252,9 @@ function RootNavigator()
 export default function RootLayout()
 {
   const [fontsLoaded] = useFonts({
-    Lexend_400Regular,
-    Lexend_500Medium,
-    Lexend_600SemiBold,
-    Lexend_700Bold,
-    Fraunces_500Medium,
+    Roboto_400Regular,
+    Roboto_500Medium,
+    Roboto_700Bold,
   })
 
   const splash = colorsFor(readColorSchemeSync() ?? 'light')

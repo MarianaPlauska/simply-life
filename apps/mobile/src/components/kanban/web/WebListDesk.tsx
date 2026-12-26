@@ -284,7 +284,7 @@ export function WebListDesk({ tasks, onSeeDone }: Props)
               color: colors.ink,
               backgroundColor: colors.fill,
               fontSize: 14,
-              fontFamily: 'Lexend_400Regular',
+              fontFamily: 'Roboto_400Regular',
             }}
           />
         ) : (

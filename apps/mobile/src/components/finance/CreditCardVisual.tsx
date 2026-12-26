@@ -102,7 +102,7 @@ export function CreditCardVisual({ card, width, selected, onPress }: Props)
           <Text
             variant="label"
             numberOfLines={1}
-            style={{ color: INK, fontFamily: 'Lexend_600SemiBold', fontSize: 16, flexShrink: 1 }}
+            style={{ color: INK, fontFamily: 'Roboto_700Bold', fontSize: 16, flexShrink: 1 }}
           >
             {card.nome}
           </Text>

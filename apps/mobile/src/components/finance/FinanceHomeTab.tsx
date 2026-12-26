@@ -36,6 +36,8 @@ type Props = {
   onGoMovimentos: () => void
   onGoCartoes?: () => void
   onGoAnalise?: () => void
+  onGoPlanejar?: () => void
+  onGoRetrospectiva?: () => void
   cardsFocus: boolean
   onCardsFocusChange: (focus: boolean) => void
 }
@@ -48,6 +50,8 @@ export function FinanceHomeTab({
   onGoMovimentos,
   onGoCartoes,
   onGoAnalise,
+  onGoPlanejar,
+  onGoRetrospectiva,
   cardsFocus,
   onCardsFocusChange,
 }: Props)
@@ -249,7 +253,7 @@ export function FinanceHomeTab({
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
         >
           <Icon name="remove" size={16} weight="regular" color={colors.brandInk} />
-          <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>
+          <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Roboto_500Medium' }}>
             Gasto
           </Text>
         </PressableScale>
@@ -260,10 +264,36 @@ export function FinanceHomeTab({
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
         >
           <Icon name="add" size={16} weight="regular" color={colors.health} />
-          <Text variant="label" color={colors.health} style={{ fontFamily: 'Lexend_500Medium' }}>
+          <Text variant="label" color={colors.health} style={{ fontFamily: 'Roboto_500Medium' }}>
             Receita
           </Text>
         </PressableScale>
+        {onGoPlanejar ? (
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Planejar mês"
+            onPress={onGoPlanejar}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
+          >
+            <Icon name="trending-up" size={16} weight="regular" color={colors.inkMuted} />
+            <Text variant="label" color={colors.inkMuted} style={{ fontFamily: 'Roboto_500Medium' }}>
+              Planejar
+            </Text>
+          </PressableScale>
+        ) : null}
+        {onGoRetrospectiva ? (
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Retrospectiva do ano"
+            onPress={onGoRetrospectiva}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
+          >
+            <Icon name="calendar-outline" size={16} weight="regular" color={colors.inkMuted} />
+            <Text variant="label" color={colors.inkMuted} style={{ fontFamily: 'Roboto_500Medium' }}>
+              Seu ano
+            </Text>
+          </PressableScale>
+        ) : null}
       </View>
     </View>
   )
@@ -304,7 +334,7 @@ export function FinanceHomeTab({
                 })}
               >
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Lexend_500Medium' }}>
+                  <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Roboto_500Medium' }}>
                     {titulo}
                   </Text>
                   <Text variant="caption" muted numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>
@@ -314,7 +344,7 @@ export function FinanceHomeTab({
                 <Text
                   variant="body"
                   color={t.valor <= 0 ? colors.inkMuted : isIncome ? colors.health : colors.ink}
-                  style={{ fontFamily: 'Lexend_500Medium', fontVariant: ['tabular-nums'] }}
+                  style={{ fontFamily: 'Roboto_500Medium', fontVariant: ['tabular-nums'] }}
                 >
                   {valorTexto}
                 </Text>
@@ -344,7 +374,7 @@ export function FinanceHomeTab({
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40, opacity: pressed ? 0.65 : 1 })}
             >
               <Icon name="remove" size={16} weight="regular" color={colors.brandInk} />
-              <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>Gasto</Text>
+              <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Roboto_500Medium' }}>Gasto</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -353,7 +383,7 @@ export function FinanceHomeTab({
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40, opacity: pressed ? 0.65 : 1 })}
             >
               <Icon name="add" size={16} weight="regular" color={colors.health} />
-              <Text variant="label" color={colors.health} style={{ fontFamily: 'Lexend_500Medium' }}>Receita</Text>
+              <Text variant="label" color={colors.health} style={{ fontFamily: 'Roboto_500Medium' }}>Receita</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -373,6 +403,28 @@ export function FinanceHomeTab({
               <Icon name="analytics" size={16} weight="regular" color={colors.inkMuted} />
               <Text variant="label" color={colors.inkMuted}>Análise</Text>
             </Pressable>
+            {onGoPlanejar ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Planejar mês"
+                onPress={onGoPlanejar}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40, opacity: pressed ? 0.65 : 1 })}
+              >
+                <Icon name="trending-up" size={16} weight="regular" color={colors.inkMuted} />
+                <Text variant="label" color={colors.inkMuted}>Planejar</Text>
+              </Pressable>
+            ) : null}
+            {onGoRetrospectiva ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Seu ano"
+                onPress={onGoRetrospectiva}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40, opacity: pressed ? 0.65 : 1 })}
+              >
+                <Icon name="calendar-outline" size={16} weight="regular" color={colors.inkMuted} />
+                <Text variant="label" color={colors.inkMuted}>Seu ano</Text>
+              </Pressable>
+            ) : null}
           </View>
         </View>
 

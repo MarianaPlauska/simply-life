@@ -445,7 +445,7 @@ export default function PreferenciasScreen()
                   backgroundColor: colors.fill,
                   borderWidth: 1,
                   borderColor: colors.hairline,
-                  fontFamily: 'Lexend_400Regular',
+                  fontFamily: 'Roboto_400Regular',
                 }}
               />
               <PrimaryButton

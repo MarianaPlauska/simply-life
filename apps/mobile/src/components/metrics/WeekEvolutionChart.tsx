@@ -63,7 +63,7 @@ export function WeekEvolutionChart({ series, metric, onMetricChange }: Props)
                 variant="micro"
                 muted={!today}
                 color={today ? accents.data : undefined}
-                style={{ fontFamily: today ? 'Lexend_700Bold' : 'Lexend_400Regular' }}
+                style={{ fontFamily: today ? 'Roboto_700Bold' : 'Roboto_400Regular' }}
               >
                 {p.label}
               </Text>

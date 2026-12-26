@@ -65,7 +65,7 @@ export function Field({ label, error, tone = 'default', style, onFocus, onBlur, 
             borderRadius: 14,
             paddingHorizontal: 16,
             fontSize: 16,
-            fontFamily: 'Lexend_400Regular',
+            fontFamily: 'Roboto_400Regular',
             color: textColor,
             backgroundColor: fill,
             // borda sempre de 1px (transparente sem foco) para o texto não pular ao focar

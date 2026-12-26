@@ -38,7 +38,7 @@ No claro, o coral de botão é `#C44528` com texto branco.
 
 ## Tipo, toque e forma
 
-- Família já carregada no app (Lexend na interface). Números, horas e valores usam `tabular-nums`.
+- Fonte única: Roboto (padrão do Android). Títulos em Bold, texto em Regular, rótulos e botões em Medium. Nada de fonte serifada ou de "startup". Números, horas e valores usam `tabular-nums`.
 - Toque mínimo: 44 px. Checkbox e fechar: área de 48 px.
 - Folha: no celular abre em 55% da tela e a alça sobe até 92% ou fecha ao descer. No tablet e no computador (768 px ou mais) fica centralizada, no máximo 560 de largura e 90% da altura. Um botão primário (`Salvar`).
 - Grade de 8 px. Uma divisória (`hairline`) separa seções. Sem cartão em volta da aba inteira e sem fileira de caixas para número simples.

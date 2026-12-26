@@ -452,19 +452,19 @@ export function FinanceContasTab({ subTab, onSubTabChange, onGoMovimentos, hideT
             <View style={{ flexDirection: 'row', gap: 48, flexWrap: 'wrap' }}>
               <View style={{ gap: 2 }}>
                 <Text variant="caption" muted>Receitas</Text>
-                <Text variant="body" color={colors.health} style={{ fontFamily: 'Lexend_500Medium', fontVariant: ['tabular-nums'] }}>
+                <Text variant="body" color={colors.health} style={{ fontFamily: 'Roboto_500Medium', fontVariant: ['tabular-nums'] }}>
                   {formatBRL(pos.receitas)}
                 </Text>
               </View>
               <View style={{ gap: 2 }}>
                 <Text variant="caption" muted>Despesas</Text>
-                <Text variant="body" style={{ fontFamily: 'Lexend_500Medium', fontVariant: ['tabular-nums'] }}>
+                <Text variant="body" style={{ fontFamily: 'Roboto_500Medium', fontVariant: ['tabular-nums'] }}>
                   {formatBRL(pos.despesas)}
                 </Text>
               </View>
               <View style={{ gap: 2 }}>
                 <Text variant="caption" muted>Fixas do mês</Text>
-                <Text variant="body" style={{ fontFamily: 'Lexend_500Medium', fontVariant: ['tabular-nums'] }}>
+                <Text variant="body" style={{ fontFamily: 'Roboto_500Medium', fontVariant: ['tabular-nums'] }}>
                   {formatBRL(pos.fixasMes)}
                 </Text>
               </View>
@@ -656,7 +656,7 @@ export function FinanceContasTab({ subTab, onSubTabChange, onGoMovimentos, hideT
                     }}
                   >
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                      <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Lexend_500Medium' }}>
+                      <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Roboto_500Medium' }}>
                         {bill.titulo}
                       </Text>
                       <Text
@@ -667,7 +667,7 @@ export function FinanceContasTab({ subTab, onSubTabChange, onGoMovimentos, hideT
                         {billSubtitle(bill.status, iso)}
                       </Text>
                     </View>
-                    <Text variant="body" style={{ fontFamily: 'Lexend_500Medium', fontVariant: ['tabular-nums'] }}>
+                    <Text variant="body" style={{ fontFamily: 'Roboto_500Medium', fontVariant: ['tabular-nums'] }}>
                       {formatBRL(bill.valor)}
                     </Text>
                   </View>
@@ -754,14 +754,14 @@ export function FinanceContasTab({ subTab, onSubTabChange, onGoMovimentos, hideT
                 >
                   <FinanceIcon name={meta.icon} size={20} color={colors.inkMuted} />
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Lexend_500Medium' }}>
+                    <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Roboto_500Medium' }}>
                       {conta.nome}
                     </Text>
                     <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
                       Dia {conta.diaVencimento} · {FIXA_URGENCIA_LABELS[meta.urgencia]}
                     </Text>
                   </View>
-                  <Text variant="body" style={{ fontFamily: 'Lexend_500Medium', fontVariant: ['tabular-nums'] }}>
+                  <Text variant="body" style={{ fontFamily: 'Roboto_500Medium', fontVariant: ['tabular-nums'] }}>
                     {formatBRL(conta.valor)}
                   </Text>
                 </Pressable>

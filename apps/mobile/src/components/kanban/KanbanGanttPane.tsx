@@ -261,7 +261,7 @@ export function KanbanGanttPane({ tasks }: Props)
                     paddingTop: 14,
                   }}
                 >
-                  <Text variant="micro" style={desk ? [LEX.medium, { fontSize: 14, lineHeight: 20 }] : { fontFamily: 'Lexend_700Bold' }}>
+                  <Text variant="micro" style={desk ? [LEX.medium, { fontSize: 14, lineHeight: 20 }] : { fontFamily: 'Roboto_700Bold' }}>
                     {group.label}
                   </Text>
                 </View>

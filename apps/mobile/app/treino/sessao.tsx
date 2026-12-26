@@ -249,7 +249,7 @@ export default function TreinoSessaoScreen()
               accessibilityLabel="Nome do treino"
               style={{
                 color: colors.ink,
-                fontFamily: 'Lexend_600SemiBold',
+                fontFamily: 'Roboto_700Bold',
                 fontSize: type.section.size,
                 paddingVertical: 2,
               }}

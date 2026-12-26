@@ -1,5 +1,5 @@
 /**
- * Fonte dos números grandes e títulos de tela na web. Lexend, a mesma do app:
- * uma família só em toda a interface (a Fraunces fica apenas no logotipo).
+ * Fonte dos números grandes e títulos de tela na web. Roboto Bold, a mesma do app:
+ * uma família só em toda a interface, como nos apps de banco do Android.
  */
-export const WEB_DISPLAY_FONT = 'Lexend_600SemiBold'
+export const WEB_DISPLAY_FONT = 'Roboto_700Bold'

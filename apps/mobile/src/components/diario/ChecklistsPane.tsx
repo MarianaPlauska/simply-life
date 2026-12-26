@@ -96,7 +96,7 @@ function EditorDeLista({ nota, onFechar, voltar }: { nota: Anotacao; onFechar: (
         placeholder="Nome da lista"
         placeholderTextColor={colors.inkFaint}
         accessibilityLabel="Nome da lista"
-        style={{ minHeight: 44, color: colors.ink, fontFamily: 'Lexend_600SemiBold', fontSize: 19 }}
+        style={{ minHeight: 44, color: colors.ink, fontFamily: 'Roboto_700Bold', fontSize: 19 }}
       />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
         <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
@@ -140,7 +140,7 @@ function EditorDeLista({ nota, onFechar, voltar }: { nota: Anotacao; onFechar: (
             placeholder="Novo item"
             placeholderTextColor={colors.inkFaint}
             accessibilityLabel="Novo item"
-            style={{ flex: 1, minHeight: 44, color: colors.ink, fontFamily: 'Lexend_400Regular', fontSize: 16 }}
+            style={{ flex: 1, minHeight: 44, color: colors.ink, fontFamily: 'Roboto_400Regular', fontSize: 16 }}
           />
           {novo.trim() ? <PrimaryButton label="Pôr" size="sm" variant="link" onPress={acrescentar} /> : null}
         </View>

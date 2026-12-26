@@ -230,7 +230,7 @@ function DumpReviewRow({ item, onChange, onRemove }: RowProps)
         placeholderTextColor={colors.inkFaint}
         accessibilityLabel="Título do item"
         style={{
-          fontFamily: 'Lexend_500Medium',
+          fontFamily: 'Roboto_500Medium',
           fontSize: 16,
           color: colors.ink,
           paddingVertical: 8,
@@ -351,7 +351,7 @@ function DumpReviewRow({ item, onChange, onRemove }: RowProps)
               accessibilityLabel="Valor em reais"
               style={{
                 flex: 1,
-                fontFamily: 'Lexend_500Medium',
+                fontFamily: 'Roboto_500Medium',
                 fontSize: 16,
                 color: colors.ink,
                 paddingVertical: 8,

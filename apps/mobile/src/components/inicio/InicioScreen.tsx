@@ -53,6 +53,7 @@ const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'o
 
 const MENU: { label: string; subtitle: string; href: string }[] = [
   { label: 'Buscar em tudo', subtitle: 'Tarefas, gastos, notas e humor', href: '__search__' },
+  { label: 'Seu ano', subtitle: 'Retrospectiva de dinheiro, tarefas e saúde', href: '/retrospectiva' },
   { label: 'Rotina passo a passo', subtitle: 'Fazer um passo de cada vez com timer', href: '/rotina-play' },
   { label: 'Apoio do dia', subtitle: 'Energia, lugares e espera de gasto', href: '/apoio' },
   { label: 'Juntos', subtitle: 'Amigos, metas e esperas', href: '/juntos' },
@@ -754,6 +755,28 @@ export function InicioScreen()
           <HojeDinheiroSaude hoje={hoje} />
           <AguaRapida />
           <EloResumo />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Seu ano ${hoje.slice(0, 4)}`}
+            onPress={() => router.push('/retrospectiva' as never)}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              minHeight: 48,
+              paddingVertical: 10,
+              borderTopWidth: 1,
+              borderTopColor: colors.hairline,
+              opacity: pressed ? 0.65 : 1,
+            })}
+          >
+            <Text variant="body" style={{ fontVariant: ['tabular-nums'] }}>
+              Seu ano · {hoje.slice(0, 4)}
+            </Text>
+            <Text variant="label" color={colors.brandInk}>
+              Ver resumo
+            </Text>
+          </Pressable>
           {resumoAbaixo ? <LadoDoDia tasks={tasks} humores={humor.map((h) => h.humor)} hoje={hoje} compacto /> : null}
           </View>
           {duas ? <LadoDoDia tasks={tasks} humores={humor.map((h) => h.humor)} hoje={hoje} /> : null}

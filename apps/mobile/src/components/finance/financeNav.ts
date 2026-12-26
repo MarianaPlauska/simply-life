@@ -58,5 +58,5 @@ export const ANALISE_SUB_TABS = [
   { id: 'visao-geral' as const, label: 'Visão' },
   { id: 'orcamentos' as const, label: 'Orçamentos' },
   { id: 'metas' as const, label: 'Metas' },
-  { id: 'coach' as const, label: 'Coach' },
+  { id: 'coach' as const, label: 'Planejar' },
 ]

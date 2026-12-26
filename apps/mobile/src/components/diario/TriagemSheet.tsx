@@ -81,7 +81,7 @@ export function TriagemSheet({ triagem, hoje, onClose, onGravado }: {
       <Icon name={on ? 'checkbox' : 'square-outline'} size={22} color={on ? colors.ink : colors.inkMuted} />
     </Pressable>
   )
-  const campo = { flex: 1, minHeight: 40, color: colors.ink, fontFamily: 'Lexend_500Medium', fontSize: 16 } as const
+  const campo = { flex: 1, minHeight: 40, color: colors.ink, fontFamily: 'Roboto_500Medium', fontSize: 16 } as const
 
   return (
     <Modal visible={triagem != null} transparent animationType="fade" onRequestClose={onClose}>
@@ -130,7 +130,7 @@ export function TriagemSheet({ triagem, hoje, onClose, onGravado }: {
                             onChangeText={(v) => setGastos((xs) => xs.map((x, j) => (j === i ? { ...x, valorTexto: v } : x)))}
                             keyboardType="decimal-pad"
                             accessibilityLabel="Valor do gasto"
-                            style={{ minWidth: 88, minHeight: 40, textAlign: 'right', color: cents == null ? colors.danger : colors.ink, fontFamily: 'Lexend_500Medium', fontSize: 16, fontVariant: ['tabular-nums'] }}
+                            style={{ minWidth: 88, minHeight: 40, textAlign: 'right', color: cents == null ? colors.danger : colors.ink, fontFamily: 'Roboto_500Medium', fontSize: 16, fontVariant: ['tabular-nums'] }}
                           />
                         </View>
                         <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>

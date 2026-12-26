@@ -43,7 +43,7 @@ function TimeCell({ value, onCommit }: { value: number; onCommit: (minutes: numb
         width: 52,
         fontSize: 14,
         lineHeight: 20,
-        fontFamily: 'Lexend_500Medium',
+        fontFamily: 'Roboto_500Medium',
         color: colors.inkMuted,
         padding: 0,
       }}
@@ -86,7 +86,7 @@ export function TomorrowPlanEditor({
               flex: 1,
               fontSize: 14,
               lineHeight: 20,
-              fontFamily: 'Lexend_400Regular',
+              fontFamily: 'Roboto_400Regular',
               color: colors.ink,
               padding: 0,
             }}

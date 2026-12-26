@@ -197,7 +197,7 @@ export function FinanceCardsHub({
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40, opacity: pressed ? 0.65 : 1 })}
           >
             <Icon name="add" size={16} weight="regular" color={colors.brandInk} />
-            <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>Novo cartão</Text>
+            <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Roboto_500Medium' }}>Novo cartão</Text>
           </Pressable>
         </View>
 
@@ -330,7 +330,7 @@ export function FinanceCardsHub({
           })}
         >
           <Icon name="add" size={16} weight="regular" color={colors.brandInk} />
-          <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Lexend_500Medium' }}>
+          <Text variant="label" color={colors.brandInk} style={{ fontFamily: 'Roboto_500Medium' }}>
             Novo cartão
           </Text>
         </Pressable>
@@ -452,14 +452,14 @@ export function FinanceCardsHub({
               })}
             >
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Lexend_500Medium' }}>
+                <Text variant="body" numberOfLines={1} style={{ fontFamily: 'Roboto_500Medium' }}>
                   {card.nome}
                 </Text>
                 <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
                   {card.bandeira === 'visa' ? 'Visa' : 'Mastercard'} · vence dia {String(card.diaVencimento).padStart(2, '0')}
                 </Text>
               </View>
-              <Text variant="body" style={{ fontFamily: 'Lexend_500Medium', fontVariant: ['tabular-nums'] }}>
+              <Text variant="body" style={{ fontFamily: 'Roboto_500Medium', fontVariant: ['tabular-nums'] }}>
                 {card.status === 'ativo' ? formatBRL(card.limite) : 'Bloq.'}
               </Text>
               <Icon name="chevron-forward" size={16} color={colors.inkFaint} />

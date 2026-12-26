@@ -253,7 +253,7 @@ export default function TaskDetailScreen()
               color: colors.ink,
               fontSize: 23,
               lineHeight: 30,
-              fontFamily: 'Lexend_600SemiBold',
+              fontFamily: 'Roboto_700Bold',
               paddingVertical: 0,
               textAlignVertical: 'top',
             }}

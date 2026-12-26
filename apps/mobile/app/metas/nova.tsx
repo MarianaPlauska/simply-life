@@ -333,7 +333,7 @@ export default function NovaMetaScreen()
                 backgroundColor: colors.fill,
                 color: colors.ink,
                 textAlign: 'center',
-                fontFamily: 'Lexend_600SemiBold',
+                fontFamily: 'Roboto_700Bold',
                 fontSize: 19,
               }}
             />

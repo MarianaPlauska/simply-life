@@ -62,7 +62,7 @@ export function AnotacoesPane({ inicialId }: { inicialId?: number | null })
           autoCorrect={false}
           returnKeyType="search"
           accessibilityLabel="Buscar nas anotações"
-          style={{ flex: 1, minHeight: 44, color: colors.ink, fontFamily: 'Lexend_400Regular', fontSize: 16 }}
+          style={{ flex: 1, minHeight: 44, color: colors.ink, fontFamily: 'Roboto_400Regular', fontSize: 16 }}
         />
         {busca ? (
           <Pressable onPress={() => setBusca('')} accessibilityRole="button" accessibilityLabel="Limpar busca" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
@@ -113,7 +113,7 @@ function EditorDeNota({ nota, onFechar, voltar }: { nota: Anotacao; onFechar: ()
           placeholder="Título"
           placeholderTextColor={colors.inkFaint}
           accessibilityLabel="Título"
-          style={{ flex: 1, minHeight: 44, color: colors.ink, fontFamily: 'Lexend_600SemiBold', fontSize: 19 }}
+          style={{ flex: 1, minHeight: 44, color: colors.ink, fontFamily: 'Roboto_700Bold', fontSize: 19 }}
         />
         <Pressable
           onPress={() => void update(nota.id, { fixado: fixada ? 0 : 1 })}
@@ -139,7 +139,7 @@ function EditorDeNota({ nota, onFechar, voltar }: { nota: Anotacao; onFechar: ()
           borderBottomWidth: 1,
           borderBottomColor: colors.hairlineStrong,
           color: colors.ink,
-          fontFamily: 'Lexend_400Regular',
+          fontFamily: 'Roboto_400Regular',
           fontSize: 16,
           lineHeight: 24,
         }}

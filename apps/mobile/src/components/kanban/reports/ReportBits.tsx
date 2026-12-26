@@ -31,7 +31,7 @@ export function ReportStat({ value, label, hint }: { value: string; label: strin
   )
 }
 
-/** Card de seção do relatório (título Lexend, legenda opcional). */
+/** Card de seção do relatório (título em Roboto Bold, legenda opcional). */
 export function ReportCard({ title, hint, children, right }: { title: string; hint?: string; children: ReactNode; right?: ReactNode })
 {
   const { space } = useTheme()

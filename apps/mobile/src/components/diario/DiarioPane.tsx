@@ -92,7 +92,7 @@ export function DiarioPane({ acoesDoEditor }: { acoesDoEditor?: (dia: string, te
           borderBottomWidth: 1,
           borderBottomColor: colors.hairlineStrong,
           color: colors.ink,
-          fontFamily: 'Lexend_400Regular',
+          fontFamily: 'Roboto_400Regular',
           fontSize: 16,
           lineHeight: 24,
         }}

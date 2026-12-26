@@ -13,8 +13,7 @@
     "eas-build-pre-install": "cd ../.. && npm install"
   },
   "dependencies": {
-    "@expo-google-fonts/fraunces": "^0.4.1",
-    "@expo-google-fonts/lexend": "^0.4.1",
+    "@expo-google-fonts/roboto": "^0.4.3",
     "@expo/metro-runtime": "~4.0.1",
     "@expo/vector-icons": "~14.0.4",
     "@gorhom/bottom-sheet": "^5.2.14",

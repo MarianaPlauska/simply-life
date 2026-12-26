@@ -95,7 +95,7 @@ export function FinanceMonthReport()
                 <Text
                   variant="label"
                   color={active ? colors.ink : colors.inkMuted}
-                  style={{ fontFamily: active ? 'Lexend_500Medium' : 'Lexend_400Regular', fontVariant: ['tabular-nums'] }}
+                  style={{ fontFamily: active ? 'Roboto_500Medium' : 'Roboto_400Regular', fontVariant: ['tabular-nums'] }}
                 >
                   {n === 0 ? 'Este mês' : monthChipLabel(n)}
                 </Text>
