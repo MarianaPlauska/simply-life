@@ -132,9 +132,15 @@ export function CaptureSheet()
   const { colors, space, radius } = useTheme()
   const insets = useSafeAreaInsets()
   const { height: windowH } = useWindowDimensions()
-  const { showRail } = useWorkspace()
-  // no computador a ficha não precisa da tela toda: altura de um formulário
-  const sheetMaxH = Math.round(showRail ? Math.min(windowH * 0.88, 600) : windowH * 0.88)
+  const { showRail, isTabletPortrait } = useWorkspace()
+  // no tablet em pé aproveita a altura da tela; no computador mantém altura de formulário
+  const sheetMaxH = Math.round(
+    isTabletPortrait
+      ? Math.min(windowH * 0.82, 820)
+      : showRail
+        ? Math.min(windowH * 0.88, 640)
+        : windowH * 0.88,
+  )
   const open = useCaptureStore((s) => s.open)
   const kind = useCaptureStore((s) => s.kind)
   const listId = useCaptureStore((s) => s.listId)

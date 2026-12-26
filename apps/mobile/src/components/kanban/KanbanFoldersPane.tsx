@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { View, TextInput, useWindowDimensions } from 'react-native'
+import { View, TextInput } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Icon } from '../../ui/Icon'
 import {
@@ -13,6 +13,7 @@ import { Text, EmptyState, PressableScale, PrimaryButton, PaneTitle } from '../.
 import { useTheme } from '../../theme/ThemeProvider'
 import { useKanbanListsStore } from '../../store/kanbanListsStore'
 import { FolderGlyph } from './FolderGlyph'
+import { useWorkspace } from '../../layout/useWorkspace'
 import { useWebDesk } from '../dashboard/web/webBox'
 import { WebFoldersPane } from './web/WebFoldersPane'
 
@@ -21,7 +22,7 @@ type Props = { tasks: MobileTask[] }
 /** Pastas em grade (ícone + contagem) e leitura das anotações de cada tarefa. */
 export function KanbanFoldersPane({ tasks }: Props)
 {
-  // computador: tabela de pastas e anotações lado a lado; celular sem mudança
+  // computador: tabela de pastas e anotações lado a lado; celular e tablet usam grade fluida
   const desk = useWebDesk()
   return desk ? <WebFoldersPane tasks={tasks} /> : <FoldersPaneStack tasks={tasks} />
 }
@@ -29,7 +30,7 @@ export function KanbanFoldersPane({ tasks }: Props)
 function FoldersPaneStack({ tasks }: Props)
 {
   const { colors, chart, space } = useTheme()
-  const { width } = useWindowDimensions()
+  const { layout, isTabletPortrait, usableWidth, padH } = useWorkspace()
   const router = useRouter()
   const lists = useKanbanListsStore((s) => s.lists)
   const hydrate = useKanbanListsStore((s) => s.hydrate)
@@ -54,7 +55,9 @@ function FoldersPaneStack({ tasks }: Props)
   )
   const q = query.trim().toLowerCase()
   const folders = userScopes.filter((s) => !q || s.name.toLowerCase().includes(q))
-  const tile = Math.max(88, Math.floor((Math.min(width, 480) - 56) / 3))
+  const availW = Math.min(usableWidth - padH * 2, isTabletPortrait ? layout.larguraConteudo : 960)
+  const cols = layout.classe === 'compact' ? 3 : isTabletPortrait ? 4 : 5
+  const tile = Math.max(88, Math.min(136, Math.floor((availW - 16 * (cols - 1)) / cols)))
 
   const notes = useMemo(
     () =>

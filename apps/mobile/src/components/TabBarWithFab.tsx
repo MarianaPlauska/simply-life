@@ -4,6 +4,7 @@ import { Icon } from '../ui/Icon'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PressableScale, Text } from '../ui'
 import { useTheme } from '../theme/ThemeProvider'
+import { useWorkspace } from '../layout/useWorkspace'
 import { useModules } from '../hooks/useModules'
 import { useCaptureStore, type CaptureKind } from '../store/captureStore'
 import { hapticLight } from '../lib/haptics'
@@ -46,6 +47,7 @@ const FAB = 52
 export function TabBarWithFab({ state, navigation }: BottomTabBarProps)
 {
   const { colors } = useTheme()
+  const { isTabletPortrait } = useWorkspace()
   const insets = useSafeAreaInsets()
   const modules = useModules()
   const openCapture = useCaptureStore((s) => s.openCapture)
@@ -153,7 +155,7 @@ export function TabBarWithFab({ state, navigation }: BottomTabBarProps)
           <Icon name="add" size={28} color={colors.axelOnFill} />
         </PressableScale>
       </View>
-      <View style={[styles.bar, { height: BAR_H, maxWidth: 560, width: '100%', alignSelf: 'center', marginTop: -22 }]}>
+      <View style={[styles.bar, { height: BAR_H, maxWidth: isTabletPortrait ? 640 : 560, width: '100%', alignSelf: 'center', marginTop: -22 }]}>
         {esquerda.map((route) => renderTab(route, 0))}
         <View style={{ width: FAB }} />
         {direita.map((route) => renderTab(route, 0))}

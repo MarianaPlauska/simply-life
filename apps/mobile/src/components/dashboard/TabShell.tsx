@@ -6,28 +6,37 @@ import { useTheme } from '../../theme/ThemeProvider'
 /** Conteúdo no computador: coluna centralizada com teto, para não esticar em telas largas. */
 export const DESKTOP_CONTENT_MAX = 1280
 export const DESKTOP_GUTTER = 20
-/** margem lateral e espaço entre blocos no computador */
+/** margem lateral padrão no computador */
 export const DESKTOP_PAD_H = 32
 
 /**
  * Container responsivo.
- * Celular: largura útil total. Tablet: teto em useWorkspace. Desktop: ocupa a largura, alinhado à esquerda (site, não coluna de celular).
+ * Celular: largura útil total.
+ * Tablet em pé: coluna confortável centralizada (ou largura útil toda com fullWidth para Kanban/Meu Mundo).
+ * Tablet deitado / Desktop: usa a largura útil com teto DESKTOP_CONTENT_MAX.
  */
-export function TabShell({ children }: { children: ReactNode })
+export function TabShell({ children, fullWidth = false }: { children: ReactNode; fullWidth?: boolean })
 {
-  const { contentMaxWidth, showRail } = useWorkspace()
+  const { contentMaxWidth, showRail, isTabletPortrait, padH, layout } = useWorkspace()
   const { space } = useTheme()
-  const capped = showRail || contentMaxWidth != null
+  const maxWidth = fullWidth
+    ? (showRail ? DESKTOP_CONTENT_MAX : undefined)
+    : isTabletPortrait
+      ? layout.larguraConteudo + (showRail ? padH * 2 : 0)
+      : showRail
+        ? DESKTOP_CONTENT_MAX
+        : contentMaxWidth
+  const capped = maxWidth != null
 
   return (
     <View
       style={{
-        gap: showRail ? 16 : space.xl,
-        paddingTop: showRail ? 24 : space.md,
+        gap: showRail ? 16 : isTabletPortrait ? space.lg : space.xl,
+        paddingTop: showRail ? (isTabletPortrait ? 16 : 24) : space.md,
         paddingBottom: showRail ? space.lg : space.md,
-        // Celular: o gutter de 20 já vem do Screen
-        paddingHorizontal: showRail ? DESKTOP_PAD_H : 0,
-        maxWidth: showRail ? DESKTOP_CONTENT_MAX : contentMaxWidth,
+        // Sem rail: o padding lateral já vem do Screen
+        paddingHorizontal: showRail ? padH : 0,
+        maxWidth,
         alignSelf: capped ? 'center' : 'stretch',
         width: '100%',
       }}

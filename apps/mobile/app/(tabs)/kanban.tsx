@@ -11,6 +11,7 @@ import {
   Text,
 } from '../../src/ui'
 import { useTheme } from '../../src/theme/ThemeProvider'
+import { useWorkspace } from '../../src/layout/useWorkspace'
 import { useModules } from '../../src/hooks/useModules'
 import { useDataStore } from '../../src/store/dataStore'
 import { useAuthStore } from '../../src/store/authStore'
@@ -59,6 +60,7 @@ export default function KanbanScreen()
 {
   const { relatorio, hub: hubParam, dia: diaParam } = useLocalSearchParams<{ relatorio?: string; hub?: string; dia?: string }>()
   const { space, colors } = useTheme()
+  const { layout } = useWorkspace()
   // computador: cabeçalho e barra de abas de site; celular segue igual
   const desk = useWebDesk()
   const modules = useModules()
@@ -189,7 +191,7 @@ export default function KanbanScreen()
         </View>
       )}
     >
-      <TabShell>
+      <TabShell fullWidth={hub === 'board' || hub === 'mundo' || hub === 'gantt'}>
         {desk ? (
           <>
             <WebKanbanHeader
@@ -309,7 +311,10 @@ export default function KanbanScreen()
               backgroundColor: colors.elevated,
               borderTopLeftRadius: 28,
               borderTopRightRadius: 28,
-              maxHeight: '70%',
+              width: '100%',
+              maxWidth: layout.folhaLargura,
+              alignSelf: 'center',
+              maxHeight: layout.tabletRetrato ? '60%' : '70%',
             }}
             contentContainerStyle={{ padding: space.lg, gap: space.sm }}
           >

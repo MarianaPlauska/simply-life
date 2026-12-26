@@ -30,27 +30,47 @@ describe('layoutDaTela', () =>
   {
     expect(layoutDaTela(390, 844)).toEqual({
       classe: 'compact',
+      orientacao: 'portrait',
+      tabletRetrato: false,
       colunasInicio: 1,
       listaComDetalhe: false,
       folhaCentral: false,
       folhaLargura: 390,
       larguraConteudo: 560,
+      paddingHorizontal: 20,
     })
   })
 
-  it('Tab S10 retrato: uma coluna de 720 na Início, detalhe ainda em outra tela', () =>
+  it('Tab S10 retrato (660..924): uma coluna de 720, padding 24, detalhe em outra tela', () =>
   {
-    const l = layoutDaTela(800, 1280, 800 - RAIL)
-    expect(l.colunasInicio).toBe(1)
-    expect(l.larguraConteudo).toBe(720)
-    expect(l.listaComDetalhe).toBe(false)
-    expect(l.folhaCentral).toBe(true)
-    expect(l.folhaLargura).toBe(560)
+    for (const [w, h] of [[660, 1056], [720, 1152], [800, 1280], [924, 1480]] as const)
+    {
+      const conteudo = w >= 768 ? w - 68 : w
+      const l = layoutDaTela(w, h, conteudo)
+      expect(l.classe).toBe('tablet')
+      expect(l.orientacao).toBe('portrait')
+      expect(l.tabletRetrato).toBe(true)
+      expect(l.colunasInicio).toBe(1)
+      expect(l.larguraConteudo).toBe(720)
+      expect(l.listaComDetalhe).toBe(false)
+      expect(l.folhaCentral).toBe(true)
+      expect(l.folhaLargura).toBe(560)
+      expect(l.paddingHorizontal).toBe(24)
+    }
+  })
+
+  it('tablet pequeno em pé (600×960) garante margem na folha', () =>
+  {
+    const l = layoutDaTela(600, 960)
+    expect(l.tabletRetrato).toBe(true)
+    expect(l.folhaLargura).toBe(552)
   })
 
   it('Tab S10 paisagem: lista e detalhe lado a lado', () =>
   {
     const l = layoutDaTela(1280, 800, 1280 - RAIL)
+    expect(l.orientacao).toBe('landscape')
+    expect(l.tabletRetrato).toBe(false)
     expect(l.colunasInicio).toBe(2)
     expect(l.listaComDetalhe).toBe(true)
   })
@@ -61,23 +81,11 @@ describe('layoutDaTela', () =>
     {
       const l = layoutDaTela(w, h, w - 256)
       expect(l.classe).toBe('tablet-landscape')
+      expect(l.orientacao).toBe('landscape')
+      expect(l.tabletRetrato).toBe(false)
       expect(l.colunasInicio).toBe(2)
       expect(l.larguraConteudo).toBe(1040)
       expect(l.listaComDetalhe).toBe(true)
-      expect(l.folhaCentral).toBe(true)
-      expect(l.folhaLargura).toBe(560)
-    }
-  })
-
-  it('Tab S10 16:10 retrato não estica a folha nem abre o detalhe ao lado', () =>
-  {
-    for (const [w, h] of [[720, 1152], [800, 1280]] as const)
-    {
-      const conteudo = w >= 768 ? w - 76 : w
-      const l = layoutDaTela(w, h, conteudo)
-      expect(l.classe).toBe('tablet')
-      expect(l.colunasInicio).toBe(1)
-      expect(l.listaComDetalhe).toBe(false)
       expect(l.folhaCentral).toBe(true)
       expect(l.folhaLargura).toBe(560)
     }
@@ -92,6 +100,7 @@ describe('girar o tablet', () =>
     const paisagem = layoutDaTela(1280, 800, 1280 - RAIL)
     expect([retrato.colunasInicio, paisagem.colunasInicio]).toEqual([1, 2])
     expect([retrato.listaComDetalhe, paisagem.listaComDetalhe]).toEqual([false, true])
+    expect([retrato.tabletRetrato, paisagem.tabletRetrato]).toEqual([true, false])
   })
 
   it('celular deitado não abre duas colunas', () =>

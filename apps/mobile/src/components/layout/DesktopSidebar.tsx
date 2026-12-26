@@ -25,6 +25,8 @@ const NAV = [
 
 export const DESKTOP_SIDEBAR_WIDTH = 256
 export const DESKTOP_SIDEBAR_COLLAPSED = 76
+export const TABLET_PORTRAIT_SIDEBAR_COLLAPSED = 68
+const TABLET_PORTRAIT_SIDEBAR_WIDTH = 220
 const NOTCH = 14
 
 type ToolId = 'nova' | 'dump' | 'busca'
@@ -42,7 +44,7 @@ export function DesktopSidebar()
 {
   const { space, colors } = useTheme()
   const insets = useSafeAreaInsets()
-  const { isTablet, isDesktop } = useWorkspace()
+  const { isTablet, isDesktop, isTabletPortrait } = useWorkspace()
   const router = useRouter()
   const modules = useModules()
   const navVisible = (match: string) =>
@@ -69,7 +71,9 @@ export function DesktopSidebar()
   const [tabletExpanded, setTabletExpanded] = useState(false)
   const collapsed = isTablet && !isDesktop ? !tabletExpanded : prefsCollapsed
 
-  const width = (collapsed ? DESKTOP_SIDEBAR_COLLAPSED : DESKTOP_SIDEBAR_WIDTH) + insets.left
+  const collapsedW = isTabletPortrait ? TABLET_PORTRAIT_SIDEBAR_COLLAPSED : DESKTOP_SIDEBAR_COLLAPSED
+  const expandedW = isTabletPortrait ? TABLET_PORTRAIT_SIDEBAR_WIDTH : DESKTOP_SIDEBAR_WIDTH
+  const width = (collapsed ? collapsedW : expandedW) + insets.left
   // Escuro: barra petróleo. Claro: barra branca com contorno. O item ativo "encaixa" na página (mesma cor do fundo)
   const ORANGE = colors.axel
   const CREAM = colors.heroInk

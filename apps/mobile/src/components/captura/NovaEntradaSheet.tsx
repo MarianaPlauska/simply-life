@@ -915,10 +915,10 @@ export function NovaEntradaSheet()
             paddingBottom: larga ? space.lg : Math.max(insets.bottom, 12),
             gap: 12,
             width: '100%',
-            maxWidth: larga ? 560 : undefined,
+            maxWidth: larga ? layout.folhaLargura : undefined,
             alignSelf: 'center',
             height: nativa || larga ? undefined : alturaFolha,
-            maxHeight: larga ? Math.min(janela * 0.9, Math.max(320, janela - teclado - 24)) : undefined,
+            maxHeight: larga ? Math.min(janela * 0.86, Math.max(360, janela - teclado - 32)) : undefined,
           }}
         >
           {nativa || larga ? null : (
@@ -1421,7 +1421,7 @@ export function NovaEntradaSheet()
   if (nativa) return <FolhaNativa onClose={fechar}>{folha}</FolhaNativa>
 
   return (
-    <Modal visible transparent animationType={central ? 'fade' : 'slide'} onRequestClose={fechar}>
+    <Modal fullWidth visible transparent animationType={central ? 'fade' : 'slide'} onRequestClose={fechar}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{

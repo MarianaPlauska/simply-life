@@ -21,8 +21,7 @@ import { useWebDesk } from '../dashboard/web/webBox'
 import { WebBoardColumns } from './web/WebBoardColumns'
 import { WebSegmented } from './web/WebListParts'
 import { LEX } from './web/kanbanWeb'
-import { DESKTOP_SIDEBAR_COLLAPSED } from '../layout/DesktopSidebar'
-import { DESKTOP_CONTENT_MAX, DESKTOP_PAD_H } from '../dashboard/TabShell'
+import { DESKTOP_CONTENT_MAX } from '../dashboard/TabShell'
 
 type Props = {
   tasks: MobileTask[]
@@ -51,12 +50,14 @@ type Group = { id: string; label: string; tasks: MobileTask[] }
 function BoardColumn({
   group,
   width,
+  minHeight,
   onToggle,
   onLongPress,
   onAdd,
 }: {
   group: Group
   width?: number
+  minHeight: number
   onToggle: (id: string) => void
   onLongPress: (id: string) => void
   onAdd: () => void
@@ -73,7 +74,7 @@ function BoardColumn({
         borderRadius: 16,
         padding: 12,
         backgroundColor: colors.fill,
-        minHeight: 180,
+        minHeight,
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 }}>
@@ -109,8 +110,9 @@ function BoardColumn({
 export function DueBucketColumns({ tasks }: Props)
 {
   const { space, colors } = useTheme()
-  const { isMobile, showRail } = useWorkspace()
-  // computador: alternador e colunas todas à vista; celular sem mudança
+  const { layout, isTabletPortrait, usableWidth, padH, height } = useWorkspace()
+  const compact = layout.classe === 'compact'
+  // computador: alternador e colunas todas à vista; celular e tablet adaptam pela largura útil
   const desk = useWebDesk()
   const { width: winW } = useWindowDimensions()
   const isGuest = useAuthStore((s) => s.isGuest)
@@ -133,13 +135,13 @@ export function DueBucketColumns({ tasks }: Props)
     [tasks],
   )
   const groups = (kind === 'status' ? statusGroups : prazoGroups) as Group[]
-  // tablet: as colunas dividem a largura útil ao lado da barra (mín. 260); as que não couberem ficam na rolagem.
-  // Antes da primeira medida, a conta sai da janela: largura - barra lateral - margens do TabShell.
-  const estimada = showRail ? Math.min(winW - DESKTOP_SIDEBAR_COLLAPSED, DESKTOP_CONTENT_MAX) - DESKTOP_PAD_H * 2 : 0
+  // tablet (em pé ou deitado): colunas dividem a largura útil real (mín. 260); excedentes ficam na rolagem
+  const estimada = !compact ? Math.min(usableWidth, DESKTOP_CONTENT_MAX) - padH * 2 : 0
   const areaW = medida || estimada
   const cabem = areaW > 0 ? Math.max(1, Math.min(groups.length, Math.floor((areaW + 12) / (260 + 12)))) : 1
   const colW = areaW > 0 ? Math.floor((areaW - 12 * (cabem - 1)) / cabem) : Math.min(winW - 48, 340)
-  const boardW = isMobile ? Math.min(Math.round(winW * 0.78), 300) : colW
+  const boardW = compact ? Math.min(Math.round(winW * 0.78), 300) : colW
+  const colMinH = isTabletPortrait ? Math.max(260, Math.round(height * 0.42)) : 180
   const pageW = boardW + 12
 
   const toggle = (id: string) => void toggleTaskDone(id, isGuest)
@@ -202,13 +204,14 @@ export function DueBucketColumns({ tasks }: Props)
           snapToInterval={pageW}
           snapToAlignment="start"
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 12, paddingRight: isMobile ? 8 : 0 }}
+          contentContainerStyle={{ gap: 12, paddingRight: compact ? 8 : 0 }}
         >
           {groups.map((g) => (
             <BoardColumn
               key={g.id}
               group={g}
               width={boardW}
+              minHeight={colMinH}
               onToggle={toggle}
               onLongPress={setMoveId}
               onAdd={add}

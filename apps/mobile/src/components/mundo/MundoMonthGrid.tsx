@@ -1,7 +1,8 @@
-import { Pressable, View, useWindowDimensions } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { addDaysIso, mondayOfIso, todayIso, type BlocoOcorrencia, type CalendarEvent } from '@simply-life/shared'
 import { Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
+import { useWorkspace } from '../../layout/useWorkspace'
 
 const SEMANA = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
@@ -14,7 +15,7 @@ export function gradeDoMes(diaDoMes: string): { from: string; to: string }
 
 /**
  * Meu Mundo, Mês: 6 semanas, cada dia com o que tem (blocos, tarefas e agenda de fora).
- * No celular só a contagem; com espaço, os dois primeiros nomes. Tocar abre o dia.
+ * Celular: contagem. Tablet deitado: 2 nomes. Tablet em pé: células altas com até 3 nomes.
  */
 export function MundoMonthGrid({
   diaDoMes,
@@ -29,7 +30,14 @@ export function MundoMonthGrid({
 })
 {
   const { colors } = useTheme()
-  const largo = useWindowDimensions().width >= 700
+  const { layout, isTabletPortrait, height } = useWorkspace()
+  const largo = layout.classe !== 'compact'
+  const cellH = isTabletPortrait
+    ? Math.max(96, Math.min(136, Math.floor((height - 320) / 6)))
+    : largo
+      ? 84
+      : 56
+  const maxItens = isTabletPortrait ? 3 : 2
   const { from } = gradeDoMes(diaDoMes)
   const mes = diaDoMes.slice(0, 7)
   const hoje = todayIso()
@@ -69,7 +77,7 @@ export function MundoMonthGrid({
                 onPress={() => onPressDay(dia)}
                 style={({ pressed }) => ({
                   flex: 1,
-                  minHeight: largo ? 84 : 56,
+                  minHeight: cellH,
                   paddingVertical: 6,
                   paddingHorizontal: 4,
                   gap: 3,
@@ -83,10 +91,10 @@ export function MundoMonthGrid({
                 </View>
                 {largo ? (
                   <>
-                    {itens.slice(0, 2).map((t, i) => (
+                    {itens.slice(0, maxItens).map((t, i) => (
                       <Text key={i} variant="micro" color={colors.inkMuted} numberOfLines={1}>{t}</Text>
                     ))}
-                    {itens.length > 2 ? <Text variant="micro" color={colors.inkFaint}>+{itens.length - 2}</Text> : null}
+                    {itens.length > maxItens ? <Text variant="micro" color={colors.inkFaint}>+{itens.length - maxItens}</Text> : null}
                   </>
                 ) : itens.length ? (
                   <Text variant="micro" color={colors.inkMuted} style={{ textAlign: 'center', fontVariant: ['tabular-nums'] }}>{itens.length}</Text>

@@ -4,13 +4,20 @@ import { addDaysIso, formatDayPt, todayIso } from '@simply-life/shared'
 import { Icon, PrimaryButton, Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { lerDiario, salvarDiaNoDiario } from '../../lib/diarioLocal'
+import { useWorkspace } from '../../layout/useWorkspace'
 import { DuasColunas, LinhaDeLista, useDuasColunas } from './DuasColunas'
 
 /** Diário: um texto por dia, gravado no aparelho. Funciona sem internet. */
 export function DiarioPane({ acoesDoEditor }: { acoesDoEditor?: (dia: string, texto: string) => ReactNode })
 {
   const { colors, space } = useTheme()
+  const { layout, isTabletPortrait, height } = useWorkspace()
   const duas = useDuasColunas()
+  const editorMinH = isTabletPortrait
+    ? Math.max(360, Math.round(height * 0.42))
+    : layout.classe !== 'compact'
+      ? 300
+      : 240
   const hoje = todayIso()
   const [dia, setDia] = useState(hoje)
   const [versao, setVersao] = useState(0)
@@ -79,7 +86,7 @@ export function DiarioPane({ acoesDoEditor }: { acoesDoEditor?: (dia: string, te
         multiline
         accessibilityLabel="Texto do diário"
         style={{
-          minHeight: 240,
+          minHeight: editorMinH,
           textAlignVertical: 'top',
           paddingVertical: 10,
           borderBottomWidth: 1,

@@ -21,13 +21,13 @@ type Props = ModalProps & {
 /**
  * Modal do app.
  * Celular: o Modal do React Native, e dá para arrastar a ficha para baixo para fechar.
- * Computador: as fichas (feitas para o celular) ficam numa coluna centrada de
- * DESKTOP_SHEET_WIDTH, presa embaixo; os lados escurecem e fecham ao clicar.
+ * Tablet (em pé ou deitado) e computador: as fichas ficam numa coluna centrada de
+ * layout.folhaLargura (máx. 560dp), com os lados escurecidos fechando ao tocar.
  */
 export function Modal({ children: content, fullWidth, noDrag, ...props }: Props)
 {
   const children = <SheetSurface value>{content}</SheetSurface>
-  const { showRail } = useWorkspace()
+  const { showRail, layout } = useWorkspace()
   const { colors } = useTheme()
   const close = () => props.onRequestClose?.(undefined as never)
 
@@ -57,10 +57,41 @@ export function Modal({ children: content, fullWidth, noDrag, ...props }: Props)
   ).current
 
   const native = Platform.OS !== 'web'
+  const centered = (layout.folhaCentral || showRail) && !fullWidth && Boolean(props.transparent)
+  const sheetWidth = layout.folhaLargura
+
+  const side = centered ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Fechar"
+      onPress={close}
+      style={{ flex: 1, backgroundColor: colors.overlay }}
+    />
+  ) : null
+
   if (native)
   {
     // Android: o fundo escuro cobre também a barra de status, como numa ficha nativa
     const statusBarTranslucent = props.statusBarTranslucent ?? Boolean(props.transparent)
+    if (centered)
+    {
+      const inner = noDrag ? (
+        <View style={{ width: sheetWidth, maxWidth: '100%' }}>{children}</View>
+      ) : (
+        <Animated.View style={{ width: sheetWidth, maxWidth: '100%', transform: [{ translateY: dragY }] }} {...pan.panHandlers}>
+          {children}
+        </Animated.View>
+      )
+      return (
+        <RNModal {...props} statusBarTranslucent={statusBarTranslucent}>
+          <View style={{ flex: 1, flexDirection: 'row' }}>
+            {side}
+            {inner}
+            {side}
+          </View>
+        </RNModal>
+      )
+    }
     if (noDrag || !props.transparent || fullWidth)
     {
       return <RNModal {...props} statusBarTranslucent={statusBarTranslucent}>{children}</RNModal>
@@ -74,22 +105,13 @@ export function Modal({ children: content, fullWidth, noDrag, ...props }: Props)
     )
   }
 
-  if (!showRail || fullWidth || !props.transparent) return <RNModal {...props}>{children}</RNModal>
-
-  const side = (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Fechar"
-      onPress={close}
-      style={{ flex: 1, backgroundColor: colors.overlay }}
-    />
-  )
+  if (!centered) return <RNModal {...props}>{children}</RNModal>
 
   return (
     <RNModal {...props}>
       <View style={{ flex: 1, flexDirection: 'row' }}>
         {side}
-        <View style={{ width: DESKTOP_SHEET_WIDTH, maxWidth: '100%' }}>{children}</View>
+        <View style={{ width: sheetWidth, maxWidth: '100%' }}>{children}</View>
         {side}
       </View>
     </RNModal>

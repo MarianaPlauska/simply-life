@@ -3,15 +3,13 @@ import { Pressable, View } from 'react-native'
 import { Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useWorkspace } from '../../layout/useWorkspace'
-import { DESKTOP_SIDEBAR_COLLAPSED } from '../layout/DesktopSidebar'
-import { DESKTOP_PAD_H } from '../dashboard/TabShell'
 
-/** Lista e editor lado a lado quando sobram 720 de largura útil (tablet deitado e computador). */
+/** Lista e editor lado a lado quando há espaço confortável (tablet deitado, desktop ou tablet em pé muito largo). */
 export function useDuasColunas(): boolean
 {
-  const { width, showRail } = useWorkspace()
-  const util = showRail ? width - DESKTOP_SIDEBAR_COLLAPSED - DESKTOP_PAD_H * 2 : width
-  return util >= 720
+  const { usableWidth, padH, isPortrait } = useWorkspace()
+  const util = usableWidth - padH * 2
+  return util >= 720 && (!isPortrait || util >= 820)
 }
 
 export function DuasColunas({ lista, detalhe }: { lista: ReactNode; detalhe: ReactNode })

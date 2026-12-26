@@ -33,7 +33,6 @@ type ScreenProps = ViewProps & {
 
 /** Coluna das telas avulsas no computador (Perfil, Juntos, Configurações...). */
 export const DESKTOP_PAGE_WIDTH = 820
-const DESKTOP_PAGE_PAD = 32
 
 export function Screen({
   children,
@@ -50,29 +49,34 @@ export function Screen({
 }: ScreenProps)
 {
   const { colors } = useTheme()
-  const { showRail } = useWorkspace()
+  const { showRail, isTabletPortrait, padH, layout } = useWorkspace()
   const insets = useSafeAreaInsets()
   const { width: vw } = useWindowDimensions()
-  // Desktop com sidebar: sem padding da tab bar mobile
+  // Com barra lateral: sem padding da tab bar mobile
   const useTabPad = tabBarInset && !showRail
   const bottom = useTabPad
     ? tabBarScreenPadding(insets.bottom)
     : Math.max(insets.bottom, 16)
-  // Desktop: padding vem do TabShell; Screen só reserva o fundo
+  // Com rail: padding do conteúdo vem do TabShell (ou page); sem rail vem do Screen
   const hPad = showRail
     ? 0
-    : vw < 360
-      ? COMPONENT_SPEC.Screen.paddingHorizontalNarrow
-      : COMPONENT_SPEC.Screen.paddingHorizontal
+    : isTabletPortrait
+      ? padH
+      : vw < 360
+        ? COMPONENT_SPEC.Screen.paddingHorizontalNarrow
+        : COMPONENT_SPEC.Screen.paddingHorizontal
 
-  // computador, tela avulsa: coluna centrada com margem, em vez de colar nas bordas
-  const page = showRail && !wide
+  // Telas avulsas (Perfil, Configurações, tarefa, cuidado, seção financeira):
+  // centralizadas com margem proporcional tanto no tablet em pé quanto no computador
+  const standaloneTabletOrDesk = (showRail || isTabletPortrait) && !wide
+  const pageMax = isTabletPortrait ? layout.larguraConteudo : DESKTOP_PAGE_WIDTH
+  const page = standaloneTabletOrDesk
     ? {
         width: '100%' as const,
-        maxWidth: DESKTOP_PAGE_WIDTH + DESKTOP_PAGE_PAD * 2,
+        maxWidth: pageMax + padH * 2,
         alignSelf: 'center' as const,
-        paddingHorizontal: DESKTOP_PAGE_PAD,
-        paddingTop: 24,
+        paddingHorizontal: padH,
+        paddingTop: showRail ? (isTabletPortrait ? 16 : 24) : 12,
       }
     : null
 
@@ -84,6 +88,23 @@ export function Screen({
         ...page,
       }
     : { paddingBottom: bottom, ...page }
+
+  // Header fixo (ex.: Tarefas no tablet Android): nunca cola na barra lateral
+  const headerWrapStyle = showRail
+    ? {
+        paddingHorizontal: padH,
+        backgroundColor: colors.canvas,
+        width: '100%' as const,
+        maxWidth: isTabletPortrait ? undefined : 1280,
+        alignSelf: 'center' as const,
+      }
+    : {
+        paddingHorizontal: hPad,
+        backgroundColor: colors.canvas,
+        width: '100%' as const,
+        maxWidth: isTabletPortrait ? layout.larguraConteudo + padH * 2 : undefined,
+        alignSelf: isTabletPortrait ? ('center' as const) : undefined,
+      }
 
   const refresh =
     onRefresh != null ? (
@@ -101,13 +122,9 @@ export function Screen({
   {
     return (
       <View style={frame}>
-      {backdrop}
+        {backdrop}
         <SafeAreaView style={[styles.flex, { backgroundColor: 'transparent' }]} edges={['top']}>
-          {header ? (
-            <View style={{ paddingHorizontal: hPad, backgroundColor: colors.canvas }}>
-              {header}
-            </View>
-          ) : null}
+          {header ? <View style={headerWrapStyle}>{header}</View> : null}
           <ScrollView
             contentContainerStyle={[pad, style]}
             showsVerticalScrollIndicator={false}
@@ -126,11 +143,7 @@ export function Screen({
     <View style={frame}>
       {backdrop}
       <SafeAreaView style={[styles.flex, { backgroundColor: 'transparent' }]} edges={['top']}>
-        {header ? (
-          <View style={{ paddingHorizontal: hPad, backgroundColor: colors.canvas }}>
-            {header}
-          </View>
-        ) : null}
+        {header ? <View style={headerWrapStyle}>{header}</View> : null}
         <View style={[styles.flex, pad, style]} {...rest}>
           {children}
         </View>

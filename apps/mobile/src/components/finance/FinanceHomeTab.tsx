@@ -53,7 +53,7 @@ export function FinanceHomeTab({
 }: Props)
 {
   const { colors, space } = useTheme()
-  const { showRail, isDesktop, layout } = useWorkspace()
+  const { showRail, isDesktop, isTabletPortrait, layout } = useWorkspace()
   // tablet deitado: saldo à esquerda, lançamentos à direita
   const duas = layout.colunasInicio === 2
   const desk = useWebDesk()
@@ -74,8 +74,8 @@ export function FinanceHomeTab({
   const detailCard = cards.find((c) => c.id === detailId) ?? null
 
   const recent = useMemo(
-    () => [...txs].sort((a, b) => b.data.localeCompare(a.data)).slice(0, duas ? 10 : 3),
-    [txs, duas],
+    () => [...txs].sort((a, b) => b.data.localeCompare(a.data)).slice(0, duas ? 10 : isTabletPortrait ? 6 : 3),
+    [txs, duas, isTabletPortrait],
   )
   const openEditPrimary = () =>
   {
@@ -237,7 +237,6 @@ export function FinanceHomeTab({
         borderBottomColor: colors.hairline,
         alignSelf: 'stretch',
         width: '100%',
-        maxWidth: isDesktop ? 520 : undefined,
       }}
     >
       <FinanceBalancePanel />
@@ -427,7 +426,7 @@ export function FinanceHomeTab({
 
   return (
     <View style={{ gap: space.md, width: '100%', alignSelf: 'stretch' }}>
-      <View style={{ gap: space.md, width: '100%', maxWidth: isDesktop ? 560 : undefined }}>
+      <View style={{ gap: space.md, width: '100%' }}>
         {blocoSaldo}
         <SalaryConfirmCard />
         <FinanceMes />

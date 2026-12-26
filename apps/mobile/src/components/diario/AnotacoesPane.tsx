@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Pressable, TextInput, View } from 'react-native'
+import { Pressable, TextInput, View, useWindowDimensions } from 'react-native'
 import { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass'
 import { PushPinIcon } from 'phosphor-react-native/src/icons/PushPin'
 import { XIcon } from 'phosphor-react-native/src/icons/X'
 import { filtrarNotas, notaFixada } from '@simply-life/shared'
 import { EmptyState, PrimaryButton, Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
+import { useWorkspace } from '../../layout/useWorkspace'
 import { useNotesStore } from '../../store/notesStore'
 import { confirmDestructive } from '../../lib/confirmDestructive'
 import type { Anotacao } from '../../lib/sync/notes'
@@ -87,6 +88,13 @@ export function AnotacoesPane({ inicialId }: { inicialId?: number | null })
 function EditorDeNota({ nota, onFechar, voltar }: { nota: Anotacao; onFechar: () => void; voltar?: boolean })
 {
   const { colors, space } = useTheme()
+  const { isTabletPortrait, layout } = useWorkspace()
+  const { height } = useWindowDimensions()
+  const minH = isTabletPortrait
+    ? Math.max(320, Math.round(height * 0.36))
+    : layout.classe !== 'compact'
+      ? 260
+      : 200
   const update = useNotesStore((s) => s.update)
   const remove = useNotesStore((s) => s.remove)
   const [titulo, setTitulo] = useState(nota.titulo ?? '')
@@ -125,7 +133,7 @@ function EditorDeNota({ nota, onFechar, voltar }: { nota: Anotacao; onFechar: ()
         multiline
         accessibilityLabel="Texto da anotação"
         style={{
-          minHeight: 200,
+          minHeight: minH,
           textAlignVertical: 'top',
           paddingVertical: 10,
           borderBottomWidth: 1,

@@ -166,10 +166,9 @@ export function InicioScreen()
   const phoneEvents = useMeuMundoStore((s) => s.phoneEvents) ?? []
   const prefs = usePrefsStore((s) => s.prefs)
   const hydratePrefs = usePrefsStore((s) => s.hydrate)
-  const { layout, width } = useWorkspace()
-  // DESIGN.md: 720 ou mais de largura útil (sem a barra fechada de 76) já abre as duas colunas, também em retrato
-  const duas = layout.colunasInicio === 2 || (layout.classe === 'tablet' && width - 76 >= 720)
-  // abaixo disso, semana e nota ficam abaixo do Elo para não sobrar meia tela vazia
+  const { layout } = useWorkspace()
+  // Duas colunas só em paisagem larga; no tablet em pé fica 1 coluna confortável com semana e nota abaixo do Elo
+  const duas = layout.colunasInicio === 2
   const resumoAbaixo = !duas && layout.classe !== 'compact'
   const [passosDe, setPassosDe] = useState<string | null>(null)
   const [adiando, setAdiando] = useState<MobileTask | null>(null)
@@ -776,7 +775,7 @@ export function InicioScreen()
               backgroundColor: colors.elevated,
               borderTopLeftRadius: 28,
               borderTopRightRadius: 28,
-              maxWidth: 480,
+              maxWidth: layout.folhaLargura,
               maxHeight: '80%',
               alignSelf: 'center',
               width: '100%',

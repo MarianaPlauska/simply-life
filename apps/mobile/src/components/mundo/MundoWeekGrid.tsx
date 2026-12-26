@@ -4,12 +4,12 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { addDaysIso, todayIso, type BlocoOcorrencia, type CalendarEvent } from '@simply-life/shared'
 import { Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
+import { useWorkspace } from '../../layout/useWorkspace'
 import { hapticSelect } from '../../lib/haptics'
 import { blocoColor } from './mundoColors'
 
 const START = 6
 const END = 23
-const ROW = 48
 const HOUR_COL = 34
 const SEMANA = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const SNAP = 15
@@ -27,12 +27,13 @@ type Props = {
 
 type Drag = { key: string; mode: 'move' | 'resize'; dx: number; dy: number }
 
-const toY = (min: number) => ((min - START * 60) / 60) * ROW
-const snapMin = (dy: number) => Math.round(((dy / ROW) * 60) / SNAP) * SNAP
+const toY = (min: number, rowH: number) => ((min - START * 60) / 60) * rowH
+const snapMin = (dy: number, rowH: number) => Math.round(((dy / rowH) * 60) / SNAP) * SNAP
 
 function GridBloco({
   o,
   colW,
+  rowH,
   drag,
   setDrag,
   onPress,
@@ -41,6 +42,7 @@ function GridBloco({
 }: {
   o: BlocoOcorrencia
   colW: number
+  rowH: number
   drag: Drag | null
   setDrag: (d: Drag | null) => void
   onPress: () => void
@@ -51,8 +53,8 @@ function GridBloco({
   const { colors, chart } = useTheme()
   const key = `${o.bloco.id}|${o.dia}`
   const mine = drag?.key === key ? drag : null
-  const top = toY(Math.max(o.inicio!, START * 60))
-  const baseH = toY(Math.min(o.fim!, END * 60)) - top - 2
+  const top = toY(Math.max(o.inicio!, START * 60), rowH)
+  const baseH = toY(Math.min(o.fim!, END * 60), rowH) - top - 2
   const height = Math.max(18, mine?.mode === 'resize' ? baseH + mine.dy : baseH)
   const color = blocoColor(o.bloco, chart, colors.axel)
 
@@ -65,7 +67,7 @@ function GridBloco({
       setDrag({ key, mode: 'move', dx: 0, dy: 0 })
     })
     .onUpdate((e) => setDrag({ key, mode: 'move', dx: e.translationX, dy: e.translationY }))
-    .onEnd((e) => onMove(colW ? Math.round(e.translationX / colW) : 0, snapMin(e.translationY)))
+    .onEnd((e) => onMove(colW ? Math.round(e.translationX / colW) : 0, snapMin(e.translationY, rowH)))
     .onFinalize(() => setDrag(null))
   const tap = Gesture.Tap().runOnJS(true).onEnd((_e, ok) =>
   {
@@ -76,7 +78,7 @@ function GridBloco({
     .runOnJS(true)
     .onStart(() => setDrag({ key, mode: 'resize', dx: 0, dy: 0 }))
     .onUpdate((e) => setDrag({ key, mode: 'resize', dx: 0, dy: e.translationY }))
-    .onEnd((e) => onResize(snapMin(e.translationY)))
+    .onEnd((e) => onResize(snapMin(e.translationY, rowH)))
     .onFinalize(() => setDrag(null))
 
   return (
@@ -129,6 +131,8 @@ function GridBloco({
 export function MundoWeekGrid({ monday, ocorrencias, events, onPressSlot, onPressBloco, onPressDay, onMove, onResize }: Props)
 {
   const { colors, chart } = useTheme()
+  const { isTabletPortrait } = useWorkspace()
+  const rowH = isTabletPortrait ? 56 : 48
   const [colW, setColW] = useState(0)
   const [drag, setDrag] = useState<Drag | null>(null)
   const today = todayIso()
@@ -158,7 +162,9 @@ export function MundoWeekGrid({ monday, ocorrencias, events, onPressSlot, onPres
                   backgroundColor: isToday ? colors.axel : 'transparent',
                 }}
               >
-                <Text variant="label" color={isToday ? colors.canvas : colors.ink}>{Number(dia.slice(8))}</Text>
+                <Text variant="label" color={isToday ? colors.canvas : colors.ink} style={{ fontVariant: ['tabular-nums'] }}>
+                  {Number(dia.slice(8))}
+                </Text>
               </View>
             </Pressable>
           )
@@ -185,8 +191,8 @@ export function MundoWeekGrid({ monday, ocorrencias, events, onPressSlot, onPres
       <View style={{ flexDirection: 'row' }} onLayout={(e) => setColW((e.nativeEvent.layout.width - HOUR_COL) / 7)}>
         <View style={{ width: HOUR_COL }}>
           {hours.map((h) => (
-            <View key={h} style={{ height: ROW }}>
-              <Text variant="micro" muted style={{ marginTop: -7 }}>{String(h).padStart(2, '0')}h</Text>
+            <View key={h} style={{ height: rowH }}>
+              <Text variant="micro" muted style={{ marginTop: -7, fontVariant: ['tabular-nums'] }}>{String(h).padStart(2, '0')}h</Text>
             </View>
           ))}
         </View>
@@ -195,7 +201,7 @@ export function MundoWeekGrid({ monday, ocorrencias, events, onPressSlot, onPres
             key={dia}
             style={{
               flex: 1,
-              height: hours.length * ROW,
+              height: hours.length * rowH,
               borderLeftWidth: StyleSheet.hairlineWidth,
               borderLeftColor: colors.hairline,
               backgroundColor: dia === today ? colors.fill : 'transparent',
@@ -206,7 +212,7 @@ export function MundoWeekGrid({ monday, ocorrencias, events, onPressSlot, onPres
               accessibilityLabel={`Criar bloco em ${dia}`}
               onPress={(e) =>
               {
-                const slot = Math.floor(e.nativeEvent.locationY / (ROW / 2)) * 30
+                const slot = Math.floor(e.nativeEvent.locationY / (rowH / 2)) * 30
                 onPressSlot(dia, Math.min(END * 60 - 30, START * 60 + slot))
               }}
               style={StyleSheet.absoluteFill}
@@ -215,7 +221,7 @@ export function MundoWeekGrid({ monday, ocorrencias, events, onPressSlot, onPres
               <View
                 key={h}
                 pointerEvents="none"
-                style={{ position: 'absolute', top: (h - START) * ROW, left: 0, right: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline }}
+                style={{ position: 'absolute', top: (h - START) * rowH, left: 0, right: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline }}
               />
             ))}
             {events
@@ -226,8 +232,8 @@ export function MundoWeekGrid({ monday, ocorrencias, events, onPressSlot, onPres
                   pointerEvents="none"
                   style={{
                     position: 'absolute',
-                    top: toY(Math.max(e.inicio!, START * 60)),
-                    height: Math.max(16, toY(Math.min(e.fim!, END * 60)) - toY(Math.max(e.inicio!, START * 60)) - 2),
+                    top: toY(Math.max(e.inicio!, START * 60), rowH),
+                    height: Math.max(16, toY(Math.min(e.fim!, END * 60), rowH) - toY(Math.max(e.inicio!, START * 60), rowH) - 2),
                     left: 1,
                     right: 1,
                     borderRadius: 6,
@@ -249,6 +255,7 @@ export function MundoWeekGrid({ monday, ocorrencias, events, onPressSlot, onPres
                   key={o.bloco.id}
                   o={o}
                   colW={colW}
+                  rowH={rowH}
                   drag={drag}
                   setDrag={setDrag}
                   onPress={() => onPressBloco(o)}
@@ -268,7 +275,7 @@ export function MundoWeekGrid({ monday, ocorrencias, events, onPressSlot, onPres
             {dia === today && nowMin >= START * 60 && nowMin < END * 60 ? (
               <View
                 pointerEvents="none"
-                style={{ position: 'absolute', top: toY(nowMin), left: 0, right: 0, height: 2, backgroundColor: colors.danger }}
+                style={{ position: 'absolute', top: toY(nowMin, rowH), left: 0, right: 0, height: 2, backgroundColor: colors.danger }}
               />
             ) : null}
           </View>
