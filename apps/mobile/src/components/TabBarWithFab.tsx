@@ -32,6 +32,9 @@ const ROUTE_GROUP: Record<string, AppModuleGroup | undefined> = {
   financeiro: 'carteira',
 }
 
+/** Telas das tabs que não ganham botão na barra do celular */
+const FORA_DA_BARRA = new Set(['diario'])
+
 function aberturaDaAba(nome: string): { kind: CaptureKind; studio: boolean; label: string }
 {
   if (nome === 'kanban') return { kind: 'task', studio: false, label: 'Nova tarefa' }
@@ -52,9 +55,11 @@ export function TabBarWithFab({ state, navigation }: BottomTabBarProps)
   const modules = useModules()
   const openCapture = useCaptureStore((s) => s.openCapture)
   const activeName = state.routes[Math.max(0, state.index)]?.name ?? 'index'
-  // Aba de um grupo que a pessoa não usa não aparece (volta em Preferências)
+  // Aba de um grupo que a pessoa não usa não aparece (volta em Preferências).
+  // Diário fica fora da barra do celular (5 abas + o + apertavam); abre pelo livro no topo do Início.
   const routes = state.routes.filter((r) =>
   {
+    if (FORA_DA_BARRA.has(r.name)) return false
     const g = ROUTE_GROUP[r.name]
     return !g || modules.group(g) || r.name === activeName
   })

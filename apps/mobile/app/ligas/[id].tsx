@@ -17,6 +17,7 @@ import { useTheme } from '../../src/theme/ThemeProvider'
 import { useLeagueStore } from '../../src/store/leagueStore'
 import { createLeagueInvite } from '../../src/lib/sync/leagues'
 import { confirmDestructive } from '../../src/lib/confirmDestructive'
+import { safeBack } from '../../src/lib/safeBack'
 
 /** Uma liga: pote da semana (só faixa), divisão, pessoas e convite. */
 export default function LigaScreen()
@@ -192,7 +193,7 @@ export default function LigaScreen()
               {
                 void leave(league.id).then((ok) =>
                 {
-                  if (ok) router.back()
+                  if (ok) safeBack(router, '/')
                 })
               },
               'Sair',

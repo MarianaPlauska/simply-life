@@ -9,6 +9,7 @@ import { useCalmStore } from '../../src/store/calmStore'
 import { useTheme } from '../../src/theme/ThemeProvider'
 import { fillAdventureEnergy } from '../../src/lib/adventureEnergy'
 import { usePrefsStore } from '../../src/store/prefsStore'
+import { safeBack } from '../../src/lib/safeBack'
 
 /** Respiração box: 4 tempos de 4 s, cerca de 2 minutos. */
 export default function BoxBreathingScreen()
@@ -63,7 +64,7 @@ export default function BoxBreathingScreen()
               ? 'A energia do AXEL encheu um pouco. Se o aperto voltar, o exercício está em Apoio.'
               : 'Se o aperto voltar, o exercício está em Apoio e no botão Acalmar.'}
           </Text>
-          <PrimaryButton label="Voltar" onPress={() => router.back()} />
+          <PrimaryButton label="Voltar" onPress={() => safeBack(router, '/saude')} />
         </View>
       </CalmExerciseChrome>
     )

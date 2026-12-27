@@ -27,6 +27,7 @@ import { useAuthStore } from '../../src/store/authStore'
 import { useKanbanListsStore } from '../../src/store/kanbanListsStore'
 import { useCaptureStore } from '../../src/store/captureStore'
 import { FinanceExportBar } from '../../src/components/finance/FinanceExportBar'
+import { safeBack } from '../../src/lib/safeBack'
 
 type Tab = 'detalhes' | 'estatisticas' | 'anotacoes' | 'tarefas' | 'gastos'
 
@@ -280,7 +281,7 @@ export default function PastaScreen()
                     void patchTask(t.id, { anotacao: applyTaskList(t.anotacao, null) }, isGuest)
                   }
                   removeList(list.id)
-                  router.back()
+                  safeBack(router, '/kanban')
                 }}
               />
             ) : null}

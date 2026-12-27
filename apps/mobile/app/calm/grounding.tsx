@@ -9,6 +9,7 @@ import { useCalmStore } from '../../src/store/calmStore'
 import { useTheme } from '../../src/theme/ThemeProvider'
 import { fillAdventureEnergy } from '../../src/lib/adventureEnergy'
 import { usePrefsStore } from '../../src/store/prefsStore'
+import { safeBack } from '../../src/lib/safeBack'
 
 /** Grounding 5-4-3-2-1 no ritmo de quem usa. */
 export default function GroundingScreen()
@@ -52,7 +53,7 @@ export default function GroundingScreen()
               ? 'A energia do AXEL encheu um pouco. Os sentidos ainda estão aí.'
               : 'Os sentidos ainda estão aí. Pode repetir se o corpo pedir.'}
           </Text>
-          <PrimaryButton label="Voltar" onPress={() => router.back()} />
+          <PrimaryButton label="Voltar" onPress={() => safeBack(router, '/saude')} />
         </View>
       </CalmExerciseChrome>
     )

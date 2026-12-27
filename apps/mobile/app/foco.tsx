@@ -40,6 +40,7 @@ import { SilentFocusRow } from '../src/components/care/SilentFocusRow'
 import { useCircleStore } from '../src/store/circleStore'
 import { FocoFimSheet } from '../src/components/timer/FocoFimSheet'
 import { AdiarSheet } from '../src/components/inicio/AdiarSheet'
+import { safeBack } from '../src/lib/safeBack'
 
 const PRESETS = [10, 15, 25, 30, 45, 60]
 
@@ -215,7 +216,7 @@ export default function FocoScreen()
   {
     reset(prefs.pomodoro_focus)
     void cancelFocusEnd()
-    router.back()
+    safeBack(router, '/')
   }
 
   const concluir = () =>
@@ -275,7 +276,7 @@ export default function FocoScreen()
         showsVerticalScrollIndicator={false}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <CloseButton onPress={() => router.back()} size={44} />
+          <CloseButton onPress={() => safeBack(router, '/')} size={44} />
           <View style={{ flex: 1 }} />
         </View>
 

@@ -14,6 +14,7 @@ import {
   type ContasSubTab,
 } from '../../src/components/finance/financeNav'
 import { useSectionNavStore } from '../../src/store/sectionNavStore'
+import { safeBack } from '../../src/lib/safeBack'
 
 const TITLES: Record<string, string> = {
   planilha: 'Planilha',
@@ -42,7 +43,7 @@ export default function FinancaSecaoScreen()
           onGoMovimentos={() =>
           {
             useSectionNavStore.getState().setActive('financeiro', 'movimentos')
-            router.back()
+            safeBack(router, '/financeiro')
           }}
         />
       ) : analise ? (

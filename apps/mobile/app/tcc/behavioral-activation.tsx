@@ -20,6 +20,7 @@ import { useNotesStore } from '../../src/store/notesStore'
 import { useGamificationStore } from '../../src/store/gamificationStore'
 import { saveBehavioralActivation } from '../../src/lib/tccPersist'
 import { friendlyError } from '../../src/lib/friendlyError'
+import { safeBack } from '../../src/lib/safeBack'
 
 const STEP_COUNT = 3
 
@@ -112,7 +113,7 @@ export default function BehavioralActivationScreen()
       setStep((s) => s - 1)
       return
     }
-    router.back()
+    safeBack(router, '/saude')
   }
 
   if (done)

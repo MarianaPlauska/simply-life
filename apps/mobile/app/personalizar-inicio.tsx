@@ -13,6 +13,7 @@ import {
   type HomeMetricId,
 } from '../src/lib/homeMetrics'
 import { metricAllowed } from '../src/lib/appModules'
+import { safeBack } from '../src/lib/safeBack'
 
 export default function PersonalizarInicioScreen()
 {
@@ -43,7 +44,7 @@ export default function PersonalizarInicioScreen()
       home_metric_cards: normalizeHomeMetrics(selected),
       home_metrics_configured_at: new Date().toISOString(),
     })
-    router.back()
+    safeBack(router, '/')
   }
 
   return (
@@ -100,7 +101,7 @@ export default function PersonalizarInicioScreen()
           {
             void patch({
               home_metrics_configured_at: new Date().toISOString(),
-            }).then(() => router.back())
+            }).then(() => safeBack(router, '/'))
           }}
         />
       </View>

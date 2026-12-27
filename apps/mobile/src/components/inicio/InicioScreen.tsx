@@ -167,7 +167,7 @@ export function InicioScreen()
   const phoneEvents = useMeuMundoStore((s) => s.phoneEvents) ?? []
   const prefs = usePrefsStore((s) => s.prefs)
   const hydratePrefs = usePrefsStore((s) => s.hydrate)
-  const { layout } = useWorkspace()
+  const { layout, showRail } = useWorkspace()
   // Duas colunas só em paisagem larga; no tablet em pé fica 1 coluna confortável com semana e nota abaixo do Elo
   const duas = layout.colunasInicio === 2
   const resumoAbaixo = !duas && layout.classe !== 'compact'
@@ -359,6 +359,23 @@ export function InicioScreen()
               <Text variant="body" color={colors.inkFaint}>·</Text>
               <HomeWeatherChip naLinha />
             </View>
+            {/* celular: o Diário não cabe na barra de baixo, então mora aqui */}
+            {showRail ? null : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Diário"
+                onPress={() => router.push('/(tabs)/diario' as never)}
+                style={({ pressed }) => ({
+                  width: 44,
+                  height: 44,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: pressed ? 0.6 : 1,
+                })}
+              >
+                <Icon name="book-outline" size={22} color={colors.ink} />
+              </Pressable>
+            )}
             <CircleCornerButton size={40} />
             <Pressable
               accessibilityRole="button"

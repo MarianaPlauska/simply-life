@@ -22,6 +22,7 @@ import { useNotesStore } from '../../src/store/notesStore'
 import { useGamificationStore } from '../../src/store/gamificationStore'
 import { saveGradualExposure } from '../../src/lib/tccPersist'
 import { friendlyError } from '../../src/lib/friendlyError'
+import { safeBack } from '../../src/lib/safeBack'
 
 const STEP_COUNT = 4
 const ANXIETY_LEVELS = [2, 4, 6, 8, 10]
@@ -142,7 +143,7 @@ export default function GradualExposureScreen()
       setStep((s) => s - 1)
       return
     }
-    router.back()
+    safeBack(router, '/saude')
   }
 
   if (done && chosen)

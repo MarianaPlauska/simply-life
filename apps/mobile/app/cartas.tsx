@@ -5,6 +5,7 @@ import { useTheme } from '../src/theme/ThemeProvider'
 import { StackHeader } from '../src/components/layout/StackHeader'
 import { usePlayStore } from '../src/store/playStore'
 import { useHomePlay } from '../src/hooks/useHomePlay'
+import { safeBack } from '../src/lib/safeBack'
 
 /** Álbum das cartas já reveladas. Nada daqui é apagado quando o dia passa. */
 export default function CartasScreen()
@@ -24,7 +25,7 @@ export default function CartasScreen()
             onPress={() =>
             {
               play.reveal()
-              router.back()
+              safeBack(router, '/')
             }}
           />
         ) : (

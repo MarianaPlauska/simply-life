@@ -16,6 +16,7 @@ import { useNotesStore } from '../../src/store/notesStore'
 import { useGamificationStore } from '../../src/store/gamificationStore'
 import { saveThoughtRecord } from '../../src/lib/tccPersist'
 import { friendlyError } from '../../src/lib/friendlyError'
+import { safeBack } from '../../src/lib/safeBack'
 
 const STEP_COUNT = THOUGHT_RECORD_STEPS.length
 
@@ -98,7 +99,7 @@ export default function ThoughtRecordScreen()
       setStep((s) => s - 1)
       return
     }
-    router.back()
+    safeBack(router, '/saude')
   }
 
   return (

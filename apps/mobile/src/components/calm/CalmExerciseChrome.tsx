@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Screen, Text, PrimaryButton } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
+import { safeBack } from '../../lib/safeBack'
 
 type Props = {
   title: string
@@ -27,7 +28,7 @@ export function CalmExerciseChrome({ title, progress, children, footer }: Props)
             label="Fechar"
             variant="ghost"
             size="sm"
-            onPress={() => router.back()}
+            onPress={() => safeBack(router, '/saude')}
           />
         </View>
         <View
