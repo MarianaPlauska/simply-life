@@ -21,6 +21,7 @@ import { useKanbanListsStore } from '../../store/kanbanListsStore'
 import { useDataStore } from '../../store/dataStore'
 import { useFinanceExtrasStore } from '../../store/financeExtrasStore'
 import { LinhaHorasExtras } from '../finance/FinanceSalaryPane'
+import { useCategoriasCurtas } from '../finance/useCategoriasCurtas'
 import { FinanceIcon, FINANCE_ICON_NAMES } from '../../lib/financeIcons'
 
 export type GastoRascunho = {
@@ -141,6 +142,7 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
   const patch = (parcial: Partial<GastoRascunho>) => onChange({ ...value, ...parcial })
 
   const catIds = ids()
+  const cats = useCategoriasCurtas(catIds, value.categoria)
   const knownCats = useMemo(
     () => catIds.map((id) => ({ id, label: resolve(id).label })),
     [catIds, resolve],
@@ -299,8 +301,8 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
         </View>
       ) : null}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4, alignItems: 'center' }}>
-        {ids().map((id) =>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
+        {cats.visiveis.map((id) =>
         {
           const meta = resolve(id)
           const ativo = value.categoria === id
@@ -325,10 +327,15 @@ export function GastoForm({ value, onChange, mostrarSalario, limite }: Props)
             </Pressable>
           )
         })}
+        {cats.escondidas > 0 ? (
+          <Pressable accessibilityRole="button" onPress={cats.alternar} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}>
+            <Text variant="caption" color={colors.brandInk}>{cats.aberto ? 'Ver menos' : `Ver mais (${cats.escondidas})`}</Text>
+          </Pressable>
+        ) : null}
         <Pressable accessibilityRole="button" accessibilityLabel="Nova pasta ou marcador" onPress={() => setNovo((v) => !v)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}>
           <Text variant="caption" color={colors.inkMuted}>+ Novo</Text>
         </Pressable>
-      </ScrollView>
+      </View>
 
       {value.categoria && resolve(value.categoria).custom ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Apagar marcador" onPress={() => void removerCat(value.categoria)} style={{ minHeight: 44, justifyContent: 'center' }}>

@@ -22,6 +22,7 @@ import { FinanceColorSwatches } from './FinanceColorSwatches'
 import { ExpenseCategoryChips } from './ExpenseCategoryChips'
 import { FinanceIconPicker } from './FinanceIconPicker'
 import { FinanceIcon } from '../../lib/financeIcons'
+import { confirmDestructive } from '../../lib/confirmDestructive'
 
 type Props = {
   visible: boolean
@@ -46,6 +47,7 @@ export function FinanceFixasSheet({ visible, onClose, create = false }: Props)
   const fixas = useDataStore((s) => s.contasFixas)
   const addContaFixa = useDataStore((s) => s.addContaFixa)
   const patchContaFixa = useDataStore((s) => s.patchContaFixa)
+  const removeContaFixa = useDataStore((s) => s.removeContaFixa)
   const hydrate = useFixaMetaStore((s) => s.hydrate)
   const resolve = useFixaMetaStore((s) => s.resolve)
   const patchMeta = useFixaMetaStore((s) => s.patch)
@@ -170,6 +172,28 @@ export function FinanceFixasSheet({ visible, onClose, create = false }: Props)
     }
   }
 
+  const onDelete = () =>
+  {
+    if (typeof editing !== 'number') return
+    const conta = fixas.find((c) => c.id === editing)
+    const id = editing
+    confirmDestructive(
+      'Apagar conta fixa?',
+      `${conta?.nome ?? 'Esta conta'} deixa de aparecer todo mês. Os pagamentos já lançados continuam no extrato.`,
+      () =>
+      {
+        setSaving(true)
+        void removeContaFixa(id, isGuest).then((res) =>
+        {
+          setSaving(false)
+          if (!res.ok) setError(res.error || 'Não foi possível apagar')
+          else setEditing(null)
+        })
+      },
+      'Apagar',
+    )
+  }
+
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' }}>
@@ -281,6 +305,14 @@ export function FinanceFixasSheet({ visible, onClose, create = false }: Props)
                   disabled={saving}
                   onPress={() => void onSave()}
                 />
+                {typeof editing === 'number' ? (
+                  <PrimaryButton
+                    label="Apagar conta fixa"
+                    variant="danger"
+                    disabled={saving}
+                    onPress={onDelete}
+                  />
+                ) : null}
                 <PrimaryButton
                   label="Voltar"
                   variant="ghost"

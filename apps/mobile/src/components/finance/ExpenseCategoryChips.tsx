@@ -7,6 +7,7 @@ import { useCategoryMetaStore } from '../../store/categoryMetaStore'
 import { FinanceIcon } from '../../lib/financeIcons'
 import { useFixaMetaStore } from '../../store/fixaMetaStore'
 import { FIXA_URGENCIA_LABELS } from '../../lib/fixaMeta'
+import { useCategoriasCurtas } from './useCategoriasCurtas'
 
 export { DEFAULT_CATEGORY_ICONS as EXPENSE_CATEGORY_ICONS } from '../../lib/categoryMeta'
 
@@ -25,6 +26,7 @@ export function ExpenseCategoryChips({ value, onChange, onEditCategories }: Prop
   const map = useCategoryMetaStore((s) => s.map)
   const listIds = useCategoryMetaStore((s) => s.ids)
   const ids = listIds()
+  const cats = useCategoriasCurtas(ids, value)
 
   useEffect(() =>
   {
@@ -44,12 +46,8 @@ export function ExpenseCategoryChips({ value, onChange, onEditCategories }: Prop
           />
         ) : null}
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 12, paddingVertical: 2 }}
-      >
-        {ids.map((id) =>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, paddingVertical: 2 }}>
+        {cats.visiveis.map((id) =>
         {
           const meta = resolve(id)
           const active = value === id
@@ -77,7 +75,18 @@ export function ExpenseCategoryChips({ value, onChange, onEditCategories }: Prop
             </PressableScale>
           )
         })}
-      </ScrollView>
+        {cats.escondidas > 0 ? (
+          <PressableScale
+            onPress={cats.alternar}
+            accessibilityRole="button"
+            style={{ minHeight: 44, paddingHorizontal: 4, justifyContent: 'center' }}
+          >
+            <Text variant="caption" color={colors.brandInk}>
+              {cats.aberto ? 'Ver menos' : `Ver mais (${cats.escondidas})`}
+            </Text>
+          </PressableScale>
+        ) : null}
+      </View>
     </View>
   )
 }

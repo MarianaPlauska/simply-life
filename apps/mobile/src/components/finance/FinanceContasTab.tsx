@@ -19,6 +19,7 @@ import { applyFinanceExtras, useFinanceExtrasStore } from '../../store/financeEx
 import { useFixaMetaStore } from '../../store/fixaMetaStore'
 import { FIXA_URGENCIA_LABELS } from '../../lib/fixaMeta'
 import { FinanceIcon } from '../../lib/financeIcons'
+import { confirmDestructive } from '../../lib/confirmDestructive'
 import { visibleContasTabs, type ContasSubTab } from './financeNav'
 import { useModules } from '../../hooks/useModules'
 import { FinanceCardsHub } from './FinanceCardsHub'
@@ -338,6 +339,15 @@ export function FinanceContasTab({ subTab, onSubTabChange, onGoMovimentos, hideT
   const fixas = useDataStore((s) => s.contasFixas)
   const bills = useDataStore((s) => s.contasAPagar)
   const pos = computeSaldoDisponivel(cash, txs, fixas)
+  const isGuest = useAuthStore((s) => s.isGuest)
+  const removeContaAPagar = useDataStore((s) => s.removeContaAPagar)
+  const [erroApagar, setErroApagar] = useState<string | null>(null)
+  const apagarConta = (id: number, titulo: string) =>
+    confirmDestructive('Apagar conta?', `${titulo} sai da lista do que pagar.`, () =>
+    {
+      setErroApagar(null)
+      void removeContaAPagar(id, isGuest).then((res) => { if (!res.ok) setErroApagar(res.error || 'Não foi possível apagar') })
+    }, 'Apagar')
   const [catsOpen, setCatsOpen] = useState(false)
   const [fixasOpen, setFixasOpen] = useState(false)
   const [fixasCreate, setFixasCreate] = useState(false)
@@ -583,12 +593,13 @@ export function FinanceContasTab({ subTab, onSubTabChange, onGoMovimentos, hideT
             actionLabel="Nova conta fixa"
             onAction={() => openFixas(true)}
           />
+          {erroApagar ? <Text variant="caption" color={colors.danger}>{erroApagar}</Text> : null}
           {bills.length === 0 ? (
             <EmptyState title="Nada a pagar neste mês" body="Cadastre uma conta fixa para acompanhar aqui." />
           ) : (
             <DeskTable
-              cols="minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 140px"
-              head={['Conta', 'Vencimento', 'Situação', 'Valor']}
+              cols="minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 140px 48px"
+              head={['Conta', 'Vencimento', 'Situação', 'Valor', '']}
               rows={[...bills]
                 .sort((a, b) =>
                   (a.status === b.status ? 0 : a.status === 'aberta' ? -1 : 1)
@@ -610,6 +621,15 @@ export function FinanceContasTab({ subTab, onSubTabChange, onGoMovimentos, hideT
                       <Text key="r" variant="body" style={{ fontSize: 16, lineHeight: 22, textAlign: 'right', fontVariant: ['tabular-nums'] }}>
                         {formatBRL(bill.valor)}
                       </Text>,
+                      <Pressable
+                        key="x"
+                        accessibilityRole="button"
+                        accessibilityLabel={`Apagar ${bill.titulo}`}
+                        onPress={() => apagarConta(bill.id, bill.titulo)}
+                        style={{ alignItems: 'flex-end', justifyContent: 'center', minHeight: 32 }}
+                      >
+                        <Icon name="trash" size={16} weight="regular" color={colors.inkMuted} />
+                      </Pressable>,
                     ],
                   }
                 })}
@@ -631,6 +651,7 @@ export function FinanceContasTab({ subTab, onSubTabChange, onGoMovimentos, hideT
               />
             }
           />
+          {erroApagar ? <Text variant="caption" color={colors.danger}>{erroApagar}</Text> : null}
           {bills.length === 0 ? (
             <EmptyState title="Nada a pagar neste mês" body="Cadastre uma conta fixa para ela voltar todo mês." />
           ) : (
@@ -670,6 +691,15 @@ export function FinanceContasTab({ subTab, onSubTabChange, onGoMovimentos, hideT
                     <Text variant="body" style={{ fontFamily: 'Roboto_500Medium', fontVariant: ['tabular-nums'] }}>
                       {formatBRL(bill.valor)}
                     </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Apagar ${bill.titulo}`}
+                      onPress={() => apagarConta(bill.id, bill.titulo)}
+                      hitSlop={6}
+                      style={({ pressed }) => ({ width: 40, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 0.8 })}
+                    >
+                      <Icon name="trash" size={18} weight="regular" color={colors.inkMuted} />
+                    </Pressable>
                   </View>
                 )
               })

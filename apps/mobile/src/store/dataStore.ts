@@ -100,6 +100,8 @@ import {
   insertContaAPagar,
   updateContaAPagarStatus,
   updateContaFixa,
+  deleteContaFixa,
+  deleteContaAPagar,
   insertFinanceCard,
   updateFinanceCardRow,
   deleteFinanceCard,
@@ -295,6 +297,8 @@ type DataState = {
     isGuest?: boolean,
   ) => Promise<{ ok: boolean; error?: string }>
   markContaAPagar: (id: number, paga: boolean, isGuest?: boolean) => Promise<void>
+  removeContaFixa: (id: number, isGuest?: boolean) => Promise<{ ok: boolean; error?: string }>
+  removeContaAPagar: (id: number, isGuest?: boolean) => Promise<{ ok: boolean; error?: string }>
   patchTaskNotes: (taskId: string, notes: string) => void
   patchTask: (taskId: string, patch: Partial<MobileTask>, isGuest?: boolean) => Promise<void>
   removeTask: (taskId: string, isGuest?: boolean) => Promise<void>
@@ -672,13 +676,13 @@ export const useDataStore = create<DataState>((set, get) => ({
         const keepHabits = get().habits.length > 0
           ? get().habits
           : (cachedHabits.length ? cachedHabits : demoHabits())
-        const keepTasks = get().source === 'demo' && get().tasks.length > 0
+        const keepTasks = get().source === 'demo'
           ? get().tasks
           : demoTasks()
-        const keepFinance = get().source === 'demo' && get().finance.length > 0
+        const keepFinance = get().source === 'demo'
           ? get().finance
           : demoFinance()
-        const keepCards = get().source === 'demo' && get().financeCards.length
+        const keepCards = get().source === 'demo'
           ? get().financeCards
           : demoFinanceCards()
         // startOwn pode ter zerado os cartões no meio deste fetch
@@ -692,18 +696,18 @@ export const useDataStore = create<DataState>((set, get) => ({
           tasks: keepTasks,
           finance: keepFinance,
           habits: ensureSonoHabit(keepHabits),
-          medicamentos: get().source === 'demo' && get().medicamentos.length
+          medicamentos: get().source === 'demo'
             ? get().medicamentos
             : demoMedicamentos(),
           cashAccount: get().source === 'demo' ? get().cashAccount : demoCashAccount(),
           financeCards: keepCards,
-          contasFixas: get().source === 'demo' && get().contasFixas.length
+          contasFixas: get().source === 'demo'
             ? get().contasFixas
             : demoContasFixas(),
-          contasAPagar: get().source === 'demo' && get().contasAPagar.length
+          contasAPagar: get().source === 'demo'
             ? get().contasAPagar
             : demoContasAPagar(),
-          financeGoals: get().source === 'demo' && get().financeGoals.length
+          financeGoals: get().source === 'demo'
             ? get().financeGoals
             : demoFinanceGoals(),
           source: 'demo',
@@ -2019,6 +2023,48 @@ export const useDataStore = create<DataState>((set, get) => ({
     catch (e)
     {
       return { ok: false, error: friendlyError(e, 'Erro ao atualizar fixa') }
+    }
+  },
+
+  removeContaFixa: async (id, isGuest) =>
+  {
+    const before = get().contasFixas
+    set({ contasFixas: before.filter((c) => c.id !== id) })
+    if (useLocal(isGuest))
+    {
+      await writeOffline(get())
+      return { ok: true }
+    }
+    try
+    {
+      await deleteContaFixa(id)
+      return { ok: true }
+    }
+    catch (e)
+    {
+      set({ contasFixas: before })
+      return { ok: false, error: friendlyError(e, 'Não consegui apagar a conta fixa') }
+    }
+  },
+
+  removeContaAPagar: async (id, isGuest) =>
+  {
+    const before = get().contasAPagar
+    set({ contasAPagar: before.filter((b) => b.id !== id) })
+    if (useLocal(isGuest))
+    {
+      await writeOffline(get())
+      return { ok: true }
+    }
+    try
+    {
+      await deleteContaAPagar(id)
+      return { ok: true }
+    }
+    catch (e)
+    {
+      set({ contasAPagar: before })
+      return { ok: false, error: friendlyError(e, 'Não consegui apagar a conta') }
     }
   },
 

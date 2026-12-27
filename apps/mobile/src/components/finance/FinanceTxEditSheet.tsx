@@ -12,6 +12,7 @@ import { useCategoryMetaStore } from '../../store/categoryMetaStore'
 import { defaultCategoryMeta, visibleCategoryIds } from '../../lib/categoryMeta'
 import { confirmDestructive } from '../../lib/confirmDestructive'
 import { SelectChip } from '../CaptureTaskForm'
+import { useCategoriasCurtas } from './useCategoriasCurtas'
 
 type Props = {
   txId: string | null
@@ -61,6 +62,9 @@ export function FinanceTxEditSheet({ txId, onClose }: Props)
     if (tx && !ids.includes(tx.categoria)) ids.push(tx.categoria)
     return ids.map((id) => ({ id, label: catMap[id]?.label ?? defaultCategoryMeta(id).label }))
   }, [catMap, tx])
+  const catIds = useMemo(() => categorias.map((c) => c.id), [categorias])
+  const cats = useCategoriasCurtas(catIds, categoria)
+  const rotulo = (id: string) => categorias.find((c) => c.id === id)?.label ?? id
 
   if (!txId || !tx) return null
 
@@ -159,9 +163,12 @@ export function FinanceTxEditSheet({ txId, onClose }: Props)
             <DateField label="Data" value={data} onChange={setData} />
             <Text variant="caption" muted>Categoria</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              {categorias.map((c) => (
-                <SelectChip key={c.id} label={c.label} active={categoria === c.id} onPress={() => setCategoria(c.id)} />
+              {cats.visiveis.map((id) => (
+                <SelectChip key={id} label={rotulo(id)} active={categoria === id} onPress={() => setCategoria(id as FinanceCategory)} />
               ))}
+              {cats.escondidas > 0 ? (
+                <PrimaryButton label={cats.aberto ? 'Ver menos' : `Ver mais (${cats.escondidas})`} variant="link" size="sm" onPress={cats.alternar} />
+              ) : null}
             </View>
             {error ? <Text variant="caption" color={colors.danger}>{error}</Text> : null}
             <PrimaryButton label="Salvar" loading={saving} onPress={() => void save()} />

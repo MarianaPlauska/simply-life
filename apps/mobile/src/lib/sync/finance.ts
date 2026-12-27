@@ -277,17 +277,22 @@ export async function updateDespesa(id: string, patch: DespesaPatch): Promise<vo
   if (error) throw new Error(error.message)
 }
 
+const NAO_APAGOU = 'Este lançamento não é seu (pode ser do parceiro) e não pôde ser apagado'
+
 /** Apaga vários de uma vez (ex.: parcelas de uma compra). */
 export async function deleteDespesas(ids: string[]): Promise<void>
 {
   const numeric = ids.filter((id) => /^\d+$/.test(id)).map(Number)
   if (!numeric.length) return
-  const { error } = await supabase.from('despesas').delete().in('id', numeric)
+  const { data, error } = await supabase.from('despesas').delete().in('id', numeric).select('id')
   if (error) throw new Error(error.message)
+  if ((data?.length ?? 0) < numeric.length) throw new Error(NAO_APAGOU)
 }
 
 export async function deleteDespesa(id: string): Promise<void>
 {
-  const { error } = await supabase.from('despesas').delete().eq('id', id)
+  const { data, error } = await supabase.from('despesas').delete().eq('id', id).select('id')
   if (error) throw new Error(error.message)
+  // o banco não dá erro quando a regra de acesso barra: só não apaga nada
+  if (!data?.length) throw new Error(NAO_APAGOU)
 }

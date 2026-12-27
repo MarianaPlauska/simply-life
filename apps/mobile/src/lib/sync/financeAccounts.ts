@@ -327,3 +327,21 @@ export async function deleteFinanceGoal(id: number): Promise<void>
   const { error } = await supabase.from('fin_metas').delete().eq('id', id)
   if (error) throw new Error(error.message)
 }
+
+/** Apaga a conta fixa. Sem linha apagada é porque o banco recusou (não é da pessoa). */
+export async function deleteContaFixa(id: number): Promise<void>
+{
+  const { data, error } = await supabase.from('fin_contas_fixas').delete().eq('id', id).select('id')
+  if (error) throw new Error(error.message)
+  if (!data?.length) throw new Error('Esta conta fixa não pôde ser apagada')
+}
+
+/** Apaga uma conta "a pagar" (fin_faturas_reservas). */
+export async function deleteContaAPagar(id: number): Promise<void>
+{
+  // lançamento que apontava para ela fica, só sem o vínculo
+  await supabase.from('despesas').update({ fatura_reserva_id: null }).eq('fatura_reserva_id', id)
+  const { data, error } = await supabase.from('fin_faturas_reservas').delete().eq('id', id).select('id')
+  if (error) throw new Error(error.message)
+  if (!data?.length) throw new Error('Esta conta não pôde ser apagada')
+}
