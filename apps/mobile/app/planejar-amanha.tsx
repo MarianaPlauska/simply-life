@@ -7,11 +7,11 @@ import {
   formatHourPt,
   localTodayIso,
   maskMedTime,
+  montarDespejo,
   parseDespejo,
   tarefaNoDia,
 } from '@simply-life/shared'
-import { Icon, PrimaryButton, Screen, SectionHeader, Text } from '../src/ui'
-import { StackHeader } from '../src/components/layout/StackHeader'
+import { Icon, Screen, Text } from '../src/ui'
 import { useTheme } from '../src/theme/ThemeProvider'
 import { useAuthStore } from '../src/store/authStore'
 import { useDataStore } from '../src/store/dataStore'
@@ -28,28 +28,26 @@ type ItemNovo = {
   id: string
   titulo: string
   horaMinutos: number | null
+  passos: string[]
 }
 
 type ItemRotina = {
   id: string
   origem: 'existente' | 'hoje' | 'novo'
-  taskId?: string
   titulo: string
   horaMinutos: number | null
+  passosCount: number
 }
 
 const REMINDER_HOURS = [20, 21, 22] as const
 
-function dataExtensoPt(iso: string): string
+function dataCurtaPt(iso: string): string
 {
   const [y, m, d] = iso.split('-').map(Number)
   const dt = new Date(y, (m ?? 1) - 1, d ?? 1, 12, 0, 0)
-  const raw = dt.toLocaleDateString('pt-BR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  })
-  return raw.charAt(0).toUpperCase() + raw.slice(1)
+  return dt
+    .toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' })
+    .replace(/\./g, '')
 }
 
 function parseHoraTexto(masked: string): number | null
@@ -60,6 +58,39 @@ function parseHoraTexto(masked: string): number | null
   const mm = Number(m[2])
   if (hh > 23 || mm > 59) return null
   return hh * 60 + mm
+}
+
+function lerDumpLocal(texto: string, tomorrowIso: string): ItemNovo[]
+{
+  const limpo = texto.trim()
+  if (!limpo) return []
+  const [y, m, d] = tomorrowIso.split('-').map(Number)
+  const ref = new Date(y, (m ?? 1) - 1, d ?? 1, 8, 0, 0)
+  const lidos = parseDespejo(limpo, ref)
+  if (lidos.length === 0)
+  {
+    return limpo
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map((titulo, idx) => ({
+        id: `novo-${Date.now()}-${idx}`,
+        titulo,
+        horaMinutos: null,
+        passos: [],
+      }))
+  }
+  const linhas = lidos.map((item, idx) => ({ chave: `d-${idx}`, item }))
+  const arvore = montarDespejo(linhas)
+  const stamp = Date.now()
+  return arvore
+    .map(({ linha, filhos }, idx) => ({
+      id: `novo-${stamp}-${idx}`,
+      titulo: (linha.item.titulo || linha.item.linha).trim(),
+      horaMinutos: linha.item.horaMinutos ?? null,
+      passos: filhos.map((f) => (f.item.passo || f.item.titulo || f.item.linha).trim()).filter(Boolean),
+    }))
+    .filter((i) => i.titulo.length > 0)
 }
 
 function CampoHora({
@@ -86,7 +117,7 @@ function CampoHora({
       maxLength={5}
       placeholder="--:--"
       placeholderTextColor={colors.inkFaint}
-      accessibilityLabel="Horário da tarefa"
+      accessibilityLabel="Horário"
       onChangeText={(raw) =>
       {
         const limpo = raw.trim()
@@ -102,27 +133,18 @@ function CampoHora({
         if (parsed != null) onChange(parsed)
       }}
       style={{
-        width: 56,
+        width: 48,
         minHeight: 40,
-        textAlign: 'center',
         fontSize: 14,
-        fontFamily: 'Roboto_500Medium',
-        color: value != null ? colors.ink : colors.inkMuted,
+        fontFamily: value != null ? 'Roboto_500Medium' : 'Roboto_400Regular',
+        color: value != null ? colors.ink : colors.inkFaint,
         fontVariant: ['tabular-nums'],
-        borderBottomWidth: 1,
-        borderBottomColor: colors.hairline,
         paddingVertical: 4,
       }}
     />
   )
 }
 
-/**
- * Rotina de amanhã: tela única, plana e direta (padrão Android bancário).
- * 1) Decide o que ficou de hoje (Amanhã / Feito / Depois)
- * 2) Adiciona novas tarefas com horário opcional
- * 3) Revisa a lista unificada de amanhã, escolhe 1 foco principal e salva.
- */
 export default function PlanTomorrowScreen()
 {
   const { colors, space } = useTheme()
@@ -144,12 +166,11 @@ export default function PlanTomorrowScreen()
   const today = localTodayIso()
   const tomorrow = addDaysIso(today, 1)
 
-  const [decisoesHoje, setDecisoesHoje] = useState<Record<string, DecisaoHoje>>({})
+  const [dump, setDump] = useState('')
   const [novos, setNovos] = useState<ItemNovo[]>([])
+  const [decisoesHoje, setDecisoesHoje] = useState<Record<string, DecisaoHoje>>({})
   const [removidosExistentes, setRemovidosExistentes] = useState<string[]>([])
   const [horasEditadas, setHorasEditadas] = useState<Record<string, number | null>>({})
-  const [focoId, setFocoId] = useState<string | null>(null)
-  const [entrada, setEntrada] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
@@ -160,11 +181,8 @@ export default function PlanTomorrowScreen()
   }, [hydrateLog, source, refreshAll, isGuest])
 
   const actionable = useActionableTasks(tasks)
-
-  // Pendentes de hoje ou atrasadas
   const pendentesHoje = useMemo(() => carryOverTasks(actionable), [actionable])
 
-  // Já marcadas para amanhã
   const existentesAmanha = useMemo(
     () =>
       actionable.filter(
@@ -177,7 +195,11 @@ export default function PlanTomorrowScreen()
     [actionable, removidosExistentes, pendentesHoje, tomorrow, today],
   )
 
-  // Lista unificada da rotina de amanhã (horários primeiro, depois sem horário)
+  const pendentesRestantes = useMemo(
+    () => pendentesHoje.filter((t) => decisoesHoje[t.id] !== 'amanha'),
+    [pendentesHoje, decisoesHoje],
+  )
+
   const rotinaAmanha = useMemo<ItemRotina[]>(() =>
   {
     const lista: ItemRotina[] = []
@@ -190,9 +212,9 @@ export default function PlanTomorrowScreen()
       lista.push({
         id: t.id,
         origem: 'existente',
-        taskId: t.id,
         titulo: t.titulo,
         horaMinutos: hora ?? null,
+        passosCount: t.checklist.length,
       })
     }
 
@@ -205,9 +227,9 @@ export default function PlanTomorrowScreen()
       lista.push({
         id: t.id,
         origem: 'hoje',
-        taskId: t.id,
         titulo: t.titulo,
         horaMinutos: hora ?? null,
+        passosCount: t.checklist.length,
       })
     }
 
@@ -218,6 +240,7 @@ export default function PlanTomorrowScreen()
         origem: 'novo',
         titulo: n.titulo,
         horaMinutos: n.horaMinutos,
+        passosCount: n.passos.length,
       })
     }
 
@@ -230,34 +253,24 @@ export default function PlanTomorrowScreen()
     })
   }, [existentesAmanha, pendentesHoje, decisoesHoje, novos, horasEditadas])
 
-  const focoAtivo = rotinaAmanha.find((i) => i.id === focoId) ?? null
-  const comHorario = rotinaAmanha.filter((i) => i.horaMinutos != null).length
-
-  const moverTudoParaAmanha = () =>
+  const passarDumpParaLista = () =>
   {
-    const next: Record<string, DecisaoHoje> = { ...decisoesHoje }
-    for (const t of pendentesHoje) next[t.id] = 'amanha'
-    setDecisoesHoje(next)
+    const extraidos = lerDumpLocal(dump, tomorrow)
+    if (extraidos.length === 0) return
+    setNovos((prev) => [...prev, ...extraidos])
+    setDump('')
+    setErro(null)
     hapticLight()
   }
 
-  const adicionarItens = () =>
+  const trazerTudoDeHoje = () =>
   {
-    const texto = entrada.trim()
-    if (!texto) return
-    setErro(null)
-    const [y, m, d] = tomorrow.split('-').map(Number)
-    const refAmanha = new Date(y, (m ?? 1) - 1, d ?? 1, 8, 0, 0)
-    const lidos = parseDespejo(texto, refAmanha)
-    const adicionados: ItemNovo[] = (lidos.length > 0 ? lidos : [{ titulo: texto, horaMinutos: null }]).map((item, idx) => ({
-      id: `novo-${Date.now()}-${idx}`,
-      titulo: (item.titulo || texto).trim(),
-      horaMinutos: item.horaMinutos ?? null,
-    })).filter((i) => i.titulo.length > 0)
-
-    if (adicionados.length === 0) return
-    setNovos((prev) => [...prev, ...adicionados])
-    setEntrada('')
+    const next: Record<string, DecisaoHoje> = { ...decisoesHoje }
+    for (const t of pendentesHoje)
+    {
+      if (!next[t.id]) next[t.id] = 'amanha'
+    }
+    setDecisoesHoje(next)
     hapticLight()
   }
 
@@ -273,7 +286,6 @@ export default function PlanTomorrowScreen()
 
   const removerDaRotina = (item: ItemRotina) =>
   {
-    if (focoId === item.id) setFocoId(null)
     if (item.origem === 'novo')
     {
       setNovos((prev) => prev.filter((n) => n.id !== item.id))
@@ -281,7 +293,12 @@ export default function PlanTomorrowScreen()
     }
     if (item.origem === 'hoje')
     {
-      setDecisoesHoje((prev) => ({ ...prev, [item.id]: 'depois' }))
+      setDecisoesHoje((prev) =>
+      {
+        const next = { ...prev }
+        delete next[item.id]
+        return next
+      })
       return
     }
     setRemovidosExistentes((prev) => (prev.includes(item.id) ? prev : [...prev, item.id]))
@@ -294,10 +311,10 @@ export default function PlanTomorrowScreen()
     setErro(null)
     try
     {
+      const pendentesNoDump = lerDumpLocal(dump, tomorrow)
+      const todosNovos = pendentesNoDump.length > 0 ? [...novos, ...pendentesNoDump] : novos
       const idsSalvos: string[] = []
-      let focoTaskId: string | null = null
 
-      // 1. Aplica decisões do que ficou de hoje
       for (const t of pendentesHoje)
       {
         const dec = decisoesHoje[t.id]
@@ -311,84 +328,65 @@ export default function PlanTomorrowScreen()
         }
         else if (dec === 'amanha')
         {
-          const patch: { dataVencimento: string; horaMinutos?: number | null; prioridade?: 1 | 2 | 3 } = {
+          const patch: { dataVencimento: string; horaMinutos?: number | null } = {
             dataVencimento: tomorrow,
           }
           if (Object.prototype.hasOwnProperty.call(horasEditadas, t.id))
           {
             patch.horaMinutos = horasEditadas[t.id]
           }
-          if (focoId === t.id) patch.prioridade = 1
           await patchTask(t.id, patch, isGuest)
           idsSalvos.push(t.id)
-          if (focoId === t.id) focoTaskId = t.id
         }
       }
 
-      // 2. Remove de amanhã os itens existentes que a pessoa tirou com X
       for (const id of removidosExistentes)
       {
         await patchTask(id, { dataVencimento: null }, isGuest)
       }
 
-      // 3. Atualiza horários ou foco dos itens que já estavam em amanhã
       for (const t of existentesAmanha)
       {
-        const mudouHora = Object.prototype.hasOwnProperty.call(horasEditadas, t.id)
-        const ehFoco = focoId === t.id
-        if (mudouHora || ehFoco)
+        if (Object.prototype.hasOwnProperty.call(horasEditadas, t.id))
         {
-          await patchTask(
-            t.id,
-            {
-              ...(mudouHora ? { horaMinutos: horasEditadas[t.id] } : null),
-              ...(ehFoco ? { prioridade: 1 as const } : null),
-            },
-            isGuest,
-          )
+          await patchTask(t.id, { horaMinutos: horasEditadas[t.id] }, isGuest)
         }
         idsSalvos.push(t.id)
-        if (ehFoco) focoTaskId = t.id
       }
 
-      // 4. Cria as tarefas novas adicionadas para amanhã
-      for (const n of novos)
+      for (const n of todosNovos)
       {
-        const ehFoco = focoId === n.id
         await addTask(n.titulo, isGuest, undefined, {
           dataVencimento: tomorrow,
           horaMinutos: n.horaMinutos,
-          prioridade: ehFoco ? 1 : 2,
+          checklist: n.passos.length > 0 ? n.passos : undefined,
         })
         const criada = useDataStore.getState().tasks[0]
-        if (criada)
-        {
-          idsSalvos.push(criada.id)
-          if (ehFoco) focoTaskId = criada.id
-        }
+        if (criada) idsSalvos.push(criada.id)
       }
 
-      // 5. Registra que amanhã foi planejado
+      const primeiroId = idsSalvos[0] ?? null
       await savePlan({
         date: tomorrow,
         mode: 'normal',
         mood: null,
         energy: 'media',
         anxiety: 1,
-        essentialIds: focoTaskId ? [focoTaskId] : idsSalvos.slice(0, 1),
+        essentialIds: primeiroId ? [primeiroId] : [],
         plannedIds: idsSalvos,
         capacityMin: 360,
         plannedMin: idsSalvos.length * 30,
         worriesCount: 0,
         createdAt: new Date().toISOString(),
-        priorityId: focoTaskId,
+        priorityId: primeiroId,
       })
 
       if (reminder.enabled && Platform.OS !== 'web')
       {
-        const primeiro = focoAtivo?.titulo ?? rotinaAmanha[0]?.titulo ?? 'Ver sua rotina de hoje'
+        const primeiroTitulo =
+          rotinaAmanha[0]?.titulo ?? pendentesNoDump[0]?.titulo ?? 'Ver sua lista de hoje'
         const [y, m, d] = tomorrow.split('-').map(Number)
-        void scheduleMorningFirstStep(new Date(y, m - 1, d, 8, 30), primeiro)
+        void scheduleMorningFirstStep(new Date(y, m - 1, d, 8, 30), primeiroTitulo)
       }
 
       hapticLight()
@@ -396,270 +394,330 @@ export default function PlanTomorrowScreen()
     }
     catch (e)
     {
-      setErro(friendlyError(e, 'Não foi possível salvar a rotina. Tente de novo.'))
+      setErro(friendlyError(e, 'Não foi possível salvar. Tente de novo.'))
       setSalvando(false)
     }
   }
 
   return (
     <Screen scroll tabBarInset={false}>
-      <StackHeader
-        title="Rotina de amanhã"
-        subtitle={dataExtensoPt(tomorrow)}
-      />
-
-      <View style={{ gap: space.lg, paddingBottom: space.xl }}>
-        {/* Resumo numérico enxuto */}
-        <View
-          style={{
-            gap: 4,
-            paddingBottom: space.md,
-            borderBottomWidth: 1,
-            borderBottomColor: colors.hairline,
-          }}
-        >
-          <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
-            {rotinaAmanha.length === 0
-              ? 'Nenhuma tarefa definida ainda'
-              : rotinaAmanha.length === 1
-                ? '1 tarefa na rotina'
-                : `${rotinaAmanha.length} tarefas na rotina`}
-            {comHorario > 0 ? ` · ${comHorario} com horário` : ''}
-          </Text>
-          {focoAtivo ? (
-            <Text variant="caption" color={colors.brandInk} numberOfLines={1}>
-              Foco principal: {focoAtivo.titulo}
+      {/* Barra superior plana: Voltar + Amanhã + Salvar */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingTop: space.sm,
+          paddingBottom: space.sm,
+          marginBottom: space.md,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.hairline,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Voltar"
+            onPress={() => safeBack(router, '/(tabs)')}
+            hitSlop={8}
+            style={({ pressed }) => ({
+              width: 44,
+              height: 44,
+              marginLeft: -10,
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Icon name="chevron-back" size={22} color={colors.ink} />
+          </Pressable>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flex: 1, minWidth: 0 }}>
+            <Text variant="section">Amanhã</Text>
+            <Text variant="caption" color={colors.inkMuted} numberOfLines={1}>
+              {dataCurtaPt(tomorrow)}
             </Text>
-          ) : null}
+          </View>
         </View>
 
-        {/* 1. O que ficou de hoje */}
-        {pendentesHoje.length > 0 ? (
-          <View
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Salvar rotina de amanhã"
+          disabled={salvando}
+          onPress={() => void salvarRotina()}
+          hitSlop={8}
+          style={({ pressed }) => ({
+            minHeight: 44,
+            paddingLeft: 12,
+            justifyContent: 'center',
+            opacity: salvando || pressed ? 0.6 : 1,
+          })}
+        >
+          <Text variant="bodyStrong" color={colors.brandInk}>
+            {salvando ? 'Salvando...' : 'Salvar'}
+          </Text>
+        </Pressable>
+      </View>
+
+      <View style={{ gap: space.lg, paddingBottom: space.xl }}>
+        {/* 1. Dump de amanhã: texto livre, uma coisa por linha */}
+        <View style={{ gap: 4 }}>
+          <Text variant="caption" color={colors.inkMuted}>
+            Despejar para amanhã
+          </Text>
+          <TextInput
+            value={dump}
+            onChangeText={setDump}
+            multiline
+            textAlignVertical="top"
+            placeholder={'Uma por linha\nacademia 7h\nmercado\nligar dentista 14:30'}
+            placeholderTextColor={colors.inkFaint}
+            accessibilityLabel="Despejar tarefas para amanhã"
             style={{
-              gap: 4,
-              paddingBottom: space.md,
+              minHeight: 92,
+              paddingVertical: 8,
               borderBottomWidth: 1,
-              borderBottomColor: colors.hairline,
+              borderBottomColor: colors.hairlineStrong,
+              color: colors.ink,
+              fontFamily: 'Roboto_400Regular',
+              fontSize: 16,
+              lineHeight: 23,
             }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <Text variant="section">Ficou de hoje ({pendentesHoje.length})</Text>
+          />
+          {dump.trim().length > 0 ? (
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Mover tudo para amanhã"
-                onPress={moverTudoParaAmanha}
-                style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.65 : 1 })}
+                onPress={passarDumpParaLista}
+                style={({ pressed }) => ({
+                  minHeight: 40,
+                  justifyContent: 'center',
+                  opacity: pressed ? 0.65 : 1,
+                })}
               >
                 <Text variant="label" color={colors.brandInk}>
-                  Tudo para amanhã
+                  Passar para a lista
                 </Text>
               </Pressable>
             </View>
+          ) : null}
+        </View>
 
-            {pendentesHoje.map((t, idx) =>
+        {/* 2. Lista de amanhã (horário à esquerda, título, X) */}
+        <View style={{ gap: 2 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'baseline',
+              justifyContent: 'space-between',
+              paddingBottom: 6,
+            }}
+          >
+            <Text variant="caption" color={colors.inkMuted}>
+              Lista de amanhã
+            </Text>
+            {rotinaAmanha.length > 0 ? (
+              <Text variant="caption" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+                {rotinaAmanha.length}
+              </Text>
+            ) : null}
+          </View>
+
+          {rotinaAmanha.length === 0 ? (
+            <Text
+              variant="body"
+              color={colors.inkMuted}
+              style={{
+                paddingVertical: 10,
+                borderTopWidth: 1,
+                borderTopColor: colors.hairline,
+              }}
+            >
+              Nada na lista ainda.
+            </Text>
+          ) : (
+            rotinaAmanha.map((item) => (
+              <View
+                key={item.id}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                  minHeight: 48,
+                  paddingVertical: 4,
+                  borderTopWidth: 1,
+                  borderTopColor: colors.hairline,
+                }}
+              >
+                <CampoHora
+                  value={item.horaMinutos}
+                  onChange={(min) => atualizarHora(item, min)}
+                />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text variant="body" numberOfLines={2}>
+                    {item.titulo}
+                  </Text>
+                  {item.passosCount > 0 ? (
+                    <Text variant="micro" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+                      {item.passosCount} {item.passosCount === 1 ? 'item' : 'itens'}
+                    </Text>
+                  ) : null}
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remover ${item.titulo}`}
+                  onPress={() => removerDaRotina(item)}
+                  style={({ pressed }) => ({
+                    width: 44,
+                    height: 44,
+                    marginRight: -10,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    opacity: pressed ? 0.6 : 1,
+                  })}
+                >
+                  <Icon name="close" size={17} color={colors.inkMuted} />
+                </Pressable>
+              </View>
+            ))
+          )}
+        </View>
+
+        {/* 3. O que ficou aberto de hoje */}
+        {pendentesRestantes.length > 0 ? (
+          <View style={{ gap: 2 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingBottom: 2,
+              }}
+            >
+              <Text variant="caption" color={colors.inkMuted}>
+                Ficou de hoje ({pendentesRestantes.length})
+              </Text>
+              {pendentesRestantes.some((t) => !decisoesHoje[t.id]) ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={trazerTudoDeHoje}
+                  style={({ pressed }) => ({
+                    minHeight: 40,
+                    justifyContent: 'center',
+                    opacity: pressed ? 0.65 : 1,
+                  })}
+                >
+                  <Text variant="caption" color={colors.brandInk}>
+                    Trazer tudo
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+
+            {pendentesRestantes.map((t) =>
             {
               const dec = decisoesHoje[t.id]
+              const resolvida = dec === 'feito' || dec === 'depois'
               return (
                 <View
                   key={t.id}
                   style={{
-                    gap: 4,
-                    paddingVertical: 10,
-                    borderTopWidth: idx > 0 ? 1 : 0,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    minHeight: 48,
+                    paddingVertical: 6,
+                    borderTopWidth: 1,
                     borderTopColor: colors.hairline,
                   }}
                 >
-                  <Text variant="body" numberOfLines={2}>
+                  <Text
+                    variant="body"
+                    numberOfLines={2}
+                    color={resolvida ? colors.inkMuted : colors.ink}
+                    style={{
+                      flex: 1,
+                      textDecorationLine: dec === 'feito' ? 'line-through' : 'none',
+                    }}
+                  >
                     {t.titulo}
                   </Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
+
+                  {resolvida ? (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityState={{ selected: dec === 'amanha' }}
-                      onPress={() => setDecisoesHoje((p) => ({ ...p, [t.id]: dec === 'amanha' ? 'depois' : 'amanha' }))}
+                      onPress={() =>
+                        setDecisoesHoje((prev) =>
+                        {
+                          const next = { ...prev }
+                          delete next[t.id]
+                          return next
+                        })
+                      }
                       style={{ minHeight: 40, justifyContent: 'center' }}
                     >
-                      <Text
-                        variant="label"
-                        color={dec === 'amanha' ? colors.brandInk : colors.inkMuted}
-                        style={{ fontFamily: dec === 'amanha' ? 'Roboto_700Bold' : 'Roboto_500Medium' }}
-                      >
-                        Amanhã
+                      <Text variant="caption" color={colors.inkMuted}>
+                        {dec === 'feito' ? 'Feito · desfazer' : 'Solta · desfazer'}
                       </Text>
                     </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: dec === 'feito' }}
-                      onPress={() => setDecisoesHoje((p) => ({ ...p, [t.id]: 'feito' }))}
-                      style={{ minHeight: 40, justifyContent: 'center' }}
-                    >
-                      <Text
-                        variant="label"
-                        color={dec === 'feito' ? colors.health : colors.inkMuted}
-                        style={{ fontFamily: dec === 'feito' ? 'Roboto_700Bold' : 'Roboto_500Medium' }}
+                  ) : (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() =>
+                        {
+                          setDecisoesHoje((p) => ({ ...p, [t.id]: 'amanha' }))
+                          hapticLight()
+                        }}
+                        style={{ minHeight: 40, justifyContent: 'center' }}
                       >
-                        Já fiz
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: dec === 'depois' }}
-                      onPress={() => setDecisoesHoje((p) => ({ ...p, [t.id]: 'depois' }))}
-                      style={{ minHeight: 40, justifyContent: 'center' }}
-                    >
-                      <Text
-                        variant="label"
-                        color={dec === 'depois' ? colors.ink : colors.inkMuted}
-                        style={{ fontFamily: dec === 'depois' ? 'Roboto_700Bold' : 'Roboto_500Medium' }}
+                        <Text variant="caption" color={colors.brandInk} style={{ fontFamily: 'Roboto_700Bold' }}>
+                          Amanhã
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => setDecisoesHoje((p) => ({ ...p, [t.id]: 'feito' }))}
+                        style={{ minHeight: 40, justifyContent: 'center' }}
                       >
-                        Depois
-                      </Text>
-                    </Pressable>
-                  </View>
+                        <Text variant="caption" color={colors.inkMuted}>
+                          Feito
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => setDecisoesHoje((p) => ({ ...p, [t.id]: 'depois' }))}
+                        style={{ minHeight: 40, justifyContent: 'center' }}
+                      >
+                        <Text variant="caption" color={colors.inkMuted}>
+                          Soltar
+                        </Text>
+                      </Pressable>
+                    </View>
+                  )}
                 </View>
               )
             })}
           </View>
         ) : null}
 
-        {/* 2. Adicionar para amanhã (um único campo limpo) */}
-        <View style={{ gap: 8 }}>
-          <SectionHeader title="Adicionar para amanhã" />
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'flex-end',
-              gap: 10,
-              paddingBottom: 8,
-              borderBottomWidth: 2,
-              borderBottomColor: colors.hairlineStrong,
-            }}
-          >
-            <TextInput
-              value={entrada}
-              onChangeText={setEntrada}
-              onSubmitEditing={adicionarItens}
-              returnKeyType="done"
-              placeholder="Ex.: academia 07:30, mercado 18h, médico"
-              placeholderTextColor={colors.inkFaint}
-              accessibilityLabel="Nova tarefa para amanhã"
-              style={{
-                flex: 1,
-                minHeight: 44,
-                paddingVertical: 8,
-                color: colors.ink,
-                fontFamily: 'Roboto_400Regular',
-                fontSize: 16,
-                lineHeight: 22,
-              }}
-            />
-            <PrimaryButton
-              label="Adicionar"
-              size="sm"
-              disabled={!entrada.trim()}
-              onPress={adicionarItens}
-            />
-          </View>
-        </View>
-
-        {/* 3. Lista unificada da rotina de amanhã */}
-        <View style={{ gap: 4 }}>
-          <SectionHeader
-            title="Lista de amanhã"
-            action={
-              rotinaAmanha.length > 0 ? (
-                <Text variant="micro" muted>Toque na estrela para o foco</Text>
-              ) : undefined
-            }
-          />
-
-          {rotinaAmanha.length === 0 ? (
-            <Text variant="body" muted style={{ paddingVertical: 8 }}>
-              Adicione acima ou mova itens de hoje para montar sua rotina.
-            </Text>
-          ) : (
-            rotinaAmanha.map((item, idx) =>
-            {
-              const ehFoco = focoId === item.id
-              return (
-                <View
-                  key={item.id}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 8,
-                    minHeight: 54,
-                    paddingVertical: 8,
-                    borderTopWidth: idx > 0 ? 1 : 0,
-                    borderTopColor: colors.hairline,
-                  }}
-                >
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={ehFoco ? `Tirar foco de ${item.titulo}` : `Definir ${item.titulo} como foco principal`}
-                    accessibilityState={{ selected: ehFoco }}
-                    onPress={() =>
-                    {
-                      setFocoId(ehFoco ? null : item.id)
-                      hapticLight()
-                    }}
-                    style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10 }}
-                  >
-                    <Icon
-                      name={ehFoco ? 'star' : 'star-outline'}
-                      size={20}
-                      color={ehFoco ? colors.brandInk : colors.inkFaint}
-                    />
-                  </Pressable>
-
-                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Text
-                      variant={ehFoco ? 'bodyStrong' : 'body'}
-                      numberOfLines={2}
-                    >
-                      {item.titulo}
-                    </Text>
-                    {ehFoco ? (
-                      <Text variant="micro" color={colors.brandInk}>
-                        Foco principal
-                      </Text>
-                    ) : null}
-                  </View>
-
-                  <CampoHora
-                    value={item.horaMinutos}
-                    onChange={(min) => atualizarHora(item, min)}
-                  />
-
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Tirar ${item.titulo} de amanhã`}
-                    onPress={() => removerDaRotina(item)}
-                    style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 }}
-                  >
-                    <Icon name="close" size={18} color={colors.inkMuted} />
-                  </Pressable>
-                </View>
-              )
-            })
-          )}
-        </View>
-
-        {/* 4. Lembrete noturno em uma linha limpa (mobile nativo) */}
+        {/* 4. Horário do lembrete das 21h em uma linha plana */}
         {Platform.OS !== 'web' ? (
           <View
             style={{
-              gap: 4,
-              paddingTop: space.md,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 12,
+              paddingTop: space.sm,
               borderTopWidth: 1,
               borderTopColor: colors.hairline,
             }}
           >
-            <Text variant="caption" muted>
-              Lembrete diário para montar a rotina
+            <Text variant="caption" color={colors.inkMuted}>
+              Aviso à noite
             </Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               {REMINDER_HOURS.map((h) =>
               {
                 const ativo = reminder.enabled && reminder.hour === h
@@ -669,15 +727,17 @@ export default function PlanTomorrowScreen()
                     accessibilityRole="button"
                     accessibilityState={{ selected: ativo }}
                     onPress={() => void setReminder({ enabled: true, hour: h, minute: 0 })}
-                    style={{ minHeight: 44, justifyContent: 'center' }}
+                    style={{
+                      minHeight: 44,
+                      justifyContent: 'center',
+                      borderBottomWidth: ativo ? 2 : 0,
+                      borderBottomColor: colors.brandInk,
+                    }}
                   >
                     <Text
-                      variant="label"
-                      color={ativo ? colors.brandInk : colors.inkMuted}
-                      style={{
-                        fontFamily: ativo ? 'Roboto_700Bold' : 'Roboto_500Medium',
-                        fontVariant: ['tabular-nums'],
-                      }}
+                      variant="caption"
+                      color={ativo ? colors.ink : colors.inkMuted}
+                      style={{ fontVariant: ['tabular-nums'] }}
                     >
                       {h}h
                     </Text>
@@ -688,14 +748,15 @@ export default function PlanTomorrowScreen()
                 accessibilityRole="button"
                 accessibilityState={{ selected: !reminder.enabled }}
                 onPress={() => void setReminder({ ...reminder, enabled: false })}
-                style={{ minHeight: 44, justifyContent: 'center' }}
+                style={{
+                  minHeight: 44,
+                  justifyContent: 'center',
+                  borderBottomWidth: !reminder.enabled ? 2 : 0,
+                  borderBottomColor: colors.brandInk,
+                }}
               >
-                <Text
-                  variant="label"
-                  color={!reminder.enabled ? colors.ink : colors.inkMuted}
-                  style={{ fontFamily: !reminder.enabled ? 'Roboto_700Bold' : 'Roboto_500Medium' }}
-                >
-                  Desligado
+                <Text variant="caption" color={!reminder.enabled ? colors.ink : colors.inkMuted}>
+                  Off
                 </Text>
               </Pressable>
             </View>
@@ -707,13 +768,6 @@ export default function PlanTomorrowScreen()
             {erro}
           </Text>
         ) : null}
-
-        <PrimaryButton
-          label="Salvar rotina de amanhã"
-          block
-          loading={salvando}
-          onPress={() => void salvarRotina()}
-        />
       </View>
     </Screen>
   )

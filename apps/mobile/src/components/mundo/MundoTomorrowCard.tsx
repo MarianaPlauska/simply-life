@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { addDaysIso, agendaDoPeriodo, minutesToLabel, resumoDia, todayIso } from '@simply-life/shared'
-import { Card, Icon, PrimaryButton, Text } from '../../ui'
+import { Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useMeuMundoStore } from '../../store/meuMundoStore'
 import { useDataStore } from '../../store/dataStore'
@@ -10,10 +10,10 @@ import { useMundoEvents } from '../../hooks/useMundoEvents'
 import { useAjeitarAgenda } from '../../hooks/useAjeitarAgenda'
 import { mundoDiaRoute } from '../../lib/routes'
 
-/** Ritual da noite: "Amanhã: 6 coisas, 2 conflitos, livre das 15h às 17h", com botão para ajeitar. */
+/** Resumo plano da agenda de amanhã, sem caixa elevada nem botões preenchidos. */
 export function MundoTomorrowCard()
 {
-  const { colors, space } = useTheme()
+  const { colors } = useTheme()
   const router = useRouter()
   const blocos = useMeuMundoStore((s) => s.blocos)
   const marcas = useMeuMundoStore((s) => s.marcas)
@@ -28,36 +28,56 @@ export function MundoTomorrowCard()
 
   const primeiro = occ.find((o) => o.inicio != null)
   return (
-    <Card tone="elevated" style={{ gap: space.sm }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Icon name="globe-outline" size={20} color={colors.axel} />
-        <Text variant="bodyStrong" style={{ flex: 1 }}>Seu mundo amanhã</Text>
-      </View>
-      <Text variant="body">
+    <View
+      style={{
+        gap: 6,
+        paddingTop: 12,
+        borderTopWidth: 1,
+        borderTopColor: colors.hairline,
+      }}
+    >
+      <Text variant="caption" color={colors.inkMuted}>
+        Agenda de amanhã
+      </Text>
+      <Text variant="body" style={{ fontVariant: ['tabular-nums'] }}>
         {primeiro
           ? `${primeiro.bloco.titulo}${primeiro.inicio != null ? ` · ${minutesToLabel(primeiro.inicio)}` : ''}`
-          : `${r.total} ${r.total === 1 ? 'coisa' : 'coisas'}`}
+          : `${r.total} ${r.total === 1 ? 'item' : 'itens'}`}
       </Text>
       {msg ? <Text variant="caption" muted>{msg}</Text> : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18 }}>
         {r.conflitos || occ.some((o) => o.bloco.tipo === 'flexivel') ? (
-          <PrimaryButton
-            size="sm"
-            label="Ajeitar"
+          <Pressable
+            accessibilityRole="button"
             onPress={async () =>
             {
               const n = await ajeitar([amanha])
               setMsg(n
-                ? `Encaixei ${n} ${n === 1 ? 'coisa' : 'coisas'} nos horários livres.`
-                : r.conflitos ? 'Os conflitos são entre horários fixos. Abra o Meu Mundo para escolher.' : 'Já está tudo encaixado.')
+                ? `${n} ${n === 1 ? 'item encaixado' : 'itens encaixados'} nos horários livres.`
+                : r.conflitos ? 'Conflito entre horários fixos. Abra o Meu Mundo para ajustar.' : 'Tudo encaixado.')
             }}
-          />
+            style={{ minHeight: 40, justifyContent: 'center' }}
+          >
+            <Text variant="label" color={colors.brandInk}>Ajeitar</Text>
+          </Pressable>
         ) : null}
         {podeDesfazer ? (
-          <PrimaryButton size="sm" variant="secondary" label="Desfazer" onPress={() => { void desfazer(); setMsg('') }} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => { void desfazer(); setMsg('') }}
+            style={{ minHeight: 40, justifyContent: 'center' }}
+          >
+            <Text variant="label" color={colors.inkMuted}>Desfazer</Text>
+          </Pressable>
         ) : null}
-        <PrimaryButton size="sm" variant="secondary" label="Ver no Meu Mundo" onPress={() => router.push(mundoDiaRoute(amanha))} />
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push(mundoDiaRoute(amanha))}
+          style={{ minHeight: 40, justifyContent: 'center' }}
+        >
+          <Text variant="label" color={colors.inkMuted}>Ver no Meu Mundo</Text>
+        </Pressable>
       </View>
-    </Card>
+    </View>
   )
 }

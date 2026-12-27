@@ -295,5 +295,5 @@ export function replanHeadline(moves: BoardMove[]): string
 {
   if (moves.length === 0) return 'Quadro em dia: nada para mover.'
   const n = moves.length
-  return `Axel ${n === 1 ? 'moveu 1 tarefa' : `moveu ${n} tarefas`}`
+  return n === 1 ? '1 tarefa reagendada' : `${n} tarefas reagendadas`
 }

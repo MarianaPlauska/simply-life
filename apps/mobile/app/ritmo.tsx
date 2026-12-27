@@ -10,9 +10,7 @@ import {
   localTodayIso,
   rhythmReportToText,
 } from '@simply-life/shared'
-import { Screen, Text, Card, PrimaryButton } from '../src/ui'
-import { StackHeader } from '../src/components/layout/StackHeader'
-import { SelectChip } from '../src/components/CaptureTaskForm'
+import { Screen, Text } from '../src/ui'
 import { CrisisSupportCard } from '../src/components/health/CrisisSupportCard'
 import { RhythmColumns, RhythmLine, StatTile } from '../src/components/rhythm/RhythmCharts'
 import { useTheme } from '../src/theme/ThemeProvider'
@@ -25,7 +23,7 @@ import { safeBack } from '../src/lib/safeBack'
 
 const MOVE_KINDS = new Set(['rescued_overdue', 'deferred_load', 'pulled_forward'])
 
-/** Meu ritmo: plano da noite × feito, humor e o que ajudou. Sem julgamento. */
+/** Meu ritmo: plano da noite × feito e humor em seções planas (sem cartões elevados nem persona de IA). */
 export default function RhythmScreen()
 {
   const { colors, space } = useTheme()
@@ -68,23 +66,78 @@ export default function RhythmScreen()
   const t = report.totals
   const labelOf = (iso: string, label: string) => (days === 7 ? label : `${iso.slice(8, 10)}`)
 
+  const secao = {
+    gap: space.sm,
+    paddingTop: space.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.hairline,
+  } as const
+
   return (
     <Screen scroll tabBarInset={false}>
-      <StackHeader title="Meu ritmo" subtitle="O que foi planejado, o que foi feito e como você estava" />
-      <View style={{ gap: space.md }}>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <SelectChip label="7 dias" active={days === 7} onPress={() => setDays(7)} />
-          <SelectChip label="4 semanas" active={days === 28} onPress={() => setDays(28)} />
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingTop: space.sm,
+          paddingBottom: space.sm,
+          marginBottom: space.md,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.hairline,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Voltar"
+            onPress={() => safeBack(router, '/(tabs)')}
+            hitSlop={8}
+            style={({ pressed }) => ({
+              width: 44,
+              height: 44,
+              marginLeft: -10,
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Icon name="chevron-back" size={22} color={colors.ink} />
+          </Pressable>
+          <Text variant="section">Meu ritmo</Text>
         </View>
+        <View style={{ flexDirection: 'row', gap: 16 }}>
+          {([7, 28] as const).map((d) =>
+          {
+            const ativo = days === d
+            return (
+              <Pressable
+                key={d}
+                accessibilityRole="button"
+                accessibilityState={{ selected: ativo }}
+                onPress={() => setDays(d)}
+                style={{
+                  minHeight: 40,
+                  justifyContent: 'center',
+                  borderBottomWidth: ativo ? 2 : 0,
+                  borderBottomColor: colors.brandInk,
+                }}
+              >
+                <Text variant="caption" color={ativo ? colors.ink : colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+                  {d === 7 ? '7 dias' : '28 dias'}
+                </Text>
+              </Pressable>
+            )
+          })}
+        </View>
+      </View>
 
+      <View style={{ gap: space.lg, paddingBottom: space.xl }}>
         {report.care.level !== 'none' ? (
-          <Card tone="elevated" style={{ gap: space.sm }}>
-            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-              <Icon name="heart-outline" size={18} color={colors.axel} style={{ marginTop: 2 }} />
-              <Text variant="body" style={{ flex: 1 }}>{report.care.text}</Text>
-            </View>
+          <View style={{ gap: space.sm, paddingBottom: space.sm, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+            <Text variant="body">{report.care.text}</Text>
             {report.care.level === 'concern' ? <CrisisSupportCard compact /> : null}
-          </Card>
+          </View>
         ) : null}
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -92,15 +145,14 @@ export default function RhythmScreen()
           <StatTile
             label="Essenciais feitos"
             value={t.essentials ? `${t.essentialsDone}/${t.essentials}` : '--'}
-            sub={t.essentials ? `${Math.round((t.essentialsDone / t.essentials) * 100)}%` : 'planeje uma noite para ver'}
+            sub={t.essentials ? `${Math.round((t.essentialsDone / t.essentials) * 100)}%` : 'sem rotina salva'}
           />
           <StatTile label="Tarefas concluídas" value={`${t.doneCount}`} />
           <StatTile label="Tempo dedicado" value={formatMinutesPt(t.doneMinutes)} />
         </View>
 
-        <Card tone="elevated" style={{ gap: space.sm }}>
-          <Text variant="section">O que foi planejado × feito</Text>
-          <Text variant="caption" muted>Essenciais escolhidos na noite anterior, por dia.</Text>
+        <View style={secao}>
+          <Text variant="section">Planejado × feito</Text>
           <RhythmColumns
             accessibilityLabel="Essenciais planejados e feitos por dia"
             legend={{ value: 'Feitos', track: 'Planejados' }}
@@ -109,17 +161,39 @@ export default function RhythmScreen()
               value: d.essentialsDone,
               track: d.essentials,
               detail: d.planned
-                ? `${d.label} ${d.iso.slice(8, 10)}/${d.iso.slice(5, 7)} · ${DAY_PLAN_MODE_COPY[d.mode!].label}: ${d.essentialsDone} de ${d.essentials} essenciais`
-                : `${d.label} ${d.iso.slice(8, 10)}/${d.iso.slice(5, 7)} · sem plano`,
+                ? `${d.label} ${d.iso.slice(8, 10)}/${d.iso.slice(5, 7)} · ${DAY_PLAN_MODE_COPY[d.mode!].label}: ${d.essentialsDone} de ${d.essentials}`
+                : `${d.label} ${d.iso.slice(8, 10)}/${d.iso.slice(5, 7)} · sem rotina`,
             }))}
           />
-        </Card>
+        </View>
 
-        <Card tone="elevated" style={{ gap: space.sm }}>
-          <Text variant="section">O que você fez</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <SelectChip label="Tarefas" active={doneMetric === 'tarefas'} onPress={() => setDoneMetric('tarefas')} />
-            <SelectChip label="Tempo" active={doneMetric === 'tempo'} onPress={() => setDoneMetric('tempo')} />
+        <View style={secao}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text variant="section">Concluído por dia</Text>
+            <View style={{ flexDirection: 'row', gap: 14 }}>
+              {(['tarefas', 'tempo'] as const).map((m) =>
+              {
+                const ativo = doneMetric === m
+                return (
+                  <Pressable
+                    key={m}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: ativo }}
+                    onPress={() => setDoneMetric(m)}
+                    style={{
+                      minHeight: 36,
+                      justifyContent: 'center',
+                      borderBottomWidth: ativo ? 2 : 0,
+                      borderBottomColor: colors.brandInk,
+                    }}
+                  >
+                    <Text variant="caption" color={ativo ? colors.ink : colors.inkMuted}>
+                      {m === 'tarefas' ? 'Tarefas' : 'Tempo'}
+                    </Text>
+                  </Pressable>
+                )
+              })}
+            </View>
           </View>
           <RhythmColumns
             accessibilityLabel={doneMetric === 'tarefas' ? 'Tarefas concluídas por dia' : 'Tempo dedicado por dia'}
@@ -130,12 +204,12 @@ export default function RhythmScreen()
               detail: `${d.label} ${d.iso.slice(8, 10)}/${d.iso.slice(5, 7)} · ${d.doneCount} ${d.doneCount === 1 ? 'tarefa' : 'tarefas'} · ${formatMinutesPt(d.doneMinutes)}`,
             }))}
           />
-        </Card>
+        </View>
 
-        <Card tone="elevated" style={{ gap: space.sm }}>
-          <Text variant="section">Como você estava</Text>
-          <Text variant="caption" muted>
-            Humor de 1 a 5{report.moodAvg != null ? ` · média ${report.moodAvg.toFixed(1).replace('.', ',')}` : ''}
+        <View style={secao}>
+          <Text variant="section">Humor</Text>
+          <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+            Escala de 1 a 5{report.moodAvg != null ? ` · média ${report.moodAvg.toFixed(1).replace('.', ',')}` : ''}
           </Text>
           <RhythmLine
             accessibilityLabel="Humor por dia, de 1 a 5"
@@ -145,48 +219,58 @@ export default function RhythmScreen()
               detail: `${d.label} ${d.iso.slice(8, 10)}/${d.iso.slice(5, 7)} · ${d.mood != null ? `humor ${String(d.mood).replace('.', ',')}` : 'sem registro'}`,
             }))}
           />
-        </Card>
+        </View>
 
         {report.insights.length ? (
-          <Card tone="elevated" style={{ gap: 10 }}>
-            <Text variant="section">O que o Axel percebeu</Text>
+          <View style={secao}>
+            <Text variant="section">Resumo do período</Text>
             {report.insights.map((i) => (
-              <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
-                <Icon name="sparkles-outline" size={14} color={colors.axel} style={{ marginTop: 3 }} />
-                <Text variant="body" style={{ flex: 1, fontSize: 14 }}>{i}</Text>
-              </View>
+              <Text key={i} variant="body" style={{ fontSize: 14 }}>
+                · {i}
+              </Text>
             ))}
-          </Card>
+          </View>
         ) : null}
 
         {openWorries.length ? (
-          <Card tone="elevated" style={{ gap: 8 }}>
-            <Text variant="section">Preocupações estacionadas</Text>
-            <Text variant="caption" muted>
-              Só neste aparelho. Muitas perdem o peso com o tempo; marque as que já passaram.
-            </Text>
+          <View style={secao}>
+            <Text variant="section">Pendências estacionadas</Text>
             {openWorries.slice(0, 8).map((w) => (
-              <View key={w.id} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              <View key={w.id} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', minHeight: 40 }}>
                 <Text variant="body" style={{ flex: 1, fontSize: 14 }}>· {w.text}</Text>
                 <Pressable onPress={() => resolveWorry(w.id)} accessibilityRole="button" hitSlop={8}>
-                  <Text variant="caption" color={colors.axel} style={{ fontWeight: '600' }}>Já passou</Text>
+                  <Text variant="caption" color={colors.brandInk}>Arquivar</Text>
                 </Pressable>
               </View>
             ))}
-          </Card>
+          </View>
         ) : null}
 
-        <PrimaryButton label="Planejar amanhã" onPress={() => router.push('/planejar-amanha')} />
-        <PrimaryButton
-          label="Compartilhar resumo"
-          variant="secondary"
-          onPress={() => void Share.share({ message: rhythmReportToText(report), title: 'Meu ritmo' })}
-        />
-        <Text variant="micro" muted>
-          O resumo compartilhado leva números e humor, nunca suas preocupações ou anotações.
-          Registro pessoal de organização, não é avaliação clínica.
-        </Text>
-        <PrimaryButton label="Voltar" variant="ghost" onPress={() => safeBack(router, '/(tabs)')} />
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: 20,
+            paddingTop: space.sm,
+            borderTopWidth: 1,
+            borderTopColor: colors.hairline,
+          }}
+        >
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/planejar-amanha')}
+            style={{ minHeight: 44, justifyContent: 'center' }}
+          >
+            <Text variant="label" color={colors.brandInk}>Rotina de amanhã</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void Share.share({ message: rhythmReportToText(report), title: 'Meu ritmo' })}
+            style={{ minHeight: 44, justifyContent: 'center' }}
+          >
+            <Text variant="label" color={colors.inkMuted}>Compartilhar resumo</Text>
+          </Pressable>
+        </View>
       </View>
     </Screen>
   )

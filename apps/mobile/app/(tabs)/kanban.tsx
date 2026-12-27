@@ -27,7 +27,6 @@ import { KanbanOrchestratorBar } from '../../src/components/kanban/KanbanOrchest
 import { KanbanDecisionLogSheet } from '../../src/components/kanban/KanbanDecisionLogSheet'
 import { KanbanActivityComplex } from '../../src/components/kanban/KanbanActivityComplex'
 import { KanbanFoldersPane } from '../../src/components/kanban/KanbanFoldersPane'
-import { KanbanBackdrop } from '../../src/components/kanban/KanbanBackdrop'
 import { KanbanReportsPane } from '../../src/components/kanban/KanbanReportsPane'
 import { KanbanOverviewPane } from '../../src/components/kanban/KanbanOverviewPane'
 import { MeuMundoPane } from '../../src/components/mundo/MeuMundoPane'
@@ -94,7 +93,7 @@ export default function KanbanScreen()
     void fetchDecisionEvents(since).then(setRemoteEvents)
   }, [logOpen, isGuest, lastBatch])
 
-  // Convidado/offline: o último lote do Axel vem da memória local
+  // Convidado/offline: o último lote de mudanças vem da memória local
   const localBatchEvents: AxelDecisionEvent[] = lastBatch
     ? lastBatch.moves.map((m) => ({
         id: `${lastBatch.id}-${m.taskId}`,
@@ -161,7 +160,6 @@ export default function KanbanScreen()
     <Screen
       wide
       scroll
-      backdrop={<KanbanBackdrop />}
       refreshing={loading}
       onRefresh={() => void refreshAll({ isGuest })}
       header={desk ? undefined : (
@@ -212,7 +210,7 @@ export default function KanbanScreen()
                 onChange={setReport}
                 right={
                   <PrimaryButton
-                    label="Histórico de decisões"
+                    label="Histórico de alterações"
                     icon="reload-outline"
                     variant="link"
                     size="sm"
@@ -221,13 +219,13 @@ export default function KanbanScreen()
                 }
               />
             ) : (
-              <SubNavTabs accent="axel" tabs={REPORT_TABS} value={report} onChange={setReport} />
+              <SubNavTabs variant="line" accent="axel" tabs={REPORT_TABS} value={report} onChange={setReport} />
             )}
             {/* ações secundárias como links, numa linha só; Gmail só aparece com conta */}
             <View style={{ flexDirection: 'row', gap: space.md, flexWrap: 'wrap', alignItems: 'center' }}>
               {desk ? null : (
                 <PrimaryButton
-                  label="Histórico de decisões"
+                  label="Histórico de alterações"
                   icon="reload-outline"
                   variant="link"
                   size="sm"
@@ -308,20 +306,22 @@ export default function KanbanScreen()
           />
           <ScrollView
             style={{
-              backgroundColor: colors.elevated,
-              borderTopLeftRadius: 28,
-              borderTopRightRadius: 28,
+              backgroundColor: colors.canvas,
+              borderTopWidth: 1,
+              borderTopColor: colors.hairline,
               width: '100%',
               maxWidth: layout.folhaLargura,
               alignSelf: 'center',
               maxHeight: layout.tabletRetrato ? '60%' : '70%',
             }}
-            contentContainerStyle={{ padding: space.lg, gap: space.sm }}
+            contentContainerStyle={{ padding: space.lg, gap: 0 }}
           >
-            <Text variant="section">Vistas</Text>
+            <Text variant="caption" color={colors.inkMuted} style={{ paddingBottom: 4 }}>
+              Vistas
+            </Text>
             {hubTabs
               .filter((t) => !['lista', 'feitas', 'board', 'mundo'].includes(t.id))
-              .map((t) => (
+              .map((t, idx) => (
                 <Pressable
                   key={t.id}
                   accessibilityRole="button"
@@ -330,12 +330,18 @@ export default function KanbanScreen()
                     setMaisAberto(false)
                     setHub(t.id)
                   }}
-                  style={{ minHeight: 48, justifyContent: 'center' }}
+                  style={({ pressed }) => ({
+                    minHeight: 48,
+                    justifyContent: 'center',
+                    borderTopWidth: idx > 0 ? 1 : 0,
+                    borderTopColor: colors.hairline,
+                    opacity: pressed ? 0.65 : 1,
+                  })}
                 >
                   <Text variant="body">{t.label}</Text>
                 </Pressable>
               ))}
-            <KanbanOrchestratorBar tasks={tasks} />
+            <KanbanOrchestratorBar tasks={tasks} onDone={() => setMaisAberto(false)} />
           </ScrollView>
         </View>
       </Modal>

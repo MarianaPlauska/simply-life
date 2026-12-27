@@ -298,7 +298,7 @@ export const useBoardReplanStore = create<State>((set, get) => ({
       void insertDecisionEvents([{
         taskId,
         kind: 'undo',
-        rationale: `Você desfez: “${move.titulo}” voltou para ${move.from ?? 'sem data'}. O Axel não mexe nela por ${PIN_DAYS} dias.`,
+        rationale: `Você desfez: “${move.titulo}” voltou para ${move.from ?? 'sem data'}. Data fixa por ${PIN_DAYS} dias.`,
         batchId: batch.id,
         trigger: 'undo',
         from: move.to,

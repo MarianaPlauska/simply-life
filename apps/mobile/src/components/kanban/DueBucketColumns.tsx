@@ -70,10 +70,10 @@ function BoardColumn({
     <View
       style={{
         width: width ?? '100%',
-        gap: 10,
-        borderRadius: 16,
-        padding: 12,
-        backgroundColor: colors.fill,
+        gap: 6,
+        borderTopWidth: 2,
+        borderTopColor: colors.hairlineStrong,
+        paddingTop: 10,
         minHeight,
       }}
     >
@@ -87,7 +87,7 @@ function BoardColumn({
         </Text>
       </View>
       {group.tasks.length === 0 ? (
-        <Text variant="caption" muted>Nada aqui</Text>
+        <Text variant="caption" muted style={{ paddingVertical: 8 }}>Nada aqui</Text>
       ) : group.tasks.map((t) => (
         <KanbanBoardCard
           key={t.id}

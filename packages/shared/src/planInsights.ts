@@ -225,11 +225,11 @@ export function buildRhythmReport(input: {
   }
   if (totals.nightsPlanned === 0)
   {
-    insights.push('Experimente planejar amanhã hoje à noite: leva uns 3 minutos e o Axel ajusta o tamanho do dia por você.')
+    insights.push('Montar a rotina de amanhã à noite deixa o próximo dia organizado desde cedo.')
   }
   if (totals.axelMoves > 0 && insights.length < 4)
   {
-    insights.push(`O Axel reorganizou ${totals.axelMoves} ${totals.axelMoves === 1 ? 'tarefa' : 'tarefas'} para seus dias não passarem do limite.`)
+    insights.push(`${totals.axelMoves} ${totals.axelMoves === 1 ? 'tarefa teve a data ajustada' : 'tarefas tiveram a data ajustada'} para não sobrecarregar o dia.`)
   }
 
   return { from, to, days, totals, compare, moodAvg, insights: insights.slice(0, 4), care }

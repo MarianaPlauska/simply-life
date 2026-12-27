@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { View, TextInput } from 'react-native'
+import { Pressable, TextInput, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Icon } from '../../ui/Icon'
 import {
@@ -8,29 +8,66 @@ import {
   buildUserScopeSnapshots,
   stripTaskDisplayNotes,
   type MobileTask,
+  type ScopeSnapshot,
 } from '@simply-life/shared'
-import { Text, EmptyState, PressableScale, PrimaryButton, PaneTitle } from '../../ui'
+import { Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useKanbanListsStore } from '../../store/kanbanListsStore'
-import { FolderGlyph } from './FolderGlyph'
-import { useWorkspace } from '../../layout/useWorkspace'
 import { useWebDesk } from '../dashboard/web/webBox'
 import { WebFoldersPane } from './web/WebFoldersPane'
 
 type Props = { tasks: MobileTask[] }
 
-/** Pastas em grade (ícone + contagem) e leitura das anotações de cada tarefa. */
+/** Pastas e anotações em linhas planas Android (sem grade em vidro nem cartões 14px). */
 export function KanbanFoldersPane({ tasks }: Props)
 {
-  // computador: tabela de pastas e anotações lado a lado; celular e tablet usam grade fluida
   const desk = useWebDesk()
   return desk ? <WebFoldersPane tasks={tasks} /> : <FoldersPaneStack tasks={tasks} />
+}
+
+function LinhaPasta({
+  scope,
+  subtitulo,
+  onPress,
+}: {
+  scope: ScopeSnapshot
+  subtitulo: string
+  onPress: () => void
+})
+{
+  const { colors } = useTheme()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        minHeight: 52,
+        paddingVertical: 8,
+        borderTopWidth: 1,
+        borderTopColor: colors.hairline,
+        opacity: pressed ? 0.65 : 1,
+      })}
+    >
+      <Icon name="folder-outline" size={19} color={colors.inkMuted} />
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text variant="body" numberOfLines={1}>
+          {scope.name}
+        </Text>
+        <Text variant="caption" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+          {subtitulo}
+        </Text>
+      </View>
+      <Icon name="chevron-forward" size={16} color={colors.inkFaint} />
+    </Pressable>
+  )
 }
 
 function FoldersPaneStack({ tasks }: Props)
 {
   const { colors, chart, space } = useTheme()
-  const { layout, isTabletPortrait, usableWidth, padH } = useWorkspace()
   const router = useRouter()
   const lists = useKanbanListsStore((s) => s.lists)
   const hydrate = useKanbanListsStore((s) => s.hydrate)
@@ -55,9 +92,6 @@ function FoldersPaneStack({ tasks }: Props)
   )
   const q = query.trim().toLowerCase()
   const folders = userScopes.filter((s) => !q || s.name.toLowerCase().includes(q))
-  const availW = Math.min(usableWidth - padH * 2, isTabletPortrait ? layout.larguraConteudo : 960)
-  const cols = layout.classe === 'compact' ? 3 : isTabletPortrait ? 4 : 5
-  const tile = Math.max(88, Math.min(136, Math.floor((availW - 16 * (cols - 1)) / cols)))
 
   const notes = useMemo(
     () =>
@@ -81,18 +115,16 @@ function FoldersPaneStack({ tasks }: Props)
   }
 
   return (
-    <View style={{ gap: space.md }}>
-      <PaneTitle title="Pastas" subtitle="Organize por escopo e leia as anotações de cada tarefa." />
-
+    <View style={{ gap: space.lg }}>
+      {/* Busca plana com linha inferior */}
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 12,
+          gap: 10,
           minHeight: 44,
-          borderRadius: 999,
-          paddingHorizontal: 14,
-          backgroundColor: colors.surface,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.hairlineStrong,
         }}
       >
         <Icon name="search" size={16} color={colors.inkMuted} />
@@ -105,154 +137,138 @@ function FoldersPaneStack({ tasks }: Props)
         />
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text variant="section">
-          Minhas pastas
-        </Text>
-        <Text variant="caption" muted>
-          {folders.length} pasta{folders.length === 1 ? '' : 's'}
-        </Text>
-      </View>
-
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-        <PressableScale
-          accessibilityLabel="Criar pasta"
-          onPress={() => setNaming(true)}
-          style={{ width: tile, alignItems: 'center', gap: 12, paddingVertical: 4 }}
-        >
-          <FolderGlyph color={colors.axel} plus size={tile - 8} />
-          <Text variant="bodyStrong" style={{ fontSize: 13 }}>
-            Nova pasta
-          </Text>
-          <Text variant="micro" muted>
-            criar
-          </Text>
-        </PressableScale>
-        {folders.map((scope) => (
-          <PressableScale
-            key={scope.id}
-            onPress={() => go(scope.id)}
-            style={{ width: tile, alignItems: 'center', gap: 12, paddingVertical: 4 }}
+      {/* Minhas pastas */}
+      <View style={{ gap: 0 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 6 }}>
+          <Text variant="section">Pastas</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setNaming((v) => !v)}
+            style={{ minHeight: 40, justifyContent: 'center' }}
           >
-            <FolderGlyph color={scope.color} size={tile - 8} />
-            <Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: 13 }}>
-              {scope.name}
+            <Text variant="label" color={colors.brandInk}>
+              {naming ? 'Cancelar' : '+ Nova pasta'}
             </Text>
-            <Text variant="micro" muted>
-              {scope.total} tarefa{scope.total === 1 ? '' : 's'}
-            </Text>
-          </PressableScale>
-        ))}
+          </Pressable>
+        </View>
+
+        {naming ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              gap: 12,
+              alignItems: 'center',
+              paddingVertical: 8,
+              borderTopWidth: 1,
+              borderTopColor: colors.hairline,
+            }}
+          >
+            <TextInput
+              value={draft}
+              onChangeText={setDraft}
+              placeholder="Nome da pasta"
+              placeholderTextColor={colors.inkFaint}
+              autoFocus
+              style={{
+                flex: 1,
+                minHeight: 44,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.hairlineStrong,
+                color: colors.ink,
+                fontSize: 16,
+              }}
+              onSubmitEditing={create}
+            />
+            <Pressable
+              accessibilityRole="button"
+              disabled={!draft.trim()}
+              onPress={create}
+              style={{ minHeight: 44, justifyContent: 'center', opacity: draft.trim() ? 1 : 0.4 }}
+            >
+              <Text variant="label" color={colors.brandInk}>
+                Criar
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {folders.length === 0 ? (
+          <Text
+            variant="body"
+            color={colors.inkMuted}
+            style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.hairline }}
+          >
+            Nenhuma pasta criada.
+          </Text>
+        ) : (
+          folders.map((scope) => (
+            <LinhaPasta
+              key={scope.id}
+              scope={scope}
+              subtitulo={`${scope.open} aberta${scope.open === 1 ? '' : 's'} · ${scope.total} no total`}
+              onPress={() => go(scope.id)}
+            />
+          ))
+        )}
+
+        {loose.total > 0 ? (
+          <LinhaPasta
+            scope={{ ...loose, name: 'Sem pasta' }}
+            subtitulo={`${loose.total} tarefa${loose.total === 1 ? '' : 's'} soltas`}
+            onPress={() => go('loose')}
+          />
+        ) : null}
       </View>
 
-      {naming ? (
-        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            placeholder="Nome da pasta"
-            placeholderTextColor={colors.inkFaint}
-            autoFocus
-            style={{
-              flex: 1,
-              minHeight: 44,
-              borderRadius: 14,
-              paddingHorizontal: 14,
-              color: colors.ink,
-              backgroundColor: colors.surface,
-              fontSize: 16,
-            }}
-            onSubmitEditing={create}
-          />
-          <PrimaryButton label="Criar" size="sm" onPress={create} />
-        </View>
-      ) : null}
-
+      {/* Pilares */}
       {lifeScopes.length > 0 ? (
-        <View style={{ gap: 12 }}>
-          <Text variant="section">
-            Pilares
+        <View style={{ gap: 0 }}>
+          <Text variant="section" style={{ paddingBottom: 6 }}>
+            Áreas
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-            {lifeScopes.map((scope) => (
-              <PressableScale
-                key={scope.id}
-                onPress={() => go(scope.id)}
-                style={{ width: tile, alignItems: 'center', gap: 12 }}
-              >
-                <FolderGlyph color={scope.color} size={tile - 8} />
-                <Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: 13 }}>
-                  {scope.name}
-                </Text>
-                <Text variant="micro" muted>
-                  {scope.open} aberta{scope.open === 1 ? '' : 's'}
-                </Text>
-              </PressableScale>
-            ))}
-          </View>
+          {lifeScopes.map((scope) => (
+            <LinhaPasta
+              key={scope.id}
+              scope={scope}
+              subtitulo={`${scope.open} aberta${scope.open === 1 ? '' : 's'}`}
+              onPress={() => go(scope.id)}
+            />
+          ))}
         </View>
       ) : null}
 
-      {loose.total > 0 ? (
-        <PressableScale
-          onPress={() => go('loose')}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 16,
-            padding: 16,
-            borderRadius: 14,
-            backgroundColor: colors.elevated,
-          }}
-        >
-          <FolderGlyph color={colors.inkMuted} size={48} />
-          <View style={{ flex: 1 }}>
-            <Text variant="bodyStrong">Sem pasta</Text>
-            <Text variant="caption" muted>
-              {loose.total} tarefa{loose.total === 1 ? '' : 's'} soltas
-            </Text>
-          </View>
-        </PressableScale>
-      ) : null}
-
-      <View style={{ gap: 12 }}>
-        <Text variant="section">
-          Anotações
+      {/* Anotações */}
+      <View style={{ gap: 0 }}>
+        <Text variant="section" style={{ paddingBottom: 6 }}>
+          Anotações em tarefas
         </Text>
         {notes.length === 0 ? (
-          <EmptyState
-            title="Nenhuma anotação ainda"
-            body="Na ficha da tarefa, a aba Notas guarda contexto, sem lista de to-dos."
-            icon="document-text-outline"
-          />
+          <Text
+            variant="body"
+            color={colors.inkMuted}
+            style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.hairline }}
+          >
+            Nenhuma tarefa com anotação.
+          </Text>
         ) : (
           notes.map(({ task, text }) => (
-            <PressableScale
+            <Pressable
               key={task.id}
+              accessibilityRole="button"
               onPress={() => router.push(`/task/${task.id}` as never)}
-              style={{
+              style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 16,
-                padding: 16,
-                borderRadius: 14,
-                backgroundColor: colors.elevated,
-                minHeight: 64,
-              }}
+                gap: 12,
+                paddingVertical: 10,
+                borderTopWidth: 1,
+                borderTopColor: colors.hairline,
+                minHeight: 54,
+                opacity: pressed ? 0.65 : 1,
+              })}
             >
-              <View
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 12,
-                  backgroundColor: `${colors.axelFill}22`,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Icon name="document-text-outline" size={18} color={colors.axel} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <Icon name="document-text-outline" size={18} color={colors.inkMuted} />
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <Text variant="bodyStrong" numberOfLines={1}>
                   {task.titulo}
                 </Text>
@@ -260,7 +276,7 @@ function FoldersPaneStack({ tasks }: Props)
                   {text}
                 </Text>
               </View>
-            </PressableScale>
+            </Pressable>
           ))
         )}
       </View>

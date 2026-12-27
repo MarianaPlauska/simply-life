@@ -9,38 +9,25 @@ import {
   inferLifeCategory,
   type MobileTask,
 } from '@simply-life/shared'
-import { Text, PressableScale, EmptyState } from '../../ui'
+import { Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useAuthStore } from '../../store/authStore'
 import { useDataStore } from '../../store/dataStore'
 import { useCaptureStore } from '../../store/captureStore'
-import { usePrefsStore } from '../../store/prefsStore'
 
 type Props = { tasks: MobileTask[] }
 
-type OverviewTile = {
-  id: string
-  label: string
-  value: number
-  color: string
-  bg: string
-  icon: keyof typeof Icon.glyphMap
-  href?: string
-}
-
 /**
- * Overview Kanban - tiles pastéis + projetos + tarefas de hoje (ref 2ª imagem).
+ * Visão geral das tarefas em layout plano Android bancário (sem saudação de dashboard IA,
+ * sem tiles pastéis 20px e sem cartões flutuantes).
  */
 export function KanbanOverviewPane({ tasks }: Props)
 {
-  const { colors, space, mode, elevation } = useTheme()
+  const { colors, space } = useTheme()
   const router = useRouter()
   const isGuest = useAuthStore((s) => s.isGuest)
   const toggleTaskDone = useDataStore((s) => s.toggleTaskDone)
   const openCapture = useCaptureStore((s) => s.openCapture)
-  const displayName = usePrefsStore((s) =>
-    s.prefs.axel_calls_you || s.prefs.display_name || 'você',
-  )
 
   const today = useMemo(() => partitionTodayTimeline(tasks), [tasks])
   const open = useMemo(() => tasks.filter((t) => t.status !== 'done'), [tasks])
@@ -53,40 +40,11 @@ export function KanbanOverviewPane({ tasks }: Props)
     [open],
   )
 
-  const tiles: OverviewTile[] = [
-    {
-      id: 'today',
-      label: 'Hoje',
-      value: today.length,
-      color: colors.tasks,
-      bg: colors.tasksMuted,
-      icon: 'pulse-outline',
-    },
-    {
-      id: 'schedule',
-      label: 'Agenda',
-      value: week.length,
-      color: mode === 'dark' ? colors.brandInk : colors.brand,
-      bg: colors.brandMuted,
-      icon: 'trending-up-outline',
-      href: '/calendario',
-    },
-    {
-      id: 'overdue',
-      label: 'Atrasadas',
-      value: overdue.length,
-      color: colors.danger,
-      bg: colors.dangerMuted,
-      icon: 'git-branch-outline',
-    },
-    {
-      id: 'all',
-      label: 'Todas',
-      value: open.length,
-      color: colors.health,
-      bg: colors.healthMuted,
-      icon: 'checkbox-outline',
-    },
+  const stats = [
+    { id: 'today', label: 'Hoje', value: today.length, tone: colors.ink },
+    { id: 'week', label: 'Esta semana', value: week.length, tone: colors.ink },
+    { id: 'overdue', label: 'Atrasadas', value: overdue.length, tone: overdue.length > 0 ? colors.danger : colors.ink },
+    { id: 'all', label: 'Em aberto', value: open.length, tone: colors.ink },
   ]
 
   const projects = useMemo(() =>
@@ -121,223 +79,137 @@ export function KanbanOverviewPane({ tasks }: Props)
   }, [open])
 
   return (
-    <View style={{ gap: space.md }}>
-      {/* Header Welcome - ref Overview */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        <View
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 999,
-            backgroundColor: colors.axelMuted,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text variant="bodyStrong" color={colors.axel}>
-            {displayName.slice(0, 1).toUpperCase()}
-          </Text>
-        </View>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text variant="caption" muted>
-            Olá,
-          </Text>
-          <Text variant="bodyStrong">
-            {displayName}
-          </Text>
-        </View>
-        <PressableScale
-          accessibilityLabel="Notificações"
-          onPress={() => router.push('/perfil')}
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: 999,
-            backgroundColor: colors.surface,
-            borderWidth: 1,
-            borderColor: colors.hairline,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Icon name="notifications-outline" size={18} color={colors.inkMuted} />
-        </PressableScale>
-      </View>
-
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text variant="hero" style={{ fontSize: 24, lineHeight: 30, letterSpacing: -0.25 }}>
-          Visão geral
-        </Text>
-        <View
-          style={{
-            paddingHorizontal: 12,
-            paddingVertical: 6,
-            borderRadius: 999,
-            backgroundColor: colors.surface,
-            borderWidth: 1,
-            borderColor: colors.hairline,
-          }}
-        >
-          <Text variant="caption" muted>
-            Esta semana
-          </Text>
-        </View>
-      </View>
-
-      {/* Grid 2×2 tiles pastéis */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-        {tiles.map((tile) => (
-          <Pressable
-            key={tile.id}
-            onPress={() =>
-            {
-              if (tile.href) router.push(tile.href as never)
-            }}
-            style={{
-              width: '47%',
-              flexGrow: 1,
-              minWidth: 140,
-              borderRadius: 20,
-              backgroundColor: tile.bg,
-              padding: space.md,
-              gap: 16,
-              minHeight: 108,
-            }}
-          >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <Text
-                variant="hero"
-                style={{ fontSize: 28, color: tile.color, letterSpacing: -1.2, fontWeight: '700' }}
-              >
-                {tile.value}
-              </Text>
-              <Icon name="chevron-forward" size={15} color={tile.color} />
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text variant="caption" style={{ color: tile.color, fontWeight: '700', fontSize: 13 }}>
-                {tile.label}
-              </Text>
-              <Icon name={tile.icon} size={18} color={tile.color} style={{ opacity: 0.85 }} />
-            </View>
-          </Pressable>
+    <View style={{ gap: space.lg }}>
+      {/* Faixa numérica plana */}
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          gap: space.md,
+          paddingVertical: space.sm,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.hairline,
+        }}
+      >
+        {stats.map((s) => (
+          <View key={s.id} style={{ flex: 1, minWidth: 80, gap: 2 }}>
+            <Text variant="caption" color={colors.inkMuted}>
+              {s.label}
+            </Text>
+            <Text
+              variant="hero"
+              color={s.tone}
+              style={{ fontSize: 24, lineHeight: 28, fontVariant: ['tabular-nums'] }}
+            >
+              {s.value}
+            </Text>
+          </View>
         ))}
       </View>
 
-      {/* Projetos / pilares */}
-      <View style={{ gap: space.sm }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text variant="section">
-            Projetos
+      {/* Por área */}
+      {projects.length > 0 ? (
+        <View style={{ gap: 0 }}>
+          <Text variant="section" style={{ paddingBottom: 6 }}>
+            Por área
           </Text>
-          <Text variant="caption" muted>
-            Todos
-          </Text>
-        </View>
-        {projects.length === 0 ? (
-          <EmptyState title="Sem projetos abertos" body="Capture uma tarefa para começar." />
-        ) : (
-          projects.map((p) => (
+          {projects.map((p) => (
             <Pressable
               key={p.id}
+              accessibilityRole="button"
               onPress={() => p.sample && router.push(`/task/${p.sample.id}`)}
-              style={{
-                backgroundColor: colors.surface,
-                borderRadius: 20,
-                padding: space.md,
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
                 gap: 12,
-                ...(mode === 'dark'
-                  ? {}
-                  : {
-                      shadowColor: elevation.card.shadowColor,
-                      shadowOpacity: 0.05,
-                      shadowRadius: 14,
-                      shadowOffset: { width: 0, height: 4 },
-                      elevation: 2,
-                    }),
-              }}
+                paddingVertical: 10,
+                minHeight: 52,
+                borderTopWidth: 1,
+                borderTopColor: colors.hairline,
+                opacity: pressed ? 0.65 : 1,
+              })}
             >
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text variant="caption" muted>
-                  {p.count} tarefa{p.count === 1 ? '' : 's'}
-                </Text>
-                <Text variant="caption" color={colors.axel} style={{ fontWeight: '700' }}>
-                  Abrir
-                </Text>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Text variant="bodyStrong">{p.title}</Text>
+                {p.sample ? (
+                  <Text variant="caption" muted numberOfLines={1}>
+                    Próxima: {p.sample.titulo}
+                  </Text>
+                ) : null}
               </View>
-              <Text variant="bodyStrong" style={{ fontSize: 16 }}>
-                {p.title}
+              <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+                {p.count}
               </Text>
-              {p.sample ? (
-                <Text variant="caption" muted numberOfLines={1}>
-                  Próxima: {p.sample.titulo}
-                </Text>
-              ) : null}
+              <Icon name="chevron-forward" size={16} color={colors.inkFaint} />
             </Pressable>
-          ))
-        )}
-      </View>
+          ))}
+        </View>
+      ) : null}
 
-      {/* Today's tasks */}
-      <View style={{ gap: space.sm }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text variant="section">
-            Tarefas de hoje
-          </Text>
-          <PressableScale
-            accessibilityLabel="Nova tarefa"
-            onPress={() => openCapture('dump')}
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 999,
-              backgroundColor: colors.axelFill,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
+      {/* Tarefas de hoje */}
+      <View style={{ gap: 0 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 6 }}>
+          <Text variant="section">Tarefas de hoje</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => openCapture('task')}
+            style={{ minHeight: 40, justifyContent: 'center' }}
           >
-            <Icon name="add" size={22} color={colors.axelOnFill} />
-          </PressableScale>
+            <Text variant="label" color={colors.brandInk}>
+              + Nova
+            </Text>
+          </Pressable>
         </View>
 
         {today.length === 0 ? (
-          <EmptyState title="Dia livre" body="Nada com prazo hoje." icon="sunny-outline" />
+          <Text
+            variant="body"
+            color={colors.inkMuted}
+            style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.hairline }}
+          >
+            Nada marcado para hoje.
+          </Text>
         ) : (
           today.map((t) => (
             <Pressable
               key={t.id}
+              accessibilityRole="button"
               onPress={() => router.push(`/task/${t.id}`)}
-              style={{
+              style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 16,
-                paddingVertical: 14,
-                borderBottomWidth: 1,
-                borderBottomColor: colors.hairline,
-                minHeight: 58,
-              }}
+                gap: 12,
+                paddingVertical: 10,
+                borderTopWidth: 1,
+                borderTopColor: colors.hairline,
+                minHeight: 52,
+                opacity: pressed ? 0.65 : 1,
+              })}
             >
-              <PressableScale
+              <Pressable
+                accessibilityRole="checkbox"
                 accessibilityLabel="Concluir"
                 onPress={() => void toggleTaskDone(t.id, isGuest)}
+                hitSlop={8}
                 style={{
-                  width: 24,
-                  height: 24,
-                  borderRadius: 999,
-                  borderWidth: 2,
-                  borderColor: colors.axel,
+                  width: 22,
+                  height: 22,
+                  borderRadius: 11,
+                  borderWidth: 1.5,
+                  borderColor: colors.hairlineStrong,
                 }}
               />
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text variant="bodyStrong" numberOfLines={1}>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Text variant="body" numberOfLines={1}>
                   {t.titulo}
                 </Text>
-                <Text variant="caption" muted>
-                  {t.horaMinutos != null
-                    ? minutesToLabel(t.horaMinutos)
-                    : t.dataVencimento ?? 'Sem hora'}
-                </Text>
+                {t.horaMinutos != null ? (
+                  <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+                    {minutesToLabel(t.horaMinutos)}
+                  </Text>
+                ) : null}
               </View>
-              <Icon name="analytics-outline" size={18} color={colors.inkFaint} />
             </Pressable>
           ))
         )}

@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { Modal } from '../../ui/Modal'
-import { Icon } from '../../ui/Icon'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TAB_BAR_CONTENT_HEIGHT } from '@simply-life/ui-tokens'
 import { BOARD_MOVE_LABEL, describeDayPt, replanHeadline, type BoardMove } from '@simply-life/shared'
-import { Text, PrimaryButton, CloseButton } from '../../ui'
+import { Text, CloseButton } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useBoardReplanStore } from '../../store/boardReplanStore'
 import { useWorkspace } from '../../layout/useWorkspace'
@@ -13,10 +12,10 @@ import { useWorkspace } from '../../layout/useWorkspace'
 const AUTO_HIDE_MS = 14000
 const NOTICE_MS = 4000
 
-/** Aviso global "Axel moveu N tarefas · Ver · Desfazer" + detalhe de cada movimento. */
+/** Aviso discreto de alteração de datas ("N tarefas reagendadas · Ver · Desfazer"). */
 export function BoardReplanToast()
 {
-  const { colors, elevation } = useTheme()
+  const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const { showRail } = useWorkspace()
   const batch = useBoardReplanStore((s) => s.lastBatch)
@@ -63,18 +62,12 @@ export function BoardReplanToast()
             gap: 12,
             paddingVertical: 10,
             paddingHorizontal: 14,
-            borderRadius: 12,
             backgroundColor: colors.elevated,
-            borderWidth: 1,
-            borderColor: colors.axel,
-            shadowColor: elevation.bar.shadowColor,
-            shadowOpacity: 0.25,
-            shadowRadius: 12,
-            shadowOffset: { width: 0, height: 4 },
-            elevation: 6,
+            borderTopWidth: 1,
+            borderBottomWidth: 1,
+            borderColor: colors.hairlineStrong,
           }}
         >
-          <Icon name="sparkles" size={16} color={colors.axel} />
           <Text variant="bodyStrong" style={{ flex: 1, fontSize: 14 }} numberOfLines={2}>
             {visible ? replanHeadline(active) : notice}
           </Text>
@@ -83,11 +76,11 @@ export function BoardReplanToast()
               <Pressable
                 onPress={() => setSheetOpen(true)}
                 accessibilityRole="button"
-                accessibilityLabel="Ver o que o Axel mudou"
+                accessibilityLabel="Ver alterações de data"
                 hitSlop={8}
                 style={{ minHeight: 36, justifyContent: 'center', paddingHorizontal: 4 }}
               >
-                <Text variant="caption" color={colors.axel} style={{ fontWeight: '700' }}>
+                <Text variant="caption" color={colors.brandInk} style={{ fontFamily: 'Roboto_700Bold' }}>
                   Ver
                 </Text>
               </Pressable>
@@ -106,11 +99,11 @@ export function BoardReplanToast()
                 }}
                 disabled={busy}
                 accessibilityRole="button"
-                accessibilityLabel="Desfazer todas as mudanças"
+                accessibilityLabel="Desfazer alterações"
                 hitSlop={8}
                 style={{ minHeight: 36, justifyContent: 'center', paddingHorizontal: 4, opacity: busy ? 0.5 : 1 }}
               >
-                <Text variant="caption" color={colors.axel} style={{ fontWeight: '700' }}>
+                <Text variant="caption" color={colors.brandInk} style={{ fontFamily: 'Roboto_700Bold' }}>
                   Desfazer
                 </Text>
               </Pressable>
@@ -130,7 +123,7 @@ function MoveRow({ move, undone, onUndo }: { move: BoardMove; undone: boolean; o
   return (
     <View
       style={{
-        gap: 6,
+        gap: 4,
         paddingVertical: 10,
         borderBottomWidth: 1,
         borderBottomColor: colors.hairline,
@@ -147,13 +140,13 @@ function MoveRow({ move, undone, onUndo }: { move: BoardMove; undone: boolean; o
           </Text>
         ) : (
           <Pressable onPress={onUndo} accessibilityRole="button" accessibilityLabel={`Desfazer ${move.titulo}`} hitSlop={8}>
-            <Text variant="caption" color={colors.axel} style={{ fontWeight: '700' }}>
+            <Text variant="caption" color={colors.brandInk} style={{ fontFamily: 'Roboto_700Bold' }}>
               Desfazer
             </Text>
           </Pressable>
         )}
       </View>
-      <Text variant="caption" color={colors.axel}>
+      <Text variant="caption" color={colors.brandInk}>
         {BOARD_MOVE_LABEL[move.kind]} · {describeDayPt(move.from)} → {describeDayPt(move.to)}
       </Text>
       <Text variant="caption" muted>
@@ -180,19 +173,24 @@ function MovesSheet({ onClose }: { onClose: () => void })
           onPress={(e) => e.stopPropagation()}
           style={{
             maxHeight: '80%',
-            backgroundColor: colors.surface,
-            borderTopLeftRadius: 28,
-            borderTopRightRadius: 28,
+            backgroundColor: colors.canvas,
+            borderTopWidth: 1,
+            borderTopColor: colors.hairline,
             padding: space.lg,
             paddingBottom: Math.max(insets.bottom, space.lg),
             gap: space.sm,
           }}
         >
-          <Text variant="section">O que o Axel mudou</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text variant="section">Datas ajustadas</Text>
+            <Pressable onPress={onClose} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center' }}>
+              <Text variant="label" color={colors.inkMuted}>Fechar</Text>
+            </Pressable>
+          </View>
           <Text variant="caption" muted>
-            Nada foi apagado, só a data. O que você desfizer fica travado por 7 dias: o Axel não mexe de novo.
+            Apenas as datas mudaram. Itens desfeitos ficam com data fixa por 7 dias.
             {batch.stillOverloaded > 0
-              ? ` ${batch.stillOverloaded === 1 ? 'Um dia continua' : `${batch.stillOverloaded} dias continuam`} acima do seu tempo livre sem quebrar prazos firmes.`
+              ? ` ${batch.stillOverloaded === 1 ? '1 dia segue' : `${batch.stillOverloaded} dias seguem`} acima do tempo livre por prazo fixo.`
               : ''}
           </Text>
           <ScrollView style={{ flexGrow: 0 }}>
@@ -206,16 +204,22 @@ function MovesSheet({ onClose }: { onClose: () => void })
             ))}
           </ScrollView>
           {pending > 0 ? (
-            <PrimaryButton label="Desfazer tudo" variant="secondary" onPress={() => void undoBatch().then(onClose)} />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void undoBatch().then(onClose)}
+              style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-end' }}
+            >
+              <Text variant="label" color={colors.brandInk}>
+                Desfazer tudo
+              </Text>
+            </Pressable>
           ) : null}
-          <PrimaryButton label="Fechar" variant="ghost" onPress={onClose} />
         </Pressable>
       </Pressable>
     </Modal>
   )
 }
 
-/** Modo previsível: o Axel sugere, a pessoa decide. Fica até ser respondido. */
 function ProposalBanner({ bottom }: { bottom: number })
 {
   const { colors, space } = useTheme()
@@ -240,18 +244,17 @@ function ProposalBanner({ bottom }: { bottom: number })
             gap: 12,
             paddingVertical: 10,
             paddingHorizontal: 14,
-            borderRadius: 14,
             backgroundColor: colors.elevated,
-            borderWidth: 1,
+            borderTopWidth: 1,
+            borderBottomWidth: 1,
             borderColor: colors.hairlineStrong,
           }}
         >
-          <Icon name="help-circle-outline" size={18} color={colors.axel} />
           <Text variant="bodyStrong" style={{ flex: 1, fontSize: 14 }} numberOfLines={2}>
-            {n === 1 ? 'O Axel sugere mudar 1 tarefa' : `O Axel sugere mudar ${n} tarefas`}
+            {n === 1 ? 'Sugestão: ajustar 1 data' : `Sugestão: ajustar ${n} datas`}
           </Text>
-          <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Ver sugestões do Axel" hitSlop={8}>
-            <Text variant="caption" color={colors.axel} style={{ fontWeight: '700' }}>Ver</Text>
+          <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Ver sugestões de data" hitSlop={8}>
+            <Text variant="caption" color={colors.brandInk} style={{ fontFamily: 'Roboto_700Bold' }}>Ver</Text>
           </Pressable>
           <CloseButton onPress={dismissProposal} label="Deixar como está" size={32} />
         </View>
@@ -263,29 +266,43 @@ function ProposalBanner({ bottom }: { bottom: number })
               onPress={(e) => e.stopPropagation()}
               style={{
                 maxHeight: '80%',
-                backgroundColor: colors.surface,
-                borderTopLeftRadius: 28,
-                borderTopRightRadius: 28,
+                backgroundColor: colors.canvas,
+                borderTopWidth: 1,
+                borderTopColor: colors.hairline,
                 padding: space.lg,
                 paddingBottom: Math.max(insets.bottom, space.lg),
                 gap: space.sm,
               }}
             >
-              <Text variant="section">Sugestões do Axel</Text>
+              <Text variant="section">Sugestões de data</Text>
               <Text variant="caption" muted>
-                Nada foi mudado. Você decide: aplicar tudo ou deixar o dia como está.
+                Nada foi alterado ainda. Confirme abaixo ou mantenha como está.
               </Text>
               <ScrollView style={{ flexGrow: 0 }}>
                 {proposal.moves.map((m) => (
-                  <View key={m.taskId} style={{ gap: 6, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+                  <View key={m.taskId} style={{ gap: 4, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
                     <Text variant="bodyStrong" style={{ fontSize: 14 }}>{m.titulo}</Text>
                     <Text variant="caption">{describeDayPt(m.from)} → {describeDayPt(m.to)}</Text>
                     <Text variant="caption" muted>{m.reason}</Text>
                   </View>
                 ))}
               </ScrollView>
-              <PrimaryButton label="Aplicar sugestões" onPress={() => { setOpen(false); void applyProposal() }} />
-              <PrimaryButton label="Deixar como está" variant="ghost" onPress={() => { setOpen(false); dismissProposal() }} />
+              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 20, paddingTop: 4 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => { setOpen(false); dismissProposal() }}
+                  style={{ minHeight: 44, justifyContent: 'center' }}
+                >
+                  <Text variant="label" color={colors.inkMuted}>Manter</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => { setOpen(false); void applyProposal() }}
+                  style={{ minHeight: 44, justifyContent: 'center' }}
+                >
+                  <Text variant="label" color={colors.brandInk}>Aplicar</Text>
+                </Pressable>
+              </View>
             </Pressable>
           </Pressable>
         </Modal>

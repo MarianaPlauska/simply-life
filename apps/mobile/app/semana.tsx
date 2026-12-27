@@ -92,15 +92,15 @@ export default function SemanaScreen()
     const n = await ajeitarDias(dias)
     setBusy(false)
     setNotice(n
-      ? `Encaixei ${n} ${n === 1 ? 'coisa' : 'coisas'} nos horários livres da semana.`
-      : 'A semana já está em ordem. Nada precisou mudar.')
+      ? `${n} ${n === 1 ? 'item encaixado' : 'itens encaixados'} nos horários livres da semana.`
+      : 'Semana em ordem. Nada precisou mudar.')
   }
 
   return (
     <Screen scroll tabBarInset={false}>
       <StackHeader title="Sua semana" subtitle={`${Number(segunda.slice(8))}/${segunda.slice(5, 7)} a ${Number(dias[6].slice(8))}/${dias[6].slice(5, 7)}`} />
       <View style={{ gap: space.lg }}>
-        <Text variant="body">{texto ?? 'Semana em branco por enquanto. Dá para começar com uma coisa só.'}</Text>
+        <Text variant="body">{texto ?? 'Semana sem itens marcados ainda.'}</Text>
 
         <View>
           {porDia.map((d) => (
@@ -116,13 +116,13 @@ export default function SemanaScreen()
               }}
             >
               <Text variant="bodyStrong" style={{ width: 96 }}>{DIAS[new Date(`${d.dia}T12:00:00`).getDay()]}</Text>
-              <Text variant="body" muted style={{ flex: 1 }}>
-                {d.total ? `${d.total} ${d.total === 1 ? 'coisa' : 'coisas'}` : 'livre'}
+              <Text variant="body" muted style={{ flex: 1, fontVariant: ['tabular-nums'] }}>
+                {d.total ? `${d.total} ${d.total === 1 ? 'item' : 'itens'}` : 'livre'}
               </Text>
               {d.conflitos ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   <Icon name="git-compare-outline" size={16} color={colors.inkMuted} />
-                  <Text variant="caption" muted>{d.conflitos === 1 ? '1 horário junto' : `${d.conflitos} horários juntos`}</Text>
+                  <Text variant="caption" muted>{d.conflitos === 1 ? '1 conflito' : `${d.conflitos} conflitos`}</Text>
                 </View>
               ) : null}
             </View>
@@ -159,14 +159,26 @@ export default function SemanaScreen()
         </View>
 
         {notice ? <Text variant="caption" muted>{notice}</Text> : null}
-        <View style={{ gap: space.sm }}>
-          {temFlex ? <PrimaryButton label="Ajeitar a semana" disabled={busy} onPress={() => void ajeitar()} /> : null}
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: 20,
+            paddingTop: space.sm,
+            borderTopWidth: 1,
+            borderTopColor: colors.hairline,
+          }}
+        >
+          {temFlex ? (
+            <PrimaryButton label="Ajeitar a semana" variant="link" size="sm" disabled={busy} onPress={() => void ajeitar()} />
+          ) : null}
           {podeDesfazer ? (
-            <PrimaryButton label="Desfazer" variant="secondary" onPress={() => { void desfazer(); setNotice('') }} />
+            <PrimaryButton label="Desfazer" variant="link" size="sm" onPress={() => { void desfazer(); setNotice('') }} />
           ) : null}
           <PrimaryButton
             label="Ver no Meu Mundo"
-            variant={temFlex ? 'secondary' : 'primary'}
+            variant="link"
+            size="sm"
             onPress={() => router.push(ROUTES.mundo)}
           />
         </View>

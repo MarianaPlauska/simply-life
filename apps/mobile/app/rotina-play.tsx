@@ -8,10 +8,10 @@ import
   routineTotalMinutes,
   type PlayableRoutine,
 } from '@simply-life/shared'
-import { PrimaryButton, Screen, Text } from '../src/ui'
-import { StackHeader } from '../src/components/layout/StackHeader'
+import { Icon, Screen, Text } from '../src/ui'
 import { useTheme } from '../src/theme/ThemeProvider'
 import { useHealthExtrasStore } from '../src/store/healthExtrasStore'
+import { safeBack } from '../src/lib/safeBack'
 
 function formatMMSS(totalSeconds: number): string
 {
@@ -21,7 +21,45 @@ function formatMMSS(totalSeconds: number): string
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
-/** Player sequencial de rotina (1 passo por vez, timer calmo, hora estimada de término). */
+function TopoPlano({ titulo, onBack }: { titulo: string; onBack: () => void })
+{
+  const { colors, space } = useTheme()
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingTop: space.sm,
+        paddingBottom: space.sm,
+        marginBottom: space.md,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.hairline,
+      }}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Voltar"
+        onPress={onBack}
+        hitSlop={8}
+        style={({ pressed }) => ({
+          width: 44,
+          height: 44,
+          marginLeft: -10,
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: pressed ? 0.6 : 1,
+        })}
+      >
+        <Icon name="chevron-back" size={22} color={colors.ink} />
+      </Pressable>
+      <Text variant="section" numberOfLines={1} style={{ flex: 1 }}>
+        {titulo}
+      </Text>
+    </View>
+  )
+}
+
+/** Sequência de rotina passo a passo, plana e sem botões grandes. */
 export default function RotinaPlayScreen()
 {
   const { colors, space } = useTheme()
@@ -97,21 +135,36 @@ export default function RotinaPlayScreen()
   {
     return (
       <Screen scroll tabBarInset={false}>
-        <StackHeader title={activeRoutine.titulo} />
-        <View style={{ gap: space.lg, paddingTop: space.lg }}>
-          <Text variant="hero">Rotina concluída</Text>
-          <Text variant="body" color={colors.inkMuted}>
-            Um passo de cada vez. Tudo feito por aqui.
-          </Text>
-          <PrimaryButton
-            label="Voltar"
-            onPress={() =>
-            {
-              setActiveId(null)
-              setDone(false)
-            }}
-          />
-          <PrimaryButton label="Ir para Hábitos" variant="secondary" onPress={() => router.back()} />
+        <TopoPlano
+          titulo={activeRoutine.titulo}
+          onBack={() =>
+          {
+            setActiveId(null)
+            setDone(false)
+          }}
+        />
+        <View style={{ gap: space.md, paddingTop: space.sm }}>
+          <Text variant="section">Rotina concluída</Text>
+          <View style={{ flexDirection: 'row', gap: 20 }}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+              {
+                setActiveId(null)
+                setDone(false)
+              }}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <Text variant="label" color={colors.brandInk}>Ver rotinas</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => safeBack(router, '/(tabs)')}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <Text variant="label" color={colors.inkMuted}>Fechar</Text>
+            </Pressable>
+          </View>
         </View>
       </Screen>
     )
@@ -123,60 +176,55 @@ export default function RotinaPlayScreen()
     const totalSteps = activeRoutine.passos.length
     return (
       <Screen scroll tabBarInset={false}>
-        <StackHeader title={activeRoutine.titulo} />
-        <View style={{ gap: space.lg, paddingTop: space.md }}>
+        <TopoPlano titulo={activeRoutine.titulo} onBack={() => setActiveId(null)} />
+        <View style={{ gap: space.lg }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <Text variant="caption" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
-              Passo {stepIdx + 1} de {totalSteps}
+              Passo {stepIdx + 1}/{totalSteps}
             </Text>
             <Text variant="caption" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
-              Termina por volta de {finishHHMM}
+              Término ~{finishHHMM}
             </Text>
           </View>
 
-          <View style={{ gap: space.sm, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.lg }}>
-            <Text variant="section" style={{ fontSize: 26, lineHeight: 32 }}>
+          <View style={{ gap: space.xs, paddingVertical: space.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.hairline }}>
+            <Text variant="section">
               {currentStep?.titulo ?? ''}
             </Text>
-            <Text variant="hero" style={{ fontSize: 48, lineHeight: 56, fontVariant: ['tabular-nums'] }}>
+            <Text variant="hero" style={{ fontSize: 44, lineHeight: 52, fontVariant: ['tabular-nums'] }}>
               {formatMMSS(secLeft)}
             </Text>
           </View>
 
-          <View style={{ gap: space.sm }}>
-            <PrimaryButton label="Concluir passo" onPress={advanceStep} />
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              <View style={{ flex: 1 }}>
-                <PrimaryButton
-                  label={paused ? 'Retomar' : 'Pausar'}
-                  variant="secondary"
-                  onPress={() => setPaused((p) => !p)}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <PrimaryButton
-                  label="+2 min"
-                  variant="secondary"
-                  onPress={() => setSecLeft((s) => s + 120)}
-                />
-              </View>
-            </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 8 }}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={advanceStep}
-                style={{ minHeight: 44, justifyContent: 'center' }}
-              >
-                <Text variant="caption" color={colors.inkMuted}>Pular este passo</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setActiveId(null)}
-                style={{ minHeight: 44, justifyContent: 'center' }}
-              >
-                <Text variant="caption" color={colors.inkMuted}>Trocar rotina</Text>
-              </Pressable>
-            </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 22 }}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={advanceStep}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <Text variant="bodyStrong" color={colors.brandInk}>Concluir passo</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setPaused((p) => !p)}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <Text variant="label" color={colors.ink}>{paused ? 'Retomar' : 'Pausar'}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setSecLeft((s) => s + 120)}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <Text variant="label" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>+2 min</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={advanceStep}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <Text variant="label" color={colors.inkMuted}>Pular</Text>
+            </Pressable>
           </View>
         </View>
       </Screen>
@@ -185,32 +233,39 @@ export default function RotinaPlayScreen()
 
   return (
     <Screen scroll tabBarInset={false}>
-      <StackHeader title="Rotina passo a passo" />
-      <View style={{ gap: space.md }}>
-        <Text variant="body" color={colors.inkMuted}>
-          Siga uma sequência com um passo por vez, sem pressa e com horário previsto de término.
-        </Text>
+      <TopoPlano titulo="Rotinas" onBack={() => safeBack(router, '/(tabs)')} />
+      <View style={{ gap: 0 }}>
         {routines.map((routine, idx) => (
-          <View
+          <Pressable
             key={routine.id}
-            style={{
-              gap: 8,
-              paddingTop: space.md,
+            accessibilityRole="button"
+            onPress={() => startRoutine(routine)}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              paddingVertical: 12,
+              minHeight: 56,
               borderTopWidth: idx > 0 ? 1 : 0,
               borderTopColor: colors.hairline,
-            }}
+              opacity: pressed ? 0.65 : 1,
+            })}
           >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
-              <Text variant="section" style={{ flex: 1 }}>{routine.titulo}</Text>
-              <Text variant="caption" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
-                {routineTotalMinutes(routine.passos)} min · {routine.passos.length} passos
+            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+              <Text variant="bodyStrong">{routine.titulo}</Text>
+              <Text variant="caption" color={colors.inkMuted} numberOfLines={2}>
+                {routine.passos.map((p) => p.titulo).join(' · ')}
               </Text>
             </View>
-            <Text variant="caption" color={colors.inkMuted}>
-              {routine.passos.map((p) => p.titulo).join(' · ')}
-            </Text>
-            <PrimaryButton label="Iniciar" onPress={() => startRoutine(routine)} />
-          </View>
+            <View style={{ alignItems: 'flex-end', gap: 2 }}>
+              <Text variant="caption" color={colors.brandInk}>
+                Iniciar
+              </Text>
+              <Text variant="micro" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
+                {routineTotalMinutes(routine.passos)} min
+              </Text>
+            </View>
+          </Pressable>
         ))}
       </View>
     </Screen>

@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, View } from 'react-native'
 import { Modal } from '../../ui/Modal'
 import { describeDayPt, groupDecisionsByKind, type AxelDecisionEvent } from '@simply-life/shared'
-import { Card, Text, PrimaryButton, EmptyState } from '../../ui'
+import { Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 
 type Props = {
@@ -25,26 +25,46 @@ export function KanbanDecisionLogSheet({ visible, events, onClose }: Props)
           justifyContent: 'flex-end',
         }}
       >
-        <Pressable onPress={(e) => e.stopPropagation()}>
-          <Card
-            tone="elevated"
-            style={{
-              borderBottomLeftRadius: 0,
-              borderBottomRightRadius: 0,
-              gap: space.md,
-              maxHeight: 520,
-            }}
-          >
-            <ScrollView style={{ flexGrow: 0, maxHeight: 400 }} contentContainerStyle={{ gap: space.md }}>
-            <Text variant="section">Histórico de decisões</Text>
+        <Pressable
+          onPress={(e) => e.stopPropagation()}
+          style={{
+            backgroundColor: colors.canvas,
+            borderTopWidth: 1,
+            borderTopColor: colors.hairline,
+            padding: space.lg,
+            gap: space.md,
+            maxHeight: 520,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text variant="section">Histórico de alterações</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={onClose}
+              style={{ minHeight: 40, justifyContent: 'center', paddingLeft: 12 }}
+            >
+              <Text variant="label" color={colors.brandInk}>
+                Fechar
+              </Text>
+            </Pressable>
+          </View>
+
+          <ScrollView style={{ flexGrow: 0, maxHeight: 400 }} contentContainerStyle={{ gap: space.md }}>
             {groups.length === 0 ? (
-              <EmptyState
-                title="Sem decisões ainda"
-                body="O orquestrador registra promoções e adiamentos aqui."
-              />
+              <Text variant="body" color={colors.inkMuted}>
+                Nenhuma alteração automática de data registrada nos últimos 30 dias.
+              </Text>
             ) : (
-              groups.map((g) => (
-                <View key={g.kind} style={{ gap: 6 }}>
+              groups.map((g, idx) => (
+                <View
+                  key={g.kind}
+                  style={{
+                    gap: 6,
+                    paddingTop: idx > 0 ? space.sm : 0,
+                    borderTopWidth: idx > 0 ? 1 : 0,
+                    borderTopColor: colors.hairline,
+                  }}
+                >
                   <Text variant="bodyStrong">{g.label}</Text>
                   {g.items.slice(0, 4).map((ev) => (
                     <Text key={ev.id} variant="caption" muted style={ev.undone_at ? { opacity: 0.55 } : undefined}>
@@ -58,9 +78,7 @@ export function KanbanDecisionLogSheet({ visible, events, onClose }: Props)
                 </View>
               ))
             )}
-            </ScrollView>
-            <PrimaryButton label="Fechar" variant="dismiss" onPress={onClose} />
-          </Card>
+          </ScrollView>
         </Pressable>
       </Pressable>
     </Modal>

@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react'
 import { View } from 'react-native'
-import { Card, Text, Icon, type IconName } from '../../../ui'
+import { Text, Icon, type IconName } from '../../../ui'
 import { useTheme } from '../../../theme/ThemeProvider'
 
 /** Número grande com legenda: a leitura em 5 segundos do relatório. */
@@ -31,12 +31,19 @@ export function ReportStat({ value, label, hint }: { value: string; label: strin
   )
 }
 
-/** Card de seção do relatório (título em Roboto Bold, legenda opcional). */
+/** Seção plana do relatório com divisória superior 1px (zero caixa). */
 export function ReportCard({ title, hint, children, right }: { title: string; hint?: string; children: ReactNode; right?: ReactNode })
 {
-  const { space } = useTheme()
+  const { colors, space } = useTheme()
   return (
-    <Card tone="elevated" style={{ gap: space.md, padding: 20 }}>
+    <View
+      style={{
+        gap: space.md,
+        paddingTop: space.md,
+        borderTopWidth: 1,
+        borderTopColor: colors.hairline,
+      }}
+    >
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="section">{title}</Text>
@@ -49,7 +56,7 @@ export function ReportCard({ title, hint, children, right }: { title: string; hi
         {right}
       </View>
       {children}
-    </Card>
+    </View>
   )
 }
 

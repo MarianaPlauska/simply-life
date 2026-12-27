@@ -12,7 +12,7 @@ import {
   type Bloco,
 } from '@simply-life/shared'
 import { useRouter } from 'expo-router'
-import { Icon, PillTabs, PressableScale, PrimaryButton, Text } from '../../ui'
+import { Icon, PressableScale, PrimaryButton, SubNavTabs, Text } from '../../ui'
 import { useTheme } from '../../theme/ThemeProvider'
 import { useMeuMundoStore } from '../../store/meuMundoStore'
 import { useDataStore } from '../../store/dataStore'
@@ -105,16 +105,18 @@ export function MeuMundoPane({ initialDia }: { initialDia?: string })
   {
     const n = await ajeitarDias([resumoAlvo])
     setNotice(n
-      ? `Encaixei ${n} ${n === 1 ? 'coisa' : 'coisas'} nos horários livres.`
-      : 'Não achei horário livre para encaixar mais nada.')
+      ? `${n} ${n === 1 ? 'item encaixado' : 'itens encaixados'} nos horários livres.`
+      : 'Sem horário livre disponível.')
   }
-  const resumoTexto = `${resumo.total} ${resumo.total === 1 ? 'coisa' : 'coisas'}`
+  const resumoTexto = `${resumo.total} ${resumo.total === 1 ? 'item' : 'itens'}`
 
   return (
     <View style={{ gap: space.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <View style={{ flex: 1 }}>
-          <PillTabs
+          <SubNavTabs
+            variant="line"
+            accent="axel"
             tabs={[
               { id: 'mes', label: 'Mês' },
               { id: 'semana', label: 'Semana' },
@@ -124,14 +126,14 @@ export function MeuMundoPane({ initialDia }: { initialDia?: string })
             onChange={setView}
           />
         </View>
-        {showRail ? <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel="Novo bloco"
-          onPress={() => setSheet({ editing: null, dia, hora: null })}
-          style={{ width: 44, height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.axel }}
-        >
-          <Icon name="add" size={24} color={colors.canvas} />
-        </PressableScale> : null}
+        {showRail ? (
+          <PrimaryButton
+            label="+ Bloco"
+            variant="link"
+            size="sm"
+            onPress={() => setSheet({ editing: null, dia, hora: null })}
+          />
+        ) : null}
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>

@@ -51,7 +51,7 @@ function ToolbarLink({
   )
 }
 
-/** Ações do quadro na barra de abas (computador): Axel reorganiza, planejar amanhã, automático. */
+/** Ações do quadro na barra de abas (computador): organizar datas, rotina de amanhã, automático. */
 export function WebBoardActions()
 {
   const { colors } = useTheme()
@@ -64,13 +64,13 @@ export function WebBoardActions()
   return (
     <>
       <ToolbarLink
-        icon="sparkles-outline"
-        label={running ? 'Reorganizando…' : 'Reorganizar'}
-        hint="Reorganizar o quadro com o Axel"
+        icon="swap-horizontal-outline"
+        label={running ? 'Organizando...' : 'Organizar datas'}
+        hint="Distribuir tarefas atrasadas na semana"
         disabled={running}
         onPress={() => void run('manual')}
       />
-      <ToolbarLink icon="moon-outline" label="Planejar amanhã" onPress={() => router.push('/planejar-amanha')} />
+      <ToolbarLink icon="moon-outline" label="Rotina de amanhã" onPress={() => router.push('/planejar-amanha')} />
       <WebHoverable
         onPress={() => patchPrefs({ autoReplan: !autoReplan })}
         accessibilityLabel="Reorganizar automaticamente"

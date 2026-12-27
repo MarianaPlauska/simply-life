@@ -92,7 +92,7 @@ export function MundoBlocoSheet({ visible, editing, dia, hora, onClose }: Props)
     const r = parseBlocoFala(fala)
     if (!r)
     {
-      setFalaMsg('Não achei a repetição. Tente "academia seg qua sex 7h".')
+      setFalaMsg('Formato não reconhecido. Ex.: "academia seg qua sex 7h".')
       return
     }
     setTitulo(r.titulo)
@@ -103,7 +103,7 @@ export function MundoBlocoSheet({ visible, editing, dia, hora, onClose }: Props)
     setIntervalo(r.intervaloSemanas)
     setConflitos([])
     setFala('')
-    setFalaMsg('Pronto, confira abaixo e salve.')
+    setFalaMsg('Campos preenchidos. Confira abaixo e salve.')
   }
 
   useEffect(() =>
@@ -201,7 +201,7 @@ export function MundoBlocoSheet({ visible, editing, dia, hora, onClose }: Props)
             {!editing ? (
               <View style={{ gap: 8 }}>
                 <Field
-                  label="Escreva do seu jeito"
+                  label="Atalho rápido"
                   value={fala}
                   onChangeText={(t) =>
                   {
@@ -212,7 +212,7 @@ export function MundoBlocoSheet({ visible, editing, dia, hora, onClose }: Props)
                   returnKeyType="done"
                   placeholder="academia seg qua sex 7h"
                 />
-                {fala.trim() ? <PrimaryButton label="Preencher" size="sm" variant="secondary" icon="sparkles-outline" onPress={preencher} /> : null}
+                {fala.trim() ? <PrimaryButton label="Preencher" size="sm" variant="link" onPress={preencher} /> : null}
                 {falaMsg ? <Text variant="caption" muted>{falaMsg}</Text> : null}
               </View>
             ) : null}
