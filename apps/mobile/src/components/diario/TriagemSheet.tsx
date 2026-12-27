@@ -84,7 +84,7 @@ export function TriagemSheet({ triagem, hoje, onClose, onGravado }: {
   const campo = { flex: 1, minHeight: 40, color: colors.ink, fontFamily: 'Roboto_500Medium', fontSize: 16 } as const
 
   return (
-    <Modal visible={triagem != null} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal fullWidth visible={triagem != null} transparent animationType="fade" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: isMobile ? 'flex-end' : 'center', alignItems: 'center', padding: isMobile ? 0 : space.lg }}>
         <View style={{ width: '100%', maxWidth: 560, maxHeight: '88%', backgroundColor: colors.canvas, borderTopLeftRadius: 16, borderTopRightRadius: 16, borderBottomLeftRadius: isMobile ? 0 : 16, borderBottomRightRadius: isMobile ? 0 : 16, padding: space.lg, gap: space.md }}>
           <Text variant="section">Revisar antes de gravar</Text>

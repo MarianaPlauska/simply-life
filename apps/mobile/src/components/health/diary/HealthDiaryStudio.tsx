@@ -233,7 +233,7 @@ export function HealthDiaryStudio(props: Props)
     />
   )
 
-  const canSave = Boolean(last && nota.trim())
+  const canSave = Boolean(nota.trim())
   const dateLine = new Date().toLocaleDateString('pt-BR', {
     weekday: 'long',
     day: 'numeric',
@@ -251,11 +251,9 @@ export function HealthDiaryStudio(props: Props)
       <MoodFaceRow value={last?.humor} onChange={onMood} />
       {signalsBlock}
       {notaField}
-      {/* Botão só quando há texto: sem instrução fixa desabilitada na tela */}
-      {nota.trim() ? (
+      {canSave ? (
         <PrimaryButton
-          label={canSave ? 'Salvar nota' : 'Escolha um humor para salvar a nota'}
-          disabled={!canSave}
+          label="Salvar nota"
           onPress={onSaveNote}
         />
       ) : null}

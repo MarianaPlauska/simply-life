@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { cargaDoKanban, todayIso, type TriagemDoDiario } from '@simply-life/shared'
+import { cargaDoKanban, localTodayIso, type TriagemDoDiario } from '@simply-life/shared'
 import { PrimaryButton, Text } from '../../ui'
 import { useDataStore } from '../../store/dataStore'
 import { useAuthStore } from '../../store/authStore'
@@ -15,7 +15,7 @@ export function ExtrairDoDiario({ dia, texto }: { dia: string; texto: string })
   const [lendo, setLendo] = useState(false)
   const [aviso, setAviso] = useState('')
   const [triagem, setTriagem] = useState<TriagemDoDiario | null>(null)
-  const hoje = todayIso()
+  const hoje = localTodayIso()
 
   const extrair = async () =>
   {

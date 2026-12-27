@@ -21,7 +21,10 @@ export function AnotacoesPane({ inicialId }: { inicialId?: number | null })
   const create = useNotesStore((s) => s.create)
   const [busca, setBusca] = useState('')
   const [selId, setSelId] = useState<number | null>(inicialId ?? null)
-  const notas = useMemo(() => items.filter((n) => n.categoria !== 'lista'), [items])
+  const notas = useMemo(
+    () => items.filter((n) => n.categoria !== 'lista' && !(n.categoria === 'diario' && /^\d{4}-\d{2}-\d{2}$/.test((n.titulo ?? '').trim()))),
+    [items],
+  )
   const visiveis = useMemo(() => filtrarNotas(notas, busca), [notas, busca])
   const fixadas = visiveis.filter(notaFixada)
   const outras = visiveis.filter((n) => !notaFixada(n))

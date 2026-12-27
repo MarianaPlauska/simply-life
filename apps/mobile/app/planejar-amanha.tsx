@@ -1,844 +1,720 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Platform, Pressable, View } from 'react-native'
+import { useEffect, useMemo, useState } from 'react'
+import { Platform, Pressable, TextInput, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { Icon } from '../src/ui/Icon'
 import {
-  ANXIETY_LABELS,
-  CARRY_LABELS,
   addDaysIso,
-  applyTaskMeta,
-  buildTomorrowPlan,
-  candidatosPrioridade,
   carryOverTasks,
-  defaultCarryDecision,
-  describeDayPt,
-  escolherPrioridade,
-  firstTinyStep,
-  formatBRL,
   formatHourPt,
-  formatMinutesPt,
-  gastosDoDia,
   localTodayIso,
-  planModeFor,
-  proximaSegundaIso,
-  stampTaskSidecar,
-  type AnxietyLevel,
-  type CarryDecision,
-  type EveningCheckin,
-  type PlanItem,
-  type TaskEnergy,
-  type DumpItem,
-  type TaskPromptDraft,
-  type TomorrowPlan,
+  maskMedTime,
+  parseDespejo,
+  tarefaNoDia,
 } from '@simply-life/shared'
-import { Screen, Text, Field, PrimaryButton } from '../src/ui'
+import { Icon, PrimaryButton, Screen, SectionHeader, Text } from '../src/ui'
 import { StackHeader } from '../src/components/layout/StackHeader'
-import { MoodFaceRow } from '../src/components/MoodFace'
-import { SelectChip } from '../src/components/CaptureTaskForm'
-import { CrisisSupportCard } from '../src/components/health/CrisisSupportCard'
 import { useTheme } from '../src/theme/ThemeProvider'
 import { useAuthStore } from '../src/store/authStore'
-import { useCaptureStore } from '../src/store/captureStore'
 import { useDataStore } from '../src/store/dataStore'
 import { usePlanLogStore } from '../src/store/planLogStore'
-import { useCalendarStore } from '../src/store/calendarStore'
 import { useActionableTasks } from '../src/hooks/useActionableTasks'
-import { useOrchestratorContext } from '../src/components/TaskPromptComposer'
-import { readDumpLocally, refineDumpWithAi } from '../src/lib/dumpCaptureApi'
-import { addPhoneCalendarEvent } from '../src/lib/phoneCalendar'
-import { dumpItemsMissingValue, dumpSummary } from '../src/components/DumpReview'
-import { TomorrowPlanEditor, type EditableStep } from '../src/components/plan/TomorrowPlanEditor'
-import { insertDecisionEvents } from '../src/lib/sync/decisionLog'
 import { scheduleMorningFirstStep } from '../src/lib/pushNotifications'
 import { safeBack } from '../src/lib/safeBack'
 import { hapticLight } from '../src/lib/haptics'
 import { friendlyError } from '../src/lib/friendlyError'
-import { MundoTomorrowCard } from '../src/components/mundo/MundoTomorrowCard'
 
-const STEPS = ['O que ficou de hoje', 'Gastos de hoje', '1 prioridade de amanhã'] as const
-const ENERGY: { id: TaskEnergy; label: string }[] = [
-  { id: 'baixa', label: 'Pouca' },
-  { id: 'media', label: 'Média' },
-  { id: 'alta', label: 'Boa' },
-]
-const REMINDER_HOURS = [20, 21, 22]
-const CARRY_ORDER: CarryDecision[] = ['amanha', 'semana', 'depois', 'feito', 'soltar']
-const COLUMN_MAX = 640
+type DecisaoHoje = 'amanha' | 'feito' | 'depois'
 
-/** Fechamento do dia: o que ficou, gastos de hoje e 1 prioridade de amanhã. */
+type ItemNovo = {
+  id: string
+  titulo: string
+  horaMinutos: number | null
+}
+
+type ItemRotina = {
+  id: string
+  origem: 'existente' | 'hoje' | 'novo'
+  taskId?: string
+  titulo: string
+  horaMinutos: number | null
+}
+
+const REMINDER_HOURS = [20, 21, 22] as const
+
+function dataExtensoPt(iso: string): string
+{
+  const [y, m, d] = iso.split('-').map(Number)
+  const dt = new Date(y, (m ?? 1) - 1, d ?? 1, 12, 0, 0)
+  const raw = dt.toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+  return raw.charAt(0).toUpperCase() + raw.slice(1)
+}
+
+function parseHoraTexto(masked: string): number | null
+{
+  const m = /^(\d{2}):(\d{2})$/.exec(masked.trim())
+  if (!m) return null
+  const hh = Number(m[1])
+  const mm = Number(m[2])
+  if (hh > 23 || mm > 59) return null
+  return hh * 60 + mm
+}
+
+function CampoHora({
+  value,
+  onChange,
+}: {
+  value: number | null
+  onChange: (min: number | null) => void
+})
+{
+  const { colors } = useTheme()
+  const [texto, setTexto] = useState(value != null ? formatHourPt(value) : '')
+
+  useEffect(() =>
+  {
+    setTexto(value != null ? formatHourPt(value) : '')
+  }, [value])
+
+  return (
+    <TextInput
+      value={texto}
+      keyboardType="number-pad"
+      inputMode="numeric"
+      maxLength={5}
+      placeholder="--:--"
+      placeholderTextColor={colors.inkFaint}
+      accessibilityLabel="Horário da tarefa"
+      onChangeText={(raw) =>
+      {
+        const limpo = raw.trim()
+        if (!limpo)
+        {
+          setTexto('')
+          onChange(null)
+          return
+        }
+        const masked = maskMedTime(limpo)
+        setTexto(masked)
+        const parsed = parseHoraTexto(masked)
+        if (parsed != null) onChange(parsed)
+      }}
+      style={{
+        width: 56,
+        minHeight: 40,
+        textAlign: 'center',
+        fontSize: 14,
+        fontFamily: 'Roboto_500Medium',
+        color: value != null ? colors.ink : colors.inkMuted,
+        fontVariant: ['tabular-nums'],
+        borderBottomWidth: 1,
+        borderBottomColor: colors.hairline,
+        paddingVertical: 4,
+      }}
+    />
+  )
+}
+
+/**
+ * Rotina de amanhã: tela única, plana e direta (padrão Android bancário).
+ * 1) Decide o que ficou de hoje (Amanhã / Feito / Depois)
+ * 2) Adiciona novas tarefas com horário opcional
+ * 3) Revisa a lista unificada de amanhã, escolhe 1 foco principal e salva.
+ */
 export default function PlanTomorrowScreen()
 {
   const { colors, space } = useTheme()
   const router = useRouter()
   const isGuest = useAuthStore((s) => s.isGuest)
+
   const tasks = useDataStore((s) => s.tasks) ?? []
-  const humor = useDataStore((s) => s.humor) ?? []
-  const finance = useDataStore((s) => s.finance)
   const source = useDataStore((s) => s.source)
   const refreshAll = useDataStore((s) => s.refreshAll)
   const addTask = useDataStore((s) => s.addTask)
-  const commitDumpItems = useDataStore((s) => s.commitDumpItems)
   const patchTask = useDataStore((s) => s.patchTask)
   const setTaskStatus = useDataStore((s) => s.setTaskStatus)
-  const addHumor = useDataStore((s) => s.addHumor)
-  const openCapture = useCaptureStore((s) => s.openCapture)
+
   const hydrateLog = usePlanLogStore((s) => s.hydrate)
   const savePlan = usePlanLogStore((s) => s.savePlan)
-  const parkWorries = usePlanLogStore((s) => s.parkWorries)
   const reminder = usePlanLogStore((s) => s.reminder)
   const setReminder = usePlanLogStore((s) => s.setReminder)
-  const ctx = useOrchestratorContext()
-  const calendarEvents = useCalendarStore((s) => s.events)
 
   const today = localTodayIso()
   const tomorrow = addDaysIso(today, 1)
-  const moodToday = [...humor].reverse().find((h) => h.data?.slice(0, 10) === today)?.humor ?? null
 
-  const [step, setStep] = useState(0)
-  const [comoEstou, setComoEstou] = useState(false)
-  const [planoAberto, setPlanoAberto] = useState(false)
-  const [checkin, setCheckin] = useState<EveningCheckin>({ mood: moodToday, energia: 'media', ansiedade: 1 })
-  const [worriesText, setWorriesText] = useState('')
-  const [carry, setCarry] = useState<Record<string, CarryDecision>>({})
-  const [prioridadeId, setPrioridadeId] = useState<string | null>(null)
-  const [prioridadeTexto, setPrioridadeTexto] = useState('')
-  const [criandoPrioridade, setCriandoPrioridade] = useState(false)
-  const [promptText, setPromptText] = useState('')
-  const [drafts, setDrafts] = useState<TaskPromptDraft[]>([])
-  const [refining, setRefining] = useState(false)
-  const [addedNote, setAddedNote] = useState('')
-  const [hiddenKeys, setHiddenKeys] = useState<string[]>([])
-  const [seqTimes, setSeqTimes] = useState<Record<string, number>>({})
-  const [seqLabels, setSeqLabels] = useState<Record<string, string>>({})
-  const [lighter, setLighter] = useState(0)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [applied, setApplied] = useState<{ plan: TomorrowPlan; prioridade: string | null } | null>(null)
-  const alive = useRef(true)
+  const [decisoesHoje, setDecisoesHoje] = useState<Record<string, DecisaoHoje>>({})
+  const [novos, setNovos] = useState<ItemNovo[]>([])
+  const [removidosExistentes, setRemovidosExistentes] = useState<string[]>([])
+  const [horasEditadas, setHorasEditadas] = useState<Record<string, number | null>>({})
+  const [focoId, setFocoId] = useState<string | null>(null)
+  const [entrada, setEntrada] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() =>
   {
     void hydrateLog()
-    // aberto direto pela notificação: garante os dados carregados
     if (source === 'idle') void refreshAll({ isGuest })
-    return () =>
-    {
-      alive.current = false
-    }
   }, [hydrateLog, source, refreshAll, isGuest])
 
-  const mode = planModeFor(checkin)
-  // o que está esperando outra pessoa não entra no plano de amanhã
   const actionable = useActionableTasks(tasks)
-  const carryList = useMemo(() => carryOverTasks(actionable), [actionable])
-  const gastos = useMemo(() => gastosDoDia(finance, today), [finance, today])
-  const candidatos = useMemo(() => candidatosPrioridade(actionable, carry, mode), [actionable, carry, mode])
-  const prioridade = escolherPrioridade(candidatos, prioridadeId)
-  const plan = useMemo(
-    () => buildTomorrowPlan({ tasks: actionable, drafts, carry, checkin, ctx, lighter, events: calendarEvents }),
-    [actionable, drafts, carry, checkin, ctx, lighter, calendarEvents],
+
+  // Pendentes de hoje ou atrasadas
+  const pendentesHoje = useMemo(() => carryOverTasks(actionable), [actionable])
+
+  // Já marcadas para amanhã
+  const existentesAmanha = useMemo(
+    () =>
+      actionable.filter(
+        (t) =>
+          t.status !== 'done'
+          && !removidosExistentes.includes(t.id)
+          && !pendentesHoje.some((p) => p.id === t.id)
+          && tarefaNoDia(t, tomorrow, today),
+      ),
+    [actionable, removidosExistentes, pendentesHoje, tomorrow, today],
   )
-  const sequenceRows = useMemo<EditableStep[]>(() =>
+
+  // Lista unificada da rotina de amanhã (horários primeiro, depois sem horário)
+  const rotinaAmanha = useMemo<ItemRotina[]>(() =>
   {
-    return plan.sequence.flatMap((s) =>
+    const lista: ItemRotina[] = []
+
+    for (const t of existentesAmanha)
     {
-      const id = s.itemKey ?? `${s.kind}:${s.inicio}`
-      if (hiddenKeys.includes(id)) return []
-      return [{
-        ...s,
-        id,
-        inicio: seqTimes[id] ?? s.inicio,
-        label: seqLabels[id] ?? s.label,
-      }]
+      const hora = Object.prototype.hasOwnProperty.call(horasEditadas, t.id)
+        ? horasEditadas[t.id]
+        : t.horaMinutos
+      lista.push({
+        id: t.id,
+        origem: 'existente',
+        taskId: t.id,
+        titulo: t.titulo,
+        horaMinutos: hora ?? null,
+      })
+    }
+
+    for (const t of pendentesHoje)
+    {
+      if (decisoesHoje[t.id] !== 'amanha') continue
+      const hora = Object.prototype.hasOwnProperty.call(horasEditadas, t.id)
+        ? horasEditadas[t.id]
+        : t.horaMinutos
+      lista.push({
+        id: t.id,
+        origem: 'hoje',
+        taskId: t.id,
+        titulo: t.titulo,
+        horaMinutos: hora ?? null,
+      })
+    }
+
+    for (const n of novos)
+    {
+      lista.push({
+        id: n.id,
+        origem: 'novo',
+        titulo: n.titulo,
+        horaMinutos: n.horaMinutos,
+      })
+    }
+
+    return lista.sort((a, b) =>
+    {
+      if (a.horaMinutos != null && b.horaMinutos != null) return a.horaMinutos - b.horaMinutos
+      if (a.horaMinutos != null) return -1
+      if (b.horaMinutos != null) return 1
+      return 0
     })
-  }, [plan.sequence, hiddenKeys, seqTimes, seqLabels])
+  }, [existentesAmanha, pendentesHoje, decisoesHoje, novos, horasEditadas])
 
-  const hidePlanKey = (id: string) =>
-  {
-    setHiddenKeys((prev) => (prev.includes(id) ? prev : [...prev, id]))
-  }
+  const focoAtivo = rotinaAmanha.find((i) => i.id === focoId) ?? null
+  const comHorario = rotinaAmanha.filter((i) => i.horaMinutos != null).length
 
-  const applyRowTime = (id: string, minutes: number) =>
+  const moverTudoParaAmanha = () =>
   {
-    setSeqTimes((prev) => ({ ...prev, [id]: minutes }))
-    const item = [...plan.compromissos, ...plan.essentials, ...plan.ifEnergy].find((i) => i.key === id)
-    if (item?.taskId) void patchTask(item.taskId, { horaMinutos: minutes }, isGuest)
-    if (item?.draftKey)
-    {
-      setDrafts((prev) => prev.map((d) => (d.key === item.draftKey ? { ...d, horaMinutos: minutes } : d)))
-    }
-  }
-
-  const applyRowLabel = (id: string, label: string) =>
-  {
-    setSeqLabels((prev) => ({ ...prev, [id]: label }))
-    const item = [...plan.compromissos, ...plan.essentials, ...plan.ifEnergy].find((i) => i.key === id)
-    const titulo = label.trim()
-    if (!titulo) return
-    if (item?.taskId) void patchTask(item.taskId, { titulo }, isGuest)
-    if (item?.draftKey)
-    {
-      setDrafts((prev) => prev.map((d) => (d.key === item.draftKey ? { ...d, titulo } : d)))
-    }
-  }
-
-  const tudoParaAmanha = () =>
-  {
-    setCarry(Object.fromEntries(carryList.map((t) => [t.id, 'amanha' as CarryDecision])))
+    const next: Record<string, DecisaoHoje> = { ...decisoesHoje }
+    for (const t of pendentesHoje) next[t.id] = 'amanha'
+    setDecisoesHoje(next)
     hapticLight()
   }
 
-  const criarPrioridade = async () =>
+  const adicionarItens = () =>
   {
-    const titulo = prioridadeTexto.trim()
-    if (titulo.length < 2 || criandoPrioridade) return
-    setError(null)
-    setCriandoPrioridade(true)
-    try
-    {
-      await addTask(titulo, isGuest, undefined, { dataVencimento: tomorrow })
-      if (!alive.current) return
-      const newest = useDataStore.getState().tasks[0]
-      if (newest && newest.titulo === titulo) setPrioridadeId(newest.id)
-      setPrioridadeTexto('')
-      hapticLight()
-    }
-    catch (e)
-    {
-      if (alive.current) setError(friendlyError(e, 'Não consegui criar a tarefa.'))
-    }
-    finally
-    {
-      if (alive.current) setCriandoPrioridade(false)
-    }
+    const texto = entrada.trim()
+    if (!texto) return
+    setErro(null)
+    const [y, m, d] = tomorrow.split('-').map(Number)
+    const refAmanha = new Date(y, (m ?? 1) - 1, d ?? 1, 8, 0, 0)
+    const lidos = parseDespejo(texto, refAmanha)
+    const adicionados: ItemNovo[] = (lidos.length > 0 ? lidos : [{ titulo: texto, horaMinutos: null }]).map((item, idx) => ({
+      id: `novo-${Date.now()}-${idx}`,
+      titulo: (item.titulo || texto).trim(),
+      horaMinutos: item.horaMinutos ?? null,
+    })).filter((i) => i.titulo.length > 0)
+
+    if (adicionados.length === 0) return
+    setNovos((prev) => [...prev, ...adicionados])
+    setEntrada('')
+    hapticLight()
   }
 
-  const stampTomorrow = (item: DumpItem): DumpItem =>
+  const atualizarHora = (item: ItemRotina, min: number | null) =>
   {
-    if ((item.kind === 'tarefa' || item.kind === 'lembrete') && !item.data)
+    if (item.origem === 'novo')
     {
-      return { ...item, data: tomorrow }
+      setNovos((prev) => prev.map((n) => (n.id === item.id ? { ...n, horaMinutos: min } : n)))
+      return
     }
-    return item
+    setHorasEditadas((prev) => ({ ...prev, [item.id]: min }))
   }
 
-  const addFromPrompt = async () =>
+  const removerDaRotina = (item: ItemRotina) =>
   {
-    const text = promptText.trim()
-    if (text.length < 2 || refining) return
-    setError(null)
-    setRefining(true)
-    try
+    if (focoId === item.id) setFocoId(null)
+    if (item.origem === 'novo')
     {
-      // Leitura local na hora. A IA não pode deixar o botão girando se a rede travar.
-      const local = readDumpLocally(text).map(stampTomorrow)
-      const refined = await Promise.race([
-        refineDumpWithAi(local, { isGuest }),
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
-      ])
-      if (!alive.current) return
-      const items = (refined?.items ?? local).map(stampTomorrow)
-      if (dumpItemsMissingValue(items) > 0)
-      {
-        setError('Falta o valor.')
-        return
-      }
-      const res = await commitDumpItems(items, isGuest)
-      if (!alive.current) return
-      if (!res.ok)
-      {
-        setError(res.error ?? 'Não consegui guardar.')
-        return
-      }
-      for (const item of items)
-      {
-        if (item.kind !== 'tarefa' && item.kind !== 'lembrete') continue
-        void addPhoneCalendarEvent({
-          title: item.titulo,
-          date: item.data ?? tomorrow,
-          horaMinutos: item.horaMinutos,
-          minutes: 30,
-        }).catch(() => undefined)
-      }
-      setPromptText('')
-      setAddedNote(dumpSummary(res.counts, true) || 'Guardado')
-      hapticLight()
+      setNovos((prev) => prev.filter((n) => n.id !== item.id))
+      return
     }
-    catch
+    if (item.origem === 'hoje')
     {
-      if (alive.current) setError('Não consegui ler isso. Tente de novo.')
+      setDecisoesHoje((prev) => ({ ...prev, [item.id]: 'depois' }))
+      return
     }
-    finally
-    {
-      if (alive.current) setRefining(false)
-    }
+    setRemovidosExistentes((prev) => (prev.includes(item.id) ? prev : [...prev, item.id]))
   }
 
-  const confirm = async () =>
+  const salvarRotina = async () =>
   {
-    setSaving(true)
-    setError(null)
+    if (salvando) return
+    setSalvando(true)
+    setErro(null)
     try
     {
-      const created = new Map<string, string>() // draftKey → taskId
-      const createDraft = async (d: TaskPromptDraft, due: string | null) =>
+      const idsSalvos: string[] = []
+      let focoTaskId: string | null = null
+
+      // 1. Aplica decisões do que ficou de hoje
+      for (const t of pendentesHoje)
       {
-        const notas = applyTaskMeta(
-          stampTaskSidecar(d.descricao, { financeiro: d.financeiro, energia: d.energia, prazoRigido: d.prazoRigido }),
-          d.listId,
-          null,
-        )
-        await addTask(d.titulo, isGuest, notas, {
-          dataVencimento: due,
-          horaMinutos: d.horaMinutos,
-          estimativaMinutos: d.estimativaMinutos,
-          prioridade: d.prioridade,
-          checklist: d.checklist,
-        })
-        const newest = useDataStore.getState().tasks[0]
-        if (newest) created.set(d.key, newest.id)
-      }
-      const draftByKey = new Map(drafts.map((d) => [d.key, d]))
-      const placeOnDay = async (item: PlanItem, day: string) =>
-      {
-        if (item.draftKey)
+        const dec = decisoesHoje[t.id]
+        if (dec === 'feito')
         {
-          const d = draftByKey.get(item.draftKey)
-          if (d) await createDraft(d, day)
-          return
+          await setTaskStatus(t.id, 'done', isGuest)
         }
-        const t = tasks.find((x) => x.id === item.taskId)
-        if (t && t.dataVencimento?.slice(0, 10) !== day)
+        else if (dec === 'depois')
         {
-          await patchTask(t.id, { dataVencimento: day }, isGuest)
+          await patchTask(t.id, { dataVencimento: null }, isGuest)
+        }
+        else if (dec === 'amanha')
+        {
+          const patch: { dataVencimento: string; horaMinutos?: number | null; prioridade?: 1 | 2 | 3 } = {
+            dataVencimento: tomorrow,
+          }
+          if (Object.prototype.hasOwnProperty.call(horasEditadas, t.id))
+          {
+            patch.horaMinutos = horasEditadas[t.id]
+          }
+          if (focoId === t.id) patch.prioridade = 1
+          await patchTask(t.id, patch, isGuest)
+          idsSalvos.push(t.id)
+          if (focoId === t.id) focoTaskId = t.id
         }
       }
 
-      const visible = (i: PlanItem) => !hiddenKeys.includes(i.key)
-      for (const i of [...plan.compromissos, ...plan.essentials, ...plan.ifEnergy].filter(visible)) await placeOnDay(i, tomorrow)
-      // a prioridade escolhida fica amanhã, mesmo que o plano a empurrasse para depois
-      for (const l of plan.later) if (visible(l.item) && l.item.taskId !== prioridade?.id) await placeOnDay(l.item, l.to)
-      for (const row of sequenceRows)
+      // 2. Remove de amanhã os itens existentes que a pessoa tirou com X
+      for (const id of removidosExistentes)
       {
-        if (row.itemKey) continue
-        const edited = seqTimes[row.id] != null || (seqLabels[row.id] != null && seqLabels[row.id].trim() !== '')
-        if (!edited || row.kind === 'pausa') continue
-        const titulo = row.label.trim()
-        if (!titulo) continue
-        await addTask(titulo, isGuest, undefined, {
+        await patchTask(id, { dataVencimento: null }, isGuest)
+      }
+
+      // 3. Atualiza horários ou foco dos itens que já estavam em amanhã
+      for (const t of existentesAmanha)
+      {
+        const mudouHora = Object.prototype.hasOwnProperty.call(horasEditadas, t.id)
+        const ehFoco = focoId === t.id
+        if (mudouHora || ehFoco)
+        {
+          await patchTask(
+            t.id,
+            {
+              ...(mudouHora ? { horaMinutos: horasEditadas[t.id] } : null),
+              ...(ehFoco ? { prioridade: 1 as const } : null),
+            },
+            isGuest,
+          )
+        }
+        idsSalvos.push(t.id)
+        if (ehFoco) focoTaskId = t.id
+      }
+
+      // 4. Cria as tarefas novas adicionadas para amanhã
+      for (const n of novos)
+      {
+        const ehFoco = focoId === n.id
+        await addTask(n.titulo, isGuest, undefined, {
           dataVencimento: tomorrow,
-          horaMinutos: row.inicio,
-          estimativaMinutos: row.minutos,
+          horaMinutos: n.horaMinutos,
+          prioridade: ehFoco ? 1 : 2,
         })
-        await addPhoneCalendarEvent({
-          title: titulo,
-          date: tomorrow,
-          horaMinutos: row.inicio,
-          minutes: row.minutos,
-        })
-      }
-      // rascunhos com data própria (depois de amanhã) e "quando der"
-      const placed = new Set([...plan.compromissos, ...plan.essentials, ...plan.ifEnergy, ...plan.later.map((l) => l.item)]
-        .map((i) => i.draftKey).filter(Boolean))
-      for (const d of drafts)
-      {
-        if (!placed.has(d.key)) await createDraft(d, d.dataVencimento)
-      }
-      // o que ficou de hoje: já fiz / semana / soltar (nada é apagado: soltar vai para Intenções)
-      for (const t of carryList)
-      {
-        const decision = carry[t.id] ?? defaultCarryDecision(t, mode)
-        if (decision === 'feito') await setTaskStatus(t.id, 'done', isGuest)
-        if (decision === 'soltar') await patchTask(t.id, { dataVencimento: null }, isGuest)
-        if (decision === 'semana') await patchTask(t.id, { dataVencimento: proximaSegundaIso(today) }, isGuest)
-      }
-      if (prioridade)
-      {
-        const fresh = useDataStore.getState().tasks.find((t) => t.id === prioridade.id)
-        if (fresh && fresh.dataVencimento?.slice(0, 10) !== tomorrow)
+        const criada = useDataStore.getState().tasks[0]
+        if (criada)
         {
-          await patchTask(prioridade.id, { dataVencimento: tomorrow }, isGuest)
+          idsSalvos.push(criada.id)
+          if (ehFoco) focoTaskId = criada.id
         }
       }
 
-      const idOf = (i: PlanItem) => i.taskId ?? (i.draftKey ? created.get(i.draftKey) ?? null : null)
-      const worries = worriesText.split(/\n+/).map((w) => w.trim()).filter(Boolean)
-      parkWorries(worries)
-      if (checkin.mood != null && moodToday == null) await addHumor(checkin.mood, undefined, isGuest)
-
-      const essentialIds = plan.essentials.map(idOf).filter((x): x is string => Boolean(x))
+      // 5. Registra que amanhã foi planejado
       await savePlan({
         date: tomorrow,
-        mode: plan.mode,
-        mood: checkin.mood,
-        energy: checkin.energia,
-        anxiety: checkin.ansiedade,
-        // a prioridade vai primeiro: assim o daily_plans remoto também a carrega
-        essentialIds: prioridade ? [prioridade.id, ...essentialIds.filter((id) => id !== prioridade.id)] : essentialIds,
-        plannedIds: [...plan.compromissos, ...plan.essentials, ...plan.ifEnergy]
-          .map(idOf).filter((x): x is string => Boolean(x)),
-        capacityMin: plan.capacity,
-        plannedMin: plan.plannedMinutes,
-        worriesCount: worries.length,
+        mode: 'normal',
+        mood: null,
+        energy: 'media',
+        anxiety: 1,
+        essentialIds: focoTaskId ? [focoTaskId] : idsSalvos.slice(0, 1),
+        plannedIds: idsSalvos,
+        capacityMin: 360,
+        plannedMin: idsSalvos.length * 30,
+        worriesCount: 0,
         createdAt: new Date().toISOString(),
-        priorityId: prioridade?.id ?? null,
+        priorityId: focoTaskId,
       })
 
-      if (!isGuest)
+      if (reminder.enabled && Platform.OS !== 'web')
       {
-        const batchId = crypto_uuid()
-        void insertDecisionEvents(plan.later
-          .filter((l) => l.item.taskId && l.item.taskId !== prioridade?.id)
-          .map((l) => ({
-            taskId: l.item.taskId!,
-            kind: 'deferred_load' as const,
-            rationale: `Plano da noite: ${l.reason}`,
-            batchId,
-            trigger: 'evening',
-            from: tasks.find((t) => t.id === l.item.taskId)?.dataVencimento ?? null,
-            to: l.to,
-          })))
+        const primeiro = focoAtivo?.titulo ?? rotinaAmanha[0]?.titulo ?? 'Ver sua rotina de hoje'
+        const [y, m, d] = tomorrow.split('-').map(Number)
+        void scheduleMorningFirstStep(new Date(y, m - 1, d, 8, 30), primeiro)
       }
 
-      const firstItem = firstPlanItem(plan)
-      const firstStep = prioridade
-        ? `${prioridade.titulo}: ${firstTinyStep(prioridade.titulo, prioridade.checklist)}`
-        : firstItem ? `${firstItem.titulo}: ${firstItem.firstStep}` : plan.selfCare
-      if (reminder.enabled)
-      {
-        const [y, m, d] = tomorrow.split('-').map(Number)
-        void scheduleMorningFirstStep(new Date(y, m - 1, d, 8, 30), firstStep)
-      }
-      setApplied({ plan, prioridade: prioridade?.titulo ?? null })
-      setStep(3)
+      hapticLight()
+      safeBack(router, '/(tabs)')
     }
     catch (e)
     {
-      setError(friendlyError(e, 'Não consegui salvar o plano. Tente de novo.'))
-    }
-    finally
-    {
-      setSaving(false)
+      setErro(friendlyError(e, 'Não foi possível salvar a rotina. Tente de novo.'))
+      setSalvando(false)
     }
   }
-
-  const divider = { borderTopWidth: 1, borderTopColor: colors.hairline }
 
   return (
     <Screen scroll tabBarInset={false}>
-      <StackHeader title="Planejar amanhã" />
-      <View style={{ gap: space.md, width: '100%', maxWidth: COLUMN_MAX, alignSelf: 'center' }}>
-        <StepDots step={step} />
+      <StackHeader
+        title="Rotina de amanhã"
+        subtitle={dataExtensoPt(tomorrow)}
+      />
 
-        {step === 0 ? (
-          <View style={{ gap: space.sm }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <Text variant="section" style={{ flex: 1 }}>O que ficou de hoje</Text>
-              {carryList.length > 1 ? <TextAction label="Tudo para amanhã" onPress={tudoParaAmanha} /> : null}
-            </View>
-            {carryList.length === 0 ? (
-              <Text variant="body" color={colors.inkMuted}>Nada pendente de hoje.</Text>
-            ) : (
-              carryList.map((t) =>
-              {
-                const decision = carry[t.id] ?? defaultCarryDecision(t, mode)
-                return (
-                  <View key={t.id} style={{ ...divider, paddingTop: space.sm, gap: 2 }}>
-                    <Text variant="bodyStrong" style={{ fontSize: 14 }} numberOfLines={2}>{t.titulo}</Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 4 }}>
-                      {CARRY_ORDER.map((c) => (
-                        <TextAction
-                          key={c}
-                          label={CARRY_LABELS[c]}
-                          active={decision === c}
-                          muted
-                          accessibilityLabel={`${t.titulo}: ${CARRY_LABELS[c]}`}
-                          onPress={() => setCarry({ ...carry, [t.id]: c })}
-                        />
-                      ))}
-                    </View>
-                  </View>
-                )
-              })
-            )}
+      <View style={{ gap: space.lg, paddingBottom: space.xl }}>
+        {/* Resumo numérico enxuto */}
+        <View
+          style={{
+            gap: 4,
+            paddingBottom: space.md,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.hairline,
+          }}
+        >
+          <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
+            {rotinaAmanha.length === 0
+              ? 'Nenhuma tarefa definida ainda'
+              : rotinaAmanha.length === 1
+                ? '1 tarefa na rotina'
+                : `${rotinaAmanha.length} tarefas na rotina`}
+            {comHorario > 0 ? ` · ${comHorario} com horário` : ''}
+          </Text>
+          {focoAtivo ? (
+            <Text variant="caption" color={colors.brandInk} numberOfLines={1}>
+              Foco principal: {focoAtivo.titulo}
+            </Text>
+          ) : null}
+        </View>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: comoEstou }}
-              onPress={() => setComoEstou(!comoEstou)}
-              style={{ ...divider, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 }}
-            >
-              <Text variant="body" color={colors.inkMuted} style={{ flex: 1 }}>Como estou</Text>
-              <Icon name={comoEstou ? 'chevron-up' : 'chevron-down'} size={18} color={colors.inkMuted} />
-            </Pressable>
-            {comoEstou ? (
-              <View style={{ gap: space.md }}>
-                <MoodFaceRow value={checkin.mood} onChange={(mood) => setCheckin({ ...checkin, mood })} />
-                <View style={{ gap: 6 }}>
-                  <Text variant="caption" muted>Energia</Text>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                    {ENERGY.map((e) => (
-                      <SelectChip
-                        key={e.id}
-                        label={e.label}
-                        active={checkin.energia === e.id}
-                        onPress={() => setCheckin({ ...checkin, energia: e.id })}
-                      />
-                    ))}
-                  </View>
-                </View>
-                <View style={{ gap: 6 }}>
-                  <Text variant="caption" muted>Cabeça</Text>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                    {([0, 1, 2, 3] as AnxietyLevel[]).map((a) => (
-                      <SelectChip
-                        key={a}
-                        label={ANXIETY_LABELS[a]}
-                        active={checkin.ansiedade === a}
-                        onPress={() => setCheckin({ ...checkin, ansiedade: a })}
-                      />
-                    ))}
-                  </View>
-                </View>
-                <Field
-                  tone="sand"
-                  label="Preocupação"
-                  placeholder="Opcional"
-                  multiline
-                  value={worriesText}
-                  onChangeText={setWorriesText}
-                  style={{ minHeight: 90, textAlignVertical: 'top', paddingTop: 14 }}
-                />
-              </View>
-            ) : null}
-            <PrimaryButton label="Ver gastos de hoje" onPress={() => setStep(1)} />
-          </View>
-        ) : null}
-
-        {step === 1 ? (
-          <View style={{ gap: space.sm }}>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-              <Text variant="section" style={{ flex: 1 }}>Gastos de hoje</Text>
-              {gastos.itens.length ? (
-                <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
-                  {formatBRL(gastos.totalCentavos / 100)}
+        {/* 1. O que ficou de hoje */}
+        {pendentesHoje.length > 0 ? (
+          <View
+            style={{
+              gap: 4,
+              paddingBottom: space.md,
+              borderBottomWidth: 1,
+              borderBottomColor: colors.hairline,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <Text variant="section">Ficou de hoje ({pendentesHoje.length})</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Mover tudo para amanhã"
+                onPress={moverTudoParaAmanha}
+                style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.65 : 1 })}
+              >
+                <Text variant="label" color={colors.brandInk}>
+                  Tudo para amanhã
                 </Text>
-              ) : null}
-            </View>
-            {gastos.itens.length === 0 ? (
-              <Text variant="body" color={colors.inkMuted}>Nenhum gasto hoje.</Text>
-            ) : (
-              <>
-                <Text variant="caption" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
-                  {gastos.itens.length === 1 ? '1 gasto' : `${gastos.itens.length} gastos`}
-                </Text>
-                {gastos.itens.map((g) => (
-                  <View
-                    key={g.id}
-                    style={{ ...divider, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
-                  >
-                    <Text variant="body" style={{ flex: 1 }} numberOfLines={1}>{g.titulo}</Text>
-                    <Text variant="body" style={{ fontVariant: ['tabular-nums'] }}>
-                      {formatBRL(Math.round((Number(g.valor) || 0) * 100) / 100)}
-                    </Text>
-                  </View>
-                ))}
-              </>
-            )}
-            <View style={{ ...divider, alignItems: 'flex-start' }}>
-              <TextAction label="Faltou algum?" onPress={() => openCapture('expense', null, { studio: true })} />
-            </View>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <PrimaryButton label="Voltar" variant="ghost" onPress={() => setStep(0)} style={{ flex: 1 }} />
-              <PrimaryButton label="Escolher prioridade" onPress={() => setStep(2)} style={{ flex: 2 }} />
-            </View>
-          </View>
-        ) : null}
-
-        {step === 2 ? (
-          <View style={{ gap: space.sm }}>
-            <Text variant="section">1 prioridade de amanhã</Text>
-            {candidatos.length === 0 ? (
-              <Text variant="body" color={colors.inkMuted}>Nada marcado para amanhã.</Text>
-            ) : (
-              candidatos.map((t) =>
-              {
-                const ativa = prioridade?.id === t.id
-                return (
-                  <Pressable
-                    key={t.id}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: ativa }}
-                    onPress={() => setPrioridadeId(t.id)}
-                    style={{ ...divider, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}
-                  >
-                    <Icon
-                      name={ativa ? 'checkmark-circle' : 'ellipse-outline'}
-                      size={20}
-                      color={ativa ? colors.brandInk : colors.inkMuted}
-                    />
-                    <Text
-                      variant={ativa ? 'bodyStrong' : 'body'}
-                      style={{ flex: 1 }}
-                      numberOfLines={2}
-                    >
-                      {t.titulo}
-                    </Text>
-                    {t.horaMinutos != null ? (
-                      <Text variant="caption" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
-                        {formatHourPt(t.horaMinutos)}
-                      </Text>
-                    ) : null}
-                  </Pressable>
-                )
-              })
-            )}
-            <View style={{ ...divider, paddingTop: space.sm, gap: 4 }}>
-              <Field
-                tone="sand"
-                label="Outra prioridade"
-                value={prioridadeTexto}
-                onChangeText={setPrioridadeTexto}
-                onSubmitEditing={() => void criarPrioridade()}
-                returnKeyType="done"
-              />
-              {prioridadeTexto.trim().length >= 2 ? (
-                <View style={{ alignItems: 'flex-start' }}>
-                  <TextAction
-                    label={criandoPrioridade ? 'Criando...' : 'Criar para amanhã'}
-                    onPress={() => void criarPrioridade()}
-                  />
-                </View>
-              ) : null}
+              </Pressable>
             </View>
 
-            {plan.showSupport ? <CrisisSupportCard compact /> : null}
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: planoAberto }}
-              onPress={() => setPlanoAberto(!planoAberto)}
-              style={{ ...divider, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 }}
-            >
-              <Text variant="body" color={colors.inkMuted} style={{ flex: 1 }}>Plano de amanhã</Text>
-              <Text variant="caption" color={colors.inkMuted} style={{ fontVariant: ['tabular-nums'] }}>
-                {formatMinutesPt(plan.plannedMinutes)} de {formatMinutesPt(plan.capacity)}
-              </Text>
-              <Icon name={planoAberto ? 'chevron-up' : 'chevron-down'} size={18} color={colors.inkMuted} />
-            </Pressable>
-            {planoAberto ? (
-              <View style={{ gap: space.md }}>
-                <MundoTomorrowCard />
-                <CapacityMeter planned={plan.plannedMinutes} capacity={plan.capacity} />
-
-                {plan.essentials.length > 1 ? (
-                  <View style={{ alignItems: 'flex-start' }}>
-                    <TextAction label="Deixar mais leve" onPress={() => setLighter(lighter + 1)} />
-                  </View>
-                ) : null}
-
-                {plan.ifEnergy.length ? (
-                  <View style={{ gap: 6 }}>
-                    <Text variant="caption" muted>Se sobrar energia</Text>
-                    {plan.ifEnergy.filter((i) => !hiddenKeys.includes(i.key)).map((i) => (
-                      <Text key={i.key} variant="body" style={{ fontSize: 14 }}>· {i.titulo}</Text>
-                    ))}
-                  </View>
-                ) : null}
-
-                {plan.later.length ? (
-                  <View style={{ gap: 6 }}>
-                    <Text variant="caption" muted>Depois</Text>
-                    {plan.later.map((l) => (
-                      <Text key={l.item.key} variant="body" style={{ fontSize: 14 }}>
-                        · {l.item.titulo} → {describeDayPt(l.to)}
-                      </Text>
-                    ))}
-                  </View>
-                ) : null}
-
-                {sequenceRows.length ? (
-                  <TomorrowPlanEditor
-                    rows={sequenceRows}
-                    onTime={applyRowTime}
-                    onLabel={applyRowLabel}
-                    onRemove={hidePlanKey}
-                  />
-                ) : null}
-
-                <Field
-                  tone="sand"
-                  label="Mais alguma coisa para amanhã?"
-                  placeholder="Escreva solto: devolver o livro, comprar pão, alongar 10 min..."
-                  multiline
-                  value={promptText}
-                  onChangeText={setPromptText}
-                  style={{ minHeight: 80, textAlignVertical: 'top', paddingTop: 14 }}
-                />
-                <PrimaryButton
-                  label={refining ? 'Lendo...' : 'Adicionar ao dia'}
-                  variant="secondary"
-                  size="sm"
-                  loading={refining}
-                  disabled={promptText.trim().length < 2}
-                  onPress={() => void addFromPrompt()}
-                />
-                {addedNote ? <Text variant="caption" color={colors.health}>{addedNote}</Text> : null}
-                {drafts.map((d) => (
-                  <View key={d.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text variant="body" style={{ flex: 1, fontSize: 14 }}>
-                      + {d.titulo} · {formatMinutesPt(d.estimativaMinutos)}
-                      {d.dataVencimento && d.dataVencimento !== tomorrow ? ` · ${describeDayPt(d.dataVencimento)}` : ''}
-                    </Text>
+            {pendentesHoje.map((t, idx) =>
+            {
+              const dec = decisoesHoje[t.id]
+              return (
+                <View
+                  key={t.id}
+                  style={{
+                    gap: 4,
+                    paddingVertical: 10,
+                    borderTopWidth: idx > 0 ? 1 : 0,
+                    borderTopColor: colors.hairline,
+                  }}
+                >
+                  <Text variant="body" numberOfLines={2}>
+                    {t.titulo}
+                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
                     <Pressable
-                      onPress={() => setDrafts(drafts.filter((x) => x.key !== d.key))}
-                      accessibilityLabel={`Remover ${d.titulo}`}
-                      hitSlop={10}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: dec === 'amanha' }}
+                      onPress={() => setDecisoesHoje((p) => ({ ...p, [t.id]: dec === 'amanha' ? 'depois' : 'amanha' }))}
+                      style={{ minHeight: 40, justifyContent: 'center' }}
                     >
-                      <Icon name="close" size={18} color={colors.inkMuted} />
+                      <Text
+                        variant="label"
+                        color={dec === 'amanha' ? colors.brandInk : colors.inkMuted}
+                        style={{ fontFamily: dec === 'amanha' ? 'Roboto_700Bold' : 'Roboto_500Medium' }}
+                      >
+                        Amanhã
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: dec === 'feito' }}
+                      onPress={() => setDecisoesHoje((p) => ({ ...p, [t.id]: 'feito' }))}
+                      style={{ minHeight: 40, justifyContent: 'center' }}
+                    >
+                      <Text
+                        variant="label"
+                        color={dec === 'feito' ? colors.health : colors.inkMuted}
+                        style={{ fontFamily: dec === 'feito' ? 'Roboto_700Bold' : 'Roboto_500Medium' }}
+                      >
+                        Já fiz
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: dec === 'depois' }}
+                      onPress={() => setDecisoesHoje((p) => ({ ...p, [t.id]: 'depois' }))}
+                      style={{ minHeight: 40, justifyContent: 'center' }}
+                    >
+                      <Text
+                        variant="label"
+                        color={dec === 'depois' ? colors.ink : colors.inkMuted}
+                        style={{ fontFamily: dec === 'depois' ? 'Roboto_700Bold' : 'Roboto_500Medium' }}
+                      >
+                        Depois
+                      </Text>
                     </Pressable>
                   </View>
-                ))}
-              </View>
-            ) : null}
-
-            {error ? <Text variant="caption" color={colors.danger}>{error}</Text> : null}
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <PrimaryButton label="Voltar" variant="ghost" onPress={() => setStep(1)} style={{ flex: 1 }} />
-              <PrimaryButton label="Confirmar plano" loading={saving} onPress={() => void confirm()} style={{ flex: 2 }} />
-            </View>
-          </View>
-        ) : null}
-
-        {step === 3 && applied ? (
-          <View style={{ gap: space.sm }}>
-            <Icon name="moon-outline" size={28} color={colors.axel} />
-            <Text variant="section">Amanhã está organizado.</Text>
-            {applied.prioridade ? (
-              <Text variant="body" color={colors.inkMuted}>Prioridade: {applied.prioridade}</Text>
-            ) : null}
-            {Platform.OS !== 'web' ? (
-              <View style={{ ...divider, paddingTop: space.sm, gap: 6 }}>
-                <Text variant="caption" muted>
-                  Lembrete diário para planejar {reminder.enabled ? `(ativo às ${reminder.hour}h)` : '(desligado)'}
-                </Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {REMINDER_HOURS.map((h) => (
-                    <SelectChip
-                      key={h}
-                      label={`${h}h`}
-                      active={reminder.enabled && reminder.hour === h}
-                      onPress={() => void setReminder({ enabled: true, hour: h, minute: 0 })}
-                    />
-                  ))}
-                  <SelectChip
-                    label="Sem lembrete"
-                    active={!reminder.enabled}
-                    onPress={() => void setReminder({ ...reminder, enabled: false })}
-                  />
                 </View>
-              </View>
-            ) : null}
-            <View style={{ ...divider, alignItems: 'flex-start' }}>
-              <TextAction label="Respirar 1 minuto antes de dormir" onPress={() => router.push('/calm/box-breathing')} />
-              <TextAction label="Ver meu ritmo da semana" onPress={() => router.push('/ritmo')} />
-            </View>
-            <PrimaryButton label="Fechar" variant="ghost" onPress={() => safeBack(router, '/(tabs)')} />
+              )
+            })}
           </View>
         ) : null}
+
+        {/* 2. Adicionar para amanhã (um único campo limpo) */}
+        <View style={{ gap: 8 }}>
+          <SectionHeader title="Adicionar para amanhã" />
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'flex-end',
+              gap: 10,
+              paddingBottom: 8,
+              borderBottomWidth: 2,
+              borderBottomColor: colors.hairlineStrong,
+            }}
+          >
+            <TextInput
+              value={entrada}
+              onChangeText={setEntrada}
+              onSubmitEditing={adicionarItens}
+              returnKeyType="done"
+              placeholder="Ex.: academia 07:30, mercado 18h, médico"
+              placeholderTextColor={colors.inkFaint}
+              accessibilityLabel="Nova tarefa para amanhã"
+              style={{
+                flex: 1,
+                minHeight: 44,
+                paddingVertical: 8,
+                color: colors.ink,
+                fontFamily: 'Roboto_400Regular',
+                fontSize: 16,
+                lineHeight: 22,
+              }}
+            />
+            <PrimaryButton
+              label="Adicionar"
+              size="sm"
+              disabled={!entrada.trim()}
+              onPress={adicionarItens}
+            />
+          </View>
+        </View>
+
+        {/* 3. Lista unificada da rotina de amanhã */}
+        <View style={{ gap: 4 }}>
+          <SectionHeader
+            title="Lista de amanhã"
+            action={
+              rotinaAmanha.length > 0 ? (
+                <Text variant="micro" muted>Toque na estrela para o foco</Text>
+              ) : undefined
+            }
+          />
+
+          {rotinaAmanha.length === 0 ? (
+            <Text variant="body" muted style={{ paddingVertical: 8 }}>
+              Adicione acima ou mova itens de hoje para montar sua rotina.
+            </Text>
+          ) : (
+            rotinaAmanha.map((item, idx) =>
+            {
+              const ehFoco = focoId === item.id
+              return (
+                <View
+                  key={item.id}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    minHeight: 54,
+                    paddingVertical: 8,
+                    borderTopWidth: idx > 0 ? 1 : 0,
+                    borderTopColor: colors.hairline,
+                  }}
+                >
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={ehFoco ? `Tirar foco de ${item.titulo}` : `Definir ${item.titulo} como foco principal`}
+                    accessibilityState={{ selected: ehFoco }}
+                    onPress={() =>
+                    {
+                      setFocoId(ehFoco ? null : item.id)
+                      hapticLight()
+                    }}
+                    style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10 }}
+                  >
+                    <Icon
+                      name={ehFoco ? 'star' : 'star-outline'}
+                      size={20}
+                      color={ehFoco ? colors.brandInk : colors.inkFaint}
+                    />
+                  </Pressable>
+
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <Text
+                      variant={ehFoco ? 'bodyStrong' : 'body'}
+                      numberOfLines={2}
+                    >
+                      {item.titulo}
+                    </Text>
+                    {ehFoco ? (
+                      <Text variant="micro" color={colors.brandInk}>
+                        Foco principal
+                      </Text>
+                    ) : null}
+                  </View>
+
+                  <CampoHora
+                    value={item.horaMinutos}
+                    onChange={(min) => atualizarHora(item, min)}
+                  />
+
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Tirar ${item.titulo} de amanhã`}
+                    onPress={() => removerDaRotina(item)}
+                    style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 }}
+                  >
+                    <Icon name="close" size={18} color={colors.inkMuted} />
+                  </Pressable>
+                </View>
+              )
+            })
+          )}
+        </View>
+
+        {/* 4. Lembrete noturno em uma linha limpa (mobile nativo) */}
+        {Platform.OS !== 'web' ? (
+          <View
+            style={{
+              gap: 4,
+              paddingTop: space.md,
+              borderTopWidth: 1,
+              borderTopColor: colors.hairline,
+            }}
+          >
+            <Text variant="caption" muted>
+              Lembrete diário para montar a rotina
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18 }}>
+              {REMINDER_HOURS.map((h) =>
+              {
+                const ativo = reminder.enabled && reminder.hour === h
+                return (
+                  <Pressable
+                    key={h}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: ativo }}
+                    onPress={() => void setReminder({ enabled: true, hour: h, minute: 0 })}
+                    style={{ minHeight: 44, justifyContent: 'center' }}
+                  >
+                    <Text
+                      variant="label"
+                      color={ativo ? colors.brandInk : colors.inkMuted}
+                      style={{
+                        fontFamily: ativo ? 'Roboto_700Bold' : 'Roboto_500Medium',
+                        fontVariant: ['tabular-nums'],
+                      }}
+                    >
+                      {h}h
+                    </Text>
+                  </Pressable>
+                )
+              })}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: !reminder.enabled }}
+                onPress={() => void setReminder({ ...reminder, enabled: false })}
+                style={{ minHeight: 44, justifyContent: 'center' }}
+              >
+                <Text
+                  variant="label"
+                  color={!reminder.enabled ? colors.ink : colors.inkMuted}
+                  style={{ fontFamily: !reminder.enabled ? 'Roboto_700Bold' : 'Roboto_500Medium' }}
+                >
+                  Desligado
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+
+        {erro ? (
+          <Text variant="caption" color={colors.danger}>
+            {erro}
+          </Text>
+        ) : null}
+
+        <PrimaryButton
+          label="Salvar rotina de amanhã"
+          block
+          loading={salvando}
+          onPress={() => void salvarRotina()}
+        />
       </View>
     </Screen>
-  )
-}
-
-/** O primeiro item da sequência sugerida (a "vitória rápida" nos dias leves). */
-function firstPlanItem(plan: TomorrowPlan): PlanItem | null
-{
-  const firstTask = plan.sequence.find((s) => s.kind === 'tarefa')
-  return plan.essentials.find((e) => e.key === firstTask?.itemKey) ?? plan.essentials[0] ?? null
-}
-
-function crypto_uuid(): string
-{
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) =>
-  {
-    const r = (Math.random() * 16) | 0
-    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16)
-  })
-}
-
-/** Ação de texto: sem caixa, alvo de 44px. `muted` = opção de uma escolha (ativa em destaque). */
-function TextAction({
-  label,
-  onPress,
-  active,
-  muted,
-  accessibilityLabel,
-}: {
-  label: string
-  onPress: () => void
-  active?: boolean
-  muted?: boolean
-  accessibilityLabel?: string
-})
-{
-  const { colors } = useTheme()
-  const color = muted && !active ? colors.inkMuted : colors.brandInk
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={muted ? { selected: Boolean(active) } : undefined}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        minHeight: 44,
-        paddingHorizontal: 6,
-        justifyContent: 'center',
-        opacity: pressed ? 0.6 : 1,
-      })}
-    >
-      <Text variant="caption" color={color} style={{ fontWeight: active ? '600' : '500' }}>
-        {label}
-      </Text>
-    </Pressable>
-  )
-}
-
-function StepDots({ step }: { step: number })
-{
-  const { colors } = useTheme()
-  const atual = Math.min(step, STEPS.length - 1)
-  return (
-    <View
-      style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}
-      accessibilityLabel={step >= STEPS.length ? 'Pronto' : `Passo ${atual + 1} de ${STEPS.length}: ${STEPS[atual]}`}
-    >
-      {STEPS.map((label, i) => (
-        <View
-          key={label}
-          style={{
-            height: 6,
-            flex: 1,
-            borderRadius: 3,
-            backgroundColor: i <= step ? colors.axelFill : colors.hairline,
-          }}
-        />
-      ))}
-    </View>
-  )
-}
-
-/** Medidor: quanto do seu tempo livre de amanhã já está ocupado. */
-function CapacityMeter({ planned, capacity }: { planned: number; capacity: number })
-{
-  const { colors } = useTheme()
-  const pct = Math.min(1, capacity ? planned / capacity : 0)
-  const over = planned > capacity
-  return (
-    <View style={{ gap: 6 }} accessibilityLabel={`${formatMinutesPt(planned)} planejados de ${formatMinutesPt(capacity)} de tempo livre`}>
-      <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.hairline, overflow: 'hidden' }}>
-        <View style={{ width: `${Math.round(pct * 100)}%`, height: 8, borderRadius: 4, backgroundColor: over ? colors.attention : colors.axelFill }} />
-      </View>
-    </View>
   )
 }

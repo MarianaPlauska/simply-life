@@ -97,8 +97,9 @@ export function HealthDiaryTab()
 
   const saveNote = () =>
   {
-    if (!last) return
-    void addHumor(last.humor, nota.trim() || undefined, isGuest)
+    const texto = nota.trim()
+    if (!texto) return
+    void addHumor(last?.humor ?? 3, texto, isGuest)
     setNota('')
   }
 

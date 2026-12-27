@@ -3,7 +3,6 @@ import { Pressable, TextInput, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import
 {
-  DAY_PLAN_MODE_COPY,
   addDaysIso,
   aguaMetaCopos,
   aguaMetaMl,
@@ -345,6 +344,7 @@ export function PlanoDaNoite({ tasks, hoje }: { tasks: MobileTask[]; hoje: strin
 
   if (plano)
   {
+    const qtd = plano.plannedIds?.length ?? 0
     return (
       <Pressable
         accessibilityRole="button"
@@ -352,9 +352,11 @@ export function PlanoDaNoite({ tasks, hoje }: { tasks: MobileTask[]; hoje: strin
         style={[linha(colors.hairline), { minHeight: 48 }]}
       >
         <Text variant="caption" color={colors.inkMuted}>
-          Amanhã
+          Rotina de amanhã
         </Text>
-        <Text variant="body">Planejado: {DAY_PLAN_MODE_COPY[plano.mode].label}</Text>
+        <Text variant="body" style={{ fontVariant: ['tabular-nums'] }}>
+          {qtd > 0 ? `${qtd} ${qtd === 1 ? 'tarefa organizada' : 'tarefas organizadas'} · Editar` : 'Pronta · Editar'}
+        </Text>
       </Pressable>
     )
   }
