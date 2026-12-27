@@ -83,6 +83,30 @@ export async function fetchDespesas(limit = 240): Promise<FinanceTx[]>
   return (data || []).map((r) => mapTx(r as Record<string, unknown>))
 }
 
+/**
+ * Todos os lançamentos de `desde` até hoje (o saldo soma esse período inteiro), mais
+ * os últimos `limit` para o histórico. Sem isso o saldo dependia de quais 240 vieram.
+ */
+export async function fetchDespesasComSaldo(desde: string | undefined, limit = 240): Promise<FinanceTx[]>
+{
+  const recentes = await fetchDespesas(limit)
+  if (!desde) return recentes
+  const { data, error } = await supabase
+    .from('despesas')
+    .select('*')
+    .gte('data_gasto', desde)
+    .order('data_gasto', { ascending: false })
+    .limit(5000)
+  if (error) throw new Error(error.message)
+  const porId = new Map(recentes.map((t) => [t.id, t]))
+  for (const r of data || [])
+  {
+    const t = mapTx(r as Record<string, unknown>)
+    if (!porId.has(t.id)) porId.set(t.id, t)
+  }
+  return [...porId.values()].sort((a, b) => String(b.data).localeCompare(String(a.data)))
+}
+
 export async function fetchDespesasAno(ano: number): Promise<FinanceTx[]>
 {
   const { data, error } = await supabase

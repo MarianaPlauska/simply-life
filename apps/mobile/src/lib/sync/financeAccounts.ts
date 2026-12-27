@@ -8,26 +8,38 @@ export async function fetchCashAccount(): Promise<CashAccount>
   const uid = auth.user?.id
   if (!uid) return { saldoInicial: 0 }
 
+  // '*': a coluna saldo_desde (087) pode ainda não existir no banco
   const { data, error } = await supabase
     .from('fin_conta_corrente')
-    .select('saldo_inicial')
+    .select('*')
     .eq('user_id', uid)
     .maybeSingle()
 
   if (error) throw new Error(error.message)
-  return { saldoInicial: Number(data?.saldo_inicial) || 0 }
+  const row = (data ?? {}) as Record<string, unknown>
+  const desde = typeof row.saldo_desde === 'string' ? row.saldo_desde.slice(0, 10) : undefined
+  return { saldoInicial: Number(row.saldo_inicial) || 0, ...(desde ? { desde } : {}) }
 }
 
-/** Grava o saldo inicial da conta corrente (a tabela tem uma linha por usuário). */
-export async function upsertCashAccount(saldoInicial: number): Promise<void>
+/** Grava o saldo da conta corrente e o dia a partir do qual ele vale (uma linha por usuário). */
+export async function upsertCashAccount(cash: CashAccount): Promise<void>
 {
   const { data: auth } = await supabase.auth.getUser()
   const uid = auth.user?.id
   if (!uid) throw new Error('Não autenticado')
+  const base = { user_id: uid, saldo_inicial: cash.saldoInicial, updated_at: new Date().toISOString() }
   const { error } = await supabase
     .from('fin_conta_corrente')
-    .upsert({ user_id: uid, saldo_inicial: saldoInicial, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
-  if (error) throw new Error(error.message)
+    .upsert({ ...base, saldo_desde: cash.desde ?? null }, { onConflict: 'user_id' })
+  if (!error) return
+  // banco sem a migração 087: grava só o valor
+  if (/saldo_desde/.test(error.message))
+  {
+    const retry = await supabase.from('fin_conta_corrente').upsert(base, { onConflict: 'user_id' })
+    if (retry.error) throw new Error(retry.error.message)
+    return
+  }
+  throw new Error(error.message)
 }
 
 export async function fetchFinanceCards(): Promise<FinanceCard[]>

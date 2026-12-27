@@ -5,6 +5,12 @@ import { addDaysIso, localTodayIso } from './dates'
 export interface CashAccount
 {
   saldoInicial: number
+  /**
+   * Dia (YYYY-MM-DD) a partir do qual saldoInicial vale: o saldo é ele mais os lançamentos
+   * desse dia até hoje. Sem ele (registro antigo), contava a janela de lançamentos baixados,
+   * que andava a cada gasto novo e mudava o saldo sozinho.
+   */
+  desde?: string
 }
 
 export type FinanceCardGradient =
@@ -166,7 +172,14 @@ export function computeSaldoDisponivel(
   // lançamento com data futura (parcela de boleto, conta de amanhã) ainda não saiu da conta:
   // entra na projeção do fim do mês, não no saldo de hoje
   const today = localTodayIso(ref)
-  txs = txs.filter((t) => !t.data || String(t.data).slice(0, 10) <= today)
+  const desde = cash.desde
+  txs = txs.filter((t) =>
+  {
+    const d = String(t.data ?? '').slice(0, 10)
+    if (d && d > today) return false
+    // antes da âncora o valor já está dentro do saldo informado
+    return !desde || !d || d >= desde
+  })
   const receitas = monthIncomeTotal(txs)
   // Débito sai na hora; crédito só depois de pagar a fatura (lançamento “Fatura …”).
   const despesas = cashExpenseTotal(txs)
@@ -254,3 +267,14 @@ export function computeMultiAccountBalances(
   return { saldoLivreCaixa, saldoReserva, saldoBeneficios, porConta }
 }
 
+
+/**
+ * Saldo informado pela pessoa vira âncora de hoje: o que já entrou ou saiu hoje
+ * fica fora do saldoInicial, porque será somado pelos lançamentos do dia.
+ */
+export function ancorarSaldo(saldoAtual: number, txs: FinanceTx[], ref = new Date()): CashAccount
+{
+  const desde = localTodayIso(ref)
+  const doDia = computeSaldoDisponivel({ saldoInicial: 0, desde }, txs, [], ref).disponivel
+  return { saldoInicial: Math.round((saldoAtual - doDia) * 100) / 100, desde }
+}

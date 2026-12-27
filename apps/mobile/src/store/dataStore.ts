@@ -34,6 +34,7 @@ import {
   findHabit,
   ensureSonoHabit,
   computeSaldoDisponivel,
+  ancorarSaldo,
   aguaMlPorCopo,
   currentWeekIsos,
   isDemoHumorRow,
@@ -61,7 +62,7 @@ import {
   deleteDespesa,
   deleteDespesas,
   DuplicateImportError,
-  fetchDespesas,
+  fetchDespesasComSaldo,
   parseExpenseQuick,
   updateDespesa,
   type DespesaPatch,
@@ -720,18 +721,27 @@ export const useDataStore = create<DataState>((set, get) => ({
       }
 
       const today = localTodayIso()
-      const [humor, tasks, finance, habitsRaw, medicamentosRaw, cash, cards, fixas, bills] =
+      // o saldo vem primeiro: os lançamentos baixados precisam cobrir desde a data dele
+      const cashLido = await fetchCashAccount().catch(() => null)
+      const [humor, tasks, finance, habitsRaw, medicamentosRaw, cards, fixas, bills] =
         await Promise.all([
           fetchHumorMes(90),
           fetchTarefas(),
-          fetchDespesas(),
+          fetchDespesasComSaldo(cashLido?.desde),
           fetchHabitos().catch(() => [] as HabitoDiario[]),
           fetchMedicamentos().catch(() => [] as Medicamento[]),
-          fetchCashAccount().catch(() => emptyCashAccount()),
           fetchFinanceCards().catch(() => [] as FinanceCard[]),
           fetchContasFixas().catch(() => [] as ContaFixa[]),
           fetchContasAPagar().catch(() => [] as ContaAPagar[]),
         ])
+      let cash = cashLido ?? emptyCashAccount()
+      if (cashLido && !cashLido.desde)
+      {
+        // registro antigo: congela o saldo que a pessoa vê hoje numa âncora, para ele
+        // parar de mudar quando um lançamento antigo sai da lista baixada
+        cash = ancorarSaldo(computeSaldoDisponivel(cashLido, finance, fixas).disponivel, finance)
+        void upsertCashAccount(cash).catch(() => undefined)
+      }
 
       await ensureAguaHabit().catch(() => null)
       const remoteHabits = await fetchHabitos().catch(() => habitsRaw)
@@ -1714,7 +1724,8 @@ export const useDataStore = create<DataState>((set, get) => ({
 
     set({
       finance: beforeFinance.filter((t) => !drop.has(t.id)),
-      cashAccount: { ...beforeCash, saldoInicial: 0 },
+      // recomeça do zero no primeiro dia do mês (os lançamentos do mês foram apagados)
+      cashAccount: { saldoInicial: 0, desde: `${mesAtual}-01` },
     })
 
     if (useLocal(isGuest))
@@ -1726,7 +1737,7 @@ export const useDataStore = create<DataState>((set, get) => ({
     try
     {
       if (ids.length > 0) await deleteDespesas(ids)
-      await upsertCashAccount(0)
+      await upsertCashAccount(get().cashAccount)
       await writeOffline(get())
       return { ok: true, removed: ids.length }
     }
@@ -2335,11 +2346,10 @@ export const useDataStore = create<DataState>((set, get) => ({
 
   setCurrentBalance: async (saldoAtual, isGuest) =>
   {
-    // disponível = saldoInicial + receitas - despesas do mês; resolve o saldoInicial
-    const semInicial = computeSaldoDisponivel({ saldoInicial: 0 }, get().finance, get().contasFixas).disponivel
-    const saldoInicial = Math.round((saldoAtual - semInicial) * 100) / 100
+    // o saldo informado vale a partir de hoje; daqui em diante só os lançamentos novos mexem nele
+    const cash = ancorarSaldo(saldoAtual, get().finance)
     const before = get().cashAccount
-    set({ cashAccount: { ...before, saldoInicial } })
+    set({ cashAccount: cash })
     if (useLocal(isGuest))
     {
       await writeOffline(get())
@@ -2347,7 +2357,7 @@ export const useDataStore = create<DataState>((set, get) => ({
     }
     try
     {
-      await upsertCashAccount(saldoInicial)
+      await upsertCashAccount(cash)
       return { ok: true }
     }
     catch (e)
