@@ -37,10 +37,41 @@ describe('cadenceNotices', () =>
 
   it('manha, tarde e noite com o que a pessoa tem', () =>
   {
-    expect(avisoManha('2026-11-10', input)).toBe('Hoje: 3 coisas. Começa com Academia às 7h. Uma de cada vez.')
-    expect(avisoTarde('2026-11-10', input)).toBe('Ficaram 2 para hoje: Ligar mãe às 18h e Mercado. Se não couber, tudo bem.')
-    expect(avisoNoite('2026-11-11', input)).toBe('Amanhã: 1 coisa, livre das 15h às 17h. Quer dar uma olhada?')
+    const manha = avisoManha('2026-11-10', input)!
+    expect(manha).toContain('3 coisas')
+    expect(manha).toContain('Academia às 7h')
+    const tarde = avisoTarde('2026-11-10', input)!
+    expect(tarde).toContain('Ligar mãe')
+    const noite = avisoNoite('2026-11-11', input)!
+    expect(noite).toContain('Amanhã: 1 coisa, livre das 15h às 17h; a primeira é Dentista às 14h30.')
     expect(avisoManha('2026-11-12', input)).toBeNull()
+  })
+
+  it('nada de cobranca nem palavra de alarme', () =>
+  {
+    for (let d = 1; d <= 7; d++)
+    {
+      const dia = `2026-11-1${d}`
+      const textos = [avisoManha(dia, input), avisoTarde(dia, input), avisoNoite(dia, input)].filter(Boolean).join(' ')
+      expect(textos).not.toMatch(/atrasad|urgente|não esqueça|!/i)
+    }
+  })
+
+  it('o texto muda de um dia para o outro', () =>
+  {
+    const varias = { ...input, tarefas: [1, 2, 3].flatMap((d) => [
+      tarefa({ id: `a${d}`, titulo: 'Academia', horaMinutos: 7 * 60, dataVencimento: `2026-11-1${d}` }),
+      tarefa({ id: `b${d}`, titulo: 'Mercado', dataVencimento: `2026-11-1${d}` }),
+    ]) }
+    const frases = new Set(['2026-11-11', '2026-11-12', '2026-11-13'].map((d) => avisoManha(d, varias)))
+    expect(frases.size).toBeGreaterThan(1)
+  })
+
+  it('tarde com o dia fechado reconhece o que foi feito', () =>
+  {
+    const fechado = { ...vazio, tarefas: [tarefa({ id: 'x', status: 'done', concluidoEm: new Date(2026, 10, 12, 11).toISOString() })] }
+    expect(avisoTarde('2026-11-12', fechado)).toMatch(/1 (feita|tarefa feita)/)
+    expect(avisoNoite('2026-11-13', fechado)).toBe('Hoje: 1 feita. Amanhã está livre por enquanto. Bom descanso.')
   })
 
   it('a carta so aparece quando ha descoberta', () =>
@@ -50,19 +81,20 @@ describe('cadenceNotices', () =>
       .toBe('O AXEL notou uma coisa: Nos dias com treino, você dorme melhor.')
   })
 
-  it('um aviso por dia, so com conteudo real', () =>
+  it('tres horarios fixos, so com conteudo real', () =>
   {
     const plan = cadencePlan('batch3', new Date(2026, 10, 10, 10, 0), input)
-    expect(plan.map((n) => n.key)).toEqual(['2026-11-10-15', '2026-11-11-9'])
-    expect(plan[0].body).toContain('Ficaram 2')
+    expect(plan.map((n) => n.key)).toEqual(['2026-11-10-15', '2026-11-10-21', '2026-11-11-9'])
     expect(plan.some((n) => n.body.startsWith('Quando quiser'))).toBe(false)
     expect(cadencePlan('batch3', new Date(2026, 10, 12, 8, 0), vazio)).toEqual([])
   })
 
-  it('resumo semanal na segunda as 11h', () =>
+  it('um por dia: manha, ou a noite quando o dia esta vazio; segunda e o resumo', () =>
   {
-    const plan = cadencePlan('once', new Date(2026, 10, 10, 10, 0), input)
-    expect(plan.map((n) => n.key)).toEqual(['2026-11-16-11', '2026-11-23-11'])
+    const plan = cadencePlan('once', new Date(2026, 10, 10, 8, 0), input)
+    expect(plan.map((n) => n.key)).toEqual(['2026-11-10-9', '2026-11-11-9', '2026-11-16-9'])
+    const segunda = cadencePlan('once', new Date(2026, 10, 15, 20, 0), input)
+    expect(segunda.find((n) => n.key === '2026-11-16-9')?.title).toBe('Sua semana')
     expect(avisoSemana('2026-11-09', input)).toBe(
       'Semana passada: 1 tarefa concluída. Esta semana: 4 coisas no plano, a primeira é Academia na terça às 7h.',
     )

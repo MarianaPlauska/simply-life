@@ -119,7 +119,7 @@ export const DEFAULT_WORKSPACE_PREFS: WorkspacePrefs = {
   pinned_modules: ['dashboard', 'kanban'],
   sidebar_collapsed: false,
   care_pace: 'balanced',
-  notify_cadence: 'off',
+  notify_cadence: 'once',
   adhd_support: false,
   gamification_mode: 'calm',
   setup_completed_at: null,

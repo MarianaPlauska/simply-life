@@ -58,13 +58,13 @@ export const NOTIFY_CADENCE_OPTIONS: {
   },
   {
     id: 'once',
-    label: 'Um resumo por semana',
-    hint: 'Segunda às 11h: como foi a semana e o que vem. Um aviso por semana, sem cobrança.',
+    label: 'Um aviso por dia',
+    hint: 'De manhã, com o que é seu no dia (ou à noite, se o dia estiver vazio). Segunda vem o resumo da semana.',
   },
   {
     id: 'batch3',
-    label: 'Um aviso no dia',
-    hint: '9h, 15h ou 21h, só com o que é seu. Se o dia estiver vazio, o SunFy fica quieto.',
+    label: 'Três avisos no dia',
+    hint: 'Sempre às 9h, 15h e 21h: o dia, o que ficou e o amanhã. Horário fixo deixa o celular mais previsível. Sem nada seu, fica quieto.',
   },
 ]
 
