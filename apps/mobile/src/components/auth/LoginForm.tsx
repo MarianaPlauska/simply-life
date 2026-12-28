@@ -356,9 +356,11 @@ export function LoginForm({
             <View
               style={{
                 flexDirection: 'row',
+                // letra grande no aparelho: o link desce para a linha de baixo em vez de grudar
+                flexWrap: 'wrap',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                gap: space.sm,
+                columnGap: 16,
                 minHeight: compact ? 36 : 44,
               }}
             >
@@ -371,7 +373,6 @@ export function LoginForm({
                   alignItems: 'center',
                   gap: 10,
                   minHeight: compact ? 36 : 44,
-                  flexShrink: 1,
                 }}
               >
                 <View

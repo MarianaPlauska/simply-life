@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { Platform, Linking } from 'react-native'
+import { AppState, Platform, Linking } from 'react-native'
 import {
   buildAuthCallbackUrl,
   buildResetPasswordUrl,
@@ -7,8 +7,9 @@ import {
   parseAuthCallbackParams,
   verifyTotpCode,
 } from '@simply-life/shared'
-import { supabase, supabaseConfigured } from '../lib/supabase'
+import { clearStoredSession, readStoredSession, supabase, supabaseConfigured } from '../lib/supabase'
 import { appOrigin } from '../lib/appOrigin'
+import type { Session } from '@supabase/supabase-js'
 import * as ExpoLinking from 'expo-linking'
 import { unregisterExpoPushAsync } from '../lib/pushRegister'
 import { stashAndClearUserLocal } from '../lib/userLocalData'
@@ -40,7 +41,8 @@ type AuthState = {
   signInWithGoogle: () => Promise<{ error?: string }>
   completeSessionFromUrl: (href: string) => Promise<{ error?: string; recovery?: boolean }>
   applySession: () => Promise<{ error?: string; needsMfa?: boolean }>
-  signOut: () => Promise<void>
+  /** 'local' sai só deste aparelho; 'global' derruba todos (troca de senha) */
+  signOut: (scope?: 'local' | 'global') => Promise<void>
   hydrate: () => Promise<void>
   refreshAdminFlag: () => Promise<void>
 }
@@ -192,6 +194,20 @@ async function loadIsAdmin(userId: string): Promise<boolean>
 
   return false
 }
+
+const ESPERA_SESSAO_MS = 5000
+
+/** 2FA cadastrado e ainda não confirmado nesta sessão, lido do token guardado (sem rede). */
+function fatorPendente(session: Session): string | null
+{
+  const totp = session.user.factors?.find((f) => f.factor_type === 'totp' && f.status === 'verified')
+  if (!totp) return null
+  const payload = session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+  return (JSON.parse(atob(payload)) as { aal?: string }).aal === 'aal2' ? null : totp.id
+}
+
+/** Entrou com a sessão guardada, sem confirmar no servidor ainda. */
+let sessaoPorConfirmar = false
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   ready: false,
@@ -542,7 +558,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  signOut: async () =>
+  signOut: async (scope = 'local') =>
   {
     const saindo = get().isGuest ? null : get().userId
     if (supabaseConfigured)
@@ -555,7 +571,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       {
         /* push opcional */
       }
-      await supabase.auth.signOut()
+      const { error } = await supabase.auth.signOut({ scope })
+      // sem rede o Supabase mantém a sessão guardada: sair tem que valer mesmo assim
+      if (error) await clearStoredSession()
     }
     // conta logada: XP, elo e dias saem do aparelho (a próxima conta não herda).
     // Convidado mantém, para seguir com tudo ao criar conta.
@@ -592,10 +610,30 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
     try
     {
-      const { data } = await supabase.auth.getSession()
-      if (data.session?.user)
+      // com o token vencido, getSession tenta renovar pela rede e pode demorar ou falhar
+      const res = await Promise.race([
+        supabase.auth.getSession(),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), ESPERA_SESSAO_MS)),
+      ])
+      if (res?.data.session?.user)
       {
         await get().applySession()
+        return
+      }
+      // sessão recusada pelo servidor já foi apagada; se ainda está guardada, foi só a rede
+      const guardada = await readStoredSession()
+      if (guardada?.user && guardada.refresh_token)
+      {
+        const mfa = fatorPendente(guardada)
+        sessaoPorConfirmar = true
+        set({
+          isGuest: false,
+          userId: guardada.user.id,
+          sessionEmail: guardada.user.email ?? null,
+          isAdmin: !mfa && isFounderEmail(guardada.user.email),
+          mfaPendingFactorId: mfa,
+          ready: true,
+        })
         return
       }
     }
@@ -606,3 +644,34 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ ready: true })
   },
 }))
+
+if (supabaseConfigured)
+{
+  supabase.auth.onAuthStateChange((event) =>
+  {
+    if (event === 'SIGNED_OUT')
+    {
+      sessaoPorConfirmar = false
+      if (!useAuthStore.getState().isGuest)
+      {
+        useAuthStore.setState({ userId: null, sessionEmail: null, isAdmin: false, mfaPendingFactorId: null })
+      }
+    }
+    else if (event === 'TOKEN_REFRESHED' && sessaoPorConfirmar)
+    {
+      sessaoPorConfirmar = false
+      // fora do callback: chamar o Supabase aqui dentro trava o cliente
+      setTimeout(() => void useAuthStore.getState().applySession(), 0)
+    }
+  })
+
+  // no app instalado o timer de renovação para em segundo plano: religa ao voltar
+  if (Platform.OS !== 'web')
+  {
+    AppState.addEventListener('change', (state) =>
+    {
+      if (state === 'active') void supabase.auth.startAutoRefresh()
+      else void supabase.auth.stopAutoRefresh()
+    })
+  }
+}

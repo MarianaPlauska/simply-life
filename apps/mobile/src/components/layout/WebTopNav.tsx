@@ -67,7 +67,10 @@ export function WebTopNav()
 
   const capture = captureForTab(pathname)
   // tablet e janela estreita: o botão vira só o +, e o nome sai, para o menu não ficar por baixo
-  const estreita = useWindowDimensions().width < 1100
+  const largura = useWindowDimensions().width
+  const estreita = largura < 1100
+  // tablet em pé: os itens ficam só com o nome, senão o último passa por baixo da lupa
+  const semIcones = largura < 900
 
   return (
     // a faixa vai de ponta a ponta; o conteúdo fica na mesma coluna centralizada das páginas
@@ -80,7 +83,7 @@ export function WebTopNav()
         alignSelf: 'center',
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 24,
+        gap: semIcones ? 12 : 24,
         paddingHorizontal: DESKTOP_PAD_H,
         // o suspenso passa por cima do conteúdo da página
         zIndex: 20,
@@ -100,6 +103,7 @@ export function WebTopNav()
             <NavItem
               key={item.href}
               label={item.label}
+              semIcone={semIcones}
               icon={active ? (item.icon.replace('-outline', '') as keyof typeof Icon.glyphMap) : item.icon}
               active={active}
               cream={cream}
@@ -190,6 +194,7 @@ export function WebTopNav()
 
 type NavItemProps = {
   label: string
+  semIcone: boolean
   icon: keyof typeof Icon.glyphMap
   active: boolean
   cream: string
@@ -204,7 +209,7 @@ type NavItemProps = {
 }
 
 /** Item do topo: o ativo ganha o traço coral embaixo, sem pílula; com subitens, abre um suspenso ao passar o mouse (ou na seta, pelo teclado). */
-function NavItem({ label, icon, active, cream, creamSoft, items, isOpen, onOpenChange, isChildOn, countOf, onPress, onPick }: NavItemProps)
+function NavItem({ label, semIcone, icon, active, cream, creamSoft, items, isOpen, onOpenChange, isChildOn, countOf, onPress, onPick }: NavItemProps)
 {
   const { colors } = useTheme()
   const wrap = useRef<View>(null)
@@ -262,7 +267,7 @@ function NavItem({ label, icon, active, cream, creamSoft, items, isOpen, onOpenC
             cursor: 'pointer',
           })}
         >
-          <Icon name={icon} size={17} color={active ? cream : creamSoft} />
+          {semIcone ? null : <Icon name={icon} size={17} color={active ? cream : creamSoft} />}
           <Text
             numberOfLines={1}
             style={{ fontSize: 14, lineHeight: 20, fontFamily: active ? 'Roboto_700Bold' : 'Roboto_500Medium', color: active ? cream : creamSoft }}

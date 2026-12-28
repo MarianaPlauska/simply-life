@@ -115,7 +115,7 @@ export default function ResetPasswordScreen()
     setSuccess(true)
     window.setTimeout(() =>
     {
-      void signOut().then(() => router.replace('/login'))
+      void signOut('global').then(() => router.replace('/login'))
     }, 1800)
   }
 

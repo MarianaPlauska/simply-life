@@ -379,7 +379,7 @@ export function InicioScreen()
             <CircleCornerButton size={40} />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Conta e atalhos"
+              accessibilityLabel={showRail ? 'Atalhos' : 'Conta e atalhos'}
               onPress={() => setMenuOpen(true)}
               style={{
                 width: 44,
@@ -387,12 +387,17 @@ export function InicioScreen()
                 borderRadius: 22,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: colors.brand,
+                backgroundColor: showRail ? 'transparent' : colors.brand,
               }}
             >
-              <Text variant="label" color={colors.onBrand}>
-                {letra}
-              </Text>
+              {/* com a barra (lateral ou do topo) o perfil já está nela: aqui ficam só os atalhos */}
+              {showRail ? (
+                <Icon name="ellipsis-horizontal" size={22} color={colors.ink} />
+              ) : (
+                <Text variant="label" color={colors.onBrand}>
+                  {letra}
+                </Text>
+              )}
             </Pressable>
           </View>
 
@@ -822,7 +827,7 @@ export function InicioScreen()
             }}
             contentContainerStyle={{ padding: space.lg, paddingBottom: space.xl, gap: space.md }}
           >
-            <Text variant="section">Conta</Text>
+            <Text variant="section">{showRail ? 'Atalhos' : 'Conta'}</Text>
             <Card tone="elevated" style={{ paddingVertical: space.xs, borderRadius: 16 }}>
               <ListRow
                 title={mode === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
@@ -830,7 +835,7 @@ export function InicioScreen()
               />
             </Card>
             <Card tone="elevated" style={{ paddingVertical: space.xs, borderRadius: 16 }}>
-              {MENU.map((item) => (
+              {MENU.filter((item) => !showRail || item.href !== '/perfil').map((item) => (
                 <ListRow
                   key={item.href}
                   title={item.label}

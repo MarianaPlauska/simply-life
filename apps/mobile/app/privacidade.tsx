@@ -1,6 +1,4 @@
-import { View } from 'react-native'
-import { Screen, Text } from '../src/ui'
-import { useTheme } from '../src/theme/ThemeProvider'
+import { LegalDoc } from '../src/components/LegalDoc'
 
 const CONTATO = 'marianaplauska.c@gmail.com'
 const ATUALIZADO = '4 de novembro de 2026'
@@ -60,27 +58,5 @@ const SECOES: { titulo: string; itens: string[] }[] = [
 /** Política de privacidade: pública (sem login), link exigido pela Play Store */
 export default function PrivacidadeScreen()
 {
-  const { space } = useTheme()
-  return (
-    <Screen scroll>
-      <View style={{ gap: space.xl, paddingVertical: space.lg, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
-        <View style={{ gap: space.xs }}>
-          <Text variant="title">Política de privacidade</Text>
-          <Text variant="caption" muted>
-            Atualizada em {ATUALIZADO}
-          </Text>
-        </View>
-        {SECOES.map((s) => (
-          <View key={s.titulo} style={{ gap: space.sm }}>
-            <Text variant="section">{s.titulo}</Text>
-            {s.itens.map((t) => (
-              <Text key={t} variant="body" muted>
-                {t}
-              </Text>
-            ))}
-          </View>
-        ))}
-      </View>
-    </Screen>
-  )
+  return <LegalDoc titulo="Política de privacidade" atualizado={`Atualizada em ${ATUALIZADO}`} secoes={SECOES} />
 }

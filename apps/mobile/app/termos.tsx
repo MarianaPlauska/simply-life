@@ -1,7 +1,6 @@
-import { View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { Screen, Text, PrimaryButton } from '../src/ui'
-import { useTheme } from '../src/theme/ThemeProvider'
+import { PrimaryButton } from '../src/ui'
+import { LegalDoc } from '../src/components/LegalDoc'
 
 const CONTATO = 'marianaplauska.c@gmail.com'
 const ATUALIZADO = '2 de novembro de 2026'
@@ -61,29 +60,10 @@ const SECOES: { titulo: string; itens: string[] }[] = [
 /** Termos de uso: públicos (sem login), link exigido pela App Store e Play Store */
 export default function TermosScreen()
 {
-  const { space } = useTheme()
   const router = useRouter()
   return (
-    <Screen scroll>
-      <View style={{ gap: space.xl, paddingVertical: space.lg, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
-        <View style={{ gap: space.xs }}>
-          <Text variant="title">Termos de uso</Text>
-          <Text variant="caption" muted>
-            Atualizados em {ATUALIZADO}
-          </Text>
-        </View>
-        {SECOES.map((s) => (
-          <View key={s.titulo} style={{ gap: space.sm }}>
-            <Text variant="section">{s.titulo}</Text>
-            {s.itens.map((t) => (
-              <Text key={t} variant="body" muted>
-                {t}
-              </Text>
-            ))}
-          </View>
-        ))}
-        <PrimaryButton label="Ler a Política de privacidade" variant="link" onPress={() => router.push('/privacidade')} />
-      </View>
-    </Screen>
+    <LegalDoc titulo="Termos de uso" atualizado={`Atualizados em ${ATUALIZADO}`} secoes={SECOES}>
+      <PrimaryButton label="Ler a Política de privacidade" variant="link" onPress={() => router.push('/privacidade')} />
+    </LegalDoc>
   )
 }
